@@ -11,6 +11,10 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
 | 2026-12-26 | [One badge for every server](2026-12-26-server-badge/README.md) | A, sign and name; the official server is the app’s mark alone. |
+| 2026-12-26 | [Filter by server or session](2026-12-26-filter-queue/README.md) | A union of both, kept by the queue. |
+| 2026-12-26 | [One-row reply bar, and voice](2026-12-26-reply-bar-voice/README.md) | One row; a spoken comment waits on the page (A). |
+| 2026-12-26 | [Reply bar: one row, tools on use](2026-12-26-reply-bar-idle/README.md) | One row on web and native; plus and mic slide in on use. |
+| 2026-12-26 | [A goal, milestones and a status line](2026-12-26-goals-status-line/README.md) | A, on the thread; the status line is built first. |
 | 2026-12-25 | [Several servers in one app](2026-12-25-several-servers/README.md) | 1, one merged Home; the server named only when several show. |
 | 2026-12-25 | [Diagrams that belong to the page](2026-12-25-diagram-style/README.md) | B, soft shapes; a decision may lose its diamond. |
 | 2026-12-25 | [Pictures that explain a page](2026-12-25-pictures/README.md) | Diagrams that fit a phone and a timeline; a chart later. |
@@ -53,3 +57,4 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 Every design board produced for a feature goes in `docs/design/<date>-<slug>/` in the PR that
 builds it. Copy `board.html` (fix the font path to `../fonts/`), `plan.md`, key images
 (WebP or optimised PNG, same width) and a short README. Use invented sample data only.
+| 2026-12-26 | [Reply to a finished thread](2026-12-26-reply-finished/README.md) | The bar stays; sending reopens the thread. |

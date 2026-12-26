@@ -6,14 +6,14 @@ import { markSeen } from "../dashboard/menu.ts"
 import { Button, Dot, T } from "../ui/kit.tsx"
 import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 const TONE = { attention: color.agent, done: color.done, neutral: color.neutral }
 
 export default function Activity() {
   const servers = useServers()
   const state = useServersHome()
-  const rows = activityRows(state.all)
+  const rows = activityRows(state.all.filter(state.shows))
   const open = (server: string, id: string) => {
     router.back()
     router.push({ pathname: "/thread/[id]", params: { id, server } })
@@ -57,5 +57,5 @@ const styles = StyleSheet.create({
   grow: { flex: 1, gap: 2 },
   from: { flexDirection: "row", alignItems: "center", gap: 8 },
   unread: { fontFamily: font.bold },
-  meta: { fontSize: 13, color: color.mutedForeground },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
 })

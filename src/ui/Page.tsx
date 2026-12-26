@@ -13,14 +13,17 @@ import {
   commentPlace,
   composerModel,
   createQueue,
+  FILTER_KEY,
   finishedAt,
   foldSegments,
-  initialSessions,
   nextPending,
   nextThread,
   pageHead,
   pendingCount,
+  planView,
   readsFor,
+  searchWith,
+  sessionNames,
   shortcutFor,
   unmentioned,
   workTitle,
@@ -58,6 +61,7 @@ import { BlockFrame } from "./BlockFrame.tsx"
 import { createChanges } from "./changes.ts"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { ChangesPill } from "./components/ChangesPill.tsx"
+import { FilterStrip } from "./components/FilterStrip.tsx"
 import { FinishedCard } from "./components/FinishedCard.tsx"
 import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
@@ -81,17 +85,20 @@ import { createFileAddress } from "./files/address.ts"
 import { FileRows, FilesContext } from "./files/FileRows.tsx"
 import { Reader } from "./files/Reader.tsx"
 import { ReaderFoot } from "./files/ReaderFoot.tsx"
+import { chosenSessions, filterChanged } from "./filter.ts"
 import { coalesce } from "./live.ts"
 import { PageLoader } from "./loader/PageLoader.tsx"
 import { NativeComments } from "./NativeComments.tsx"
 import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
+import { Goal, PlanList } from "./Plan.tsx"
 import { createWebPage } from "./pageController.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
 import { storage, tabStorage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
+import { StatusSay } from "./StatusSay.tsx"
 import { REVEAL } from "./sent.ts"
 import "./components/message.css"
 import "./components/work.css"
@@ -173,7 +180,7 @@ export function Page(props: { id: string }) {
     const h = home()
     if (!h) return null
     const only = panelSession()
-    const picked = only === null ? initialSessions(location.search, storage) : [only]
+    const picked = only === null ? chosenSessions() : [only]
     return nextThread([...h.home, ...(h.away ?? [])], picked, props.id)
   })
   // Previous and next in the queue. A page is a load of its own, so the walk is kept in the tab.
@@ -182,9 +189,23 @@ export function Page(props: { id: string }) {
     const h = home()
     if (!h) return { previous: null, next: null }
     const only = panelSession()
-    const picked = only === null ? initialSessions(location.search, storage) : [only]
+    const picked = only === null ? chosenSessions() : [only]
     return queue.around(props.id, [...h.home, ...(h.away ?? [])], picked)
   })
+  // Said on the page while it narrows the queue; the panel and the desk's list say their own.
+  const filtered = () => {
+    const picked = inDesk || panelSession() !== null ? [] : chosenSessions()
+    return picked.length > 0 ? sessionNames(picked, home()?.sessions ?? []) : ""
+  }
+  const showAll = () => {
+    storage.set(FILTER_KEY, "[]")
+    history.replaceState(
+      history.state,
+      "",
+      `${location.pathname}${searchWith(location.search, [])}${location.hash}`,
+    )
+    filterChanged()
+  }
   // Blocks that arrived or changed while this page was open, for the arrival motion (1.2 s).
   const [arrivals, setArrivals] = createSignal<Record<string, "new" | "updated">>({})
   const versions = new Map<string, number>()
@@ -478,11 +499,22 @@ export function Page(props: { id: string }) {
                     <ShelfButton thread={v().thread} head={head()} reread={() => void refetch()} />
                   }
                 />
+                <FilterStrip
+                  names={filtered()}
+                  alone={!!home() && !around().previous && !around().next}
+                  onClear={showAll}
+                />
                 <div class="page-single pb-6" classList={{ "opening-in": opening().shown }}>
                   <div class="page-column min-w-0">
                     <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
                       {v().thread.title}
                     </h1>
+                    <Show when={!finished()}>
+                      <Goal goal={v().thread.goal} />
+                    </Show>
+                    <Show when={!finished() && !pendingPhase()}>
+                      <StatusSay thread={v().thread} note={v().notes[0]} stale={v().stale} />
+                    </Show>
                     <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
                       <div class="mt-3 flex flex-wrap items-center gap-2.5">
                         <Show when={!v().stopped && v().stale}>
@@ -505,9 +537,12 @@ export function Page(props: { id: string }) {
                         </Show>
                       </div>
                     </Show>
+                    <Show when={!finished()}>
+                      <PlanList thread={v().thread} turn={v().turn} stale={v().stale} />
+                    </Show>
                     <FilesContext.Provider value={files}>
                       <div class="mt-4 flex flex-col gap-8">
-                        <Show when={!finished() && pendingPhase()}>
+                        <Show when={pendingPhase()}>
                           {(p) => (
                             <SentCard
                               sends={sends()}
@@ -529,6 +564,7 @@ export function Page(props: { id: string }) {
                           <FinishedCard
                             id={props.id}
                             summary={v().thread.summary}
+                            plan={planView(v().thread, { stale: null, needs: false })}
                             createdAt={v().thread.createdAt}
                             at={finishedAt(v().thread, v().events)}
                           />
@@ -576,10 +612,10 @@ export function Page(props: { id: string }) {
                       classList={{ invisible: shellBox() && !!drafts.state().compose }}
                     >
                       {/* An unsent one is the Sent card's to say. */}
-                      <Show when={!finished() && !unsent() && sendError()}>
+                      <Show when={!unsent() && sendError()}>
                         <p class="mb-2 text-small text-destructive">{sendError()}</p>
                       </Show>
-                      <Show when={!finished() && problems().general.length > 0}>
+                      <Show when={problems().general.length > 0}>
                         <p class="mb-2 text-small text-destructive">
                           {problems().general.join("; ")}
                         </p>

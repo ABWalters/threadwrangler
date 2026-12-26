@@ -93,6 +93,7 @@ import { type Leaving, leavingDecisions } from "./decisions.ts"
 import { inlineHtml } from "./html.ts"
 import { eventId, isBlockId, isThreadId, slugify } from "./ids.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
+import { goalOf, relist, type Ticks, tick } from "./milestones.ts"
 import { nudgesOf, nudgeViewOf } from "./nudge.ts"
 import { outdatedHint } from "./outdated.ts"
 import { pictureSizes } from "./picture-sizes.ts"
@@ -527,6 +528,8 @@ export class Hub<D extends DeskPort = DeskPort> {
     title: string
     id?: string
     summary?: string
+    goal?: string | undefined
+    milestones?: string[] | undefined
     owner: string | null
     createdBy?: string | null
     // The id of the "start a thread" request this answers.
@@ -543,11 +546,16 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (this.store.has(id)) throw new HubError(`thread "${id}" already exists`)
     if (input.request) this.desk.check(input.request)
     const stamp = this.stamp().toISOString()
+    const goal = input.goal === undefined ? undefined : goalOf(input.goal)
+    const milestones = input.milestones && relist([], input.milestones, stamp)
     const page: Page = {
+      ...(goal ? { goal } : {}),
+      ...(milestones?.length ? { milestones } : {}),
       id,
       title,
       state: "active",
       summary,
+      ...(summary ? { summaryAt: stamp } : {}),
       owner: input.owner,
       createdBy: input.createdBy ?? input.owner,
       createdAt: stamp,
@@ -566,7 +574,20 @@ export class Hub<D extends DeskPort = DeskPort> {
     return toThread(this.page(id))
   }
 
-  setState(id: string, state: (typeof ACTIVE_STATES)[number], summary?: string): Thread {
+  // A new summary is new words, with their own time; the same one again is not.
+  private summarise(page: Page, summary: string): void {
+    const next = summary.trim()
+    if (next === page.summary) return
+    page.summary = next
+    page.summaryAt = this.stamp().toISOString()
+  }
+
+  setState(
+    id: string,
+    state: (typeof ACTIVE_STATES)[number],
+    summary?: string,
+    plan: { goal?: string | undefined; milestones?: string[] | undefined } = {},
+  ): Thread {
     if (!ACTIVE_STATES.includes(state)) throw new HubError("use finish_thread to finish a thread")
     if (summary !== undefined) summaryLimit(summary)
     const page = this.page(id)
@@ -575,8 +596,16 @@ export class Hub<D extends DeskPort = DeskPort> {
         `${id} has no open question or action, so the user has nothing to do. Add an Ask, Asks, ActionRequired or Message block (put_block), then set waiting. An open one already shows "Waiting on you".`,
       )
     }
+    // Both are checked before the page changes.
+    const goal = plan.goal === undefined ? page.goal : goalOf(plan.goal)
+    const milestones =
+      plan.milestones && relist(page.milestones ?? [], plan.milestones, this.stamp().toISOString())
+    if (goal) page.goal = goal
+    else delete page.goal
+    if (milestones?.length) page.milestones = milestones
+    else if (milestones) delete page.milestones
     page.state = state
-    if (summary !== undefined) page.summary = summary.trim()
+    if (summary !== undefined) this.summarise(page, summary)
     const woke = state !== "active" && this.answersSend(page)
     this.touch(page)
     this.store.appendEvent(id, {
@@ -602,7 +631,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       )
     }
     page.state = "finished"
-    if (summary !== undefined) page.summary = summary.trim()
+    if (summary !== undefined) this.summarise(page, summary)
     const leaving = this.leaving(page)
     this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
     if (this.sweep(page, leaving, ["finished"], this.stamp())) {
@@ -621,11 +650,16 @@ export class Hub<D extends DeskPort = DeskPort> {
     return toThread(page)
   }
 
-  notify(id: string, text: string): Notification {
+  // The note, and the milestones it moves, in one write. A bad number saves neither.
+  notify(id: string, text: string, ticks: Ticks = {}): Notification {
     const body = text.trim()
     if (!body) throw new HubError("notification is empty; send a short note")
     limited(lengthProblem("notification", body, LIMITS.notification, ADVICE.notification))
-    this.page(id)
+    const page = this.page(id)
+    if (ticks.done?.length || ticks.now) {
+      page.milestones = tick(page.milestones ?? [], ticks, this.stamp().toISOString())
+      this.store.writePage(page)
+    }
     const note: Notification = {
       type: "notification",
       id: eventId(this.stamp()),
@@ -1044,7 +1078,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
     if (change.summary !== undefined) {
       summaryLimit(change.summary)
-      page.summary = change.summary.trim()
+      this.summarise(page, change.summary)
     }
     this.shelf.agentWrote(page)
     this.store.writePage(page)
@@ -1155,8 +1189,15 @@ export class Hub<D extends DeskPort = DeskPort> {
     const at = this.stamp()
     const batchId = clientId ?? eventId(at)
     const seq = Math.max(0, ...this.store.readBatches(id).map((b) => b.seq)) + 1
-    const prompt = batchPrompt(page, batchId, checked)
-    const responses = checked.map((item) => responseOf(id, batchId, at, item))
+    // A reply to a finished thread reopens it, and every reply held with it says so.
+    const reopened =
+      page.state === "finished" ||
+      this.store.readBatches(id).some((b) => b.state === "held" && reopens(b))
+    const prompt = batchPrompt(page, batchId, checked, reopened)
+    const responses = checked.map((item) => ({
+      ...responseOf(id, batchId, at, item),
+      ...(reopened ? { reopened } : {}),
+    }))
     const batch: Batch = {
       id: batchId,
       thread: id,
@@ -1173,12 +1214,49 @@ export class Hub<D extends DeskPort = DeskPort> {
     // The batch record goes first: a crash before its events are written is repaired on start.
     this.saveBatch(batch)
     for (const response of responses) this.store.appendEvent(id, response)
+    if (page.state === "finished") this.reopen(id)
     this.changed(id, { id: batchId, state: "landed" })
     this.holds.set(
       batchId,
       setTimeout(() => void this.send(id, batchId), Math.max(0, this.holdMs + this.graceMs)),
     )
     return batch
+  }
+
+  // The user replied to a finished thread: it is in progress again, with the agent. No state event
+  // is added, so this does not count as the agent writing, and Undo only has to put it back.
+  private reopen(thread: string): void {
+    const page = this.page(thread)
+    page.state = "active"
+    page.archived = undefined
+    page.blocks = page.blocks.filter((b) => b.id !== "finished")
+    this.store.removeBlock(thread, "finished")
+    this.store.writePage(page)
+    // The finish summary is status, not content: no "Removed" line, and the next finish is news.
+    const reads = this.store.loadReads(thread)
+    if (reads) {
+      delete reads.blocks.finished
+      delete reads.marks.finished
+      this.store.saveReads(thread, reads)
+    }
+  }
+
+  // Undo of the reply that reopened a thread finishes it again, unless the agent has written to the
+  // page since the reply (a block counts, not only a state) or another reply since the finish is
+  // still there.
+  private refinish(thread: string, reopenedAt: string): void {
+    const page = this.page(thread)
+    const last = this.store
+      .readEvents(thread)
+      .filter((e) => e.type === "state")
+      .at(-1)
+    if (page.state !== "active" || last?.state !== "finished") return
+    if (Date.parse(page.updatedAt) > Date.parse(reopenedAt)) return
+    const others = this.store.readBatches(thread)
+    if (others.some((b) => !b.nudge && b.state !== "undone" && b.at >= last.at)) return
+    page.state = "finished"
+    this.place(page, this.prepareBlock(thread, "finished", "<Finished />", { internal: true }))
+    this.store.writePage(page)
   }
 
   // Every picture an item names must already be stored in the thread.
@@ -1220,6 +1298,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     // start removes them (repairBatches), so an undone batch never comes back.
     this.saveBatch({ ...batch, state: "undone" })
     this.store.removeEvents(batch.thread, (e) => e.type === "response" && e.batch === batchId)
+    if (reopens(batch)) this.refinish(batch.thread, batch.at)
     this.changed(batch.thread, { id: batchId, state: "undone" })
   }
 
@@ -1452,8 +1531,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     cursor: string | null,
     opts: { maxEvents?: number; maxAgeMs?: number } = {},
   ): Promise<AnswersRead> {
-    const page = this.page(thread)
-    if (page.state === "finished") throw new HubError(`thread "${thread}" is finished`, 409)
+    this.page(thread)
     const due = this.holdCutoff()
     for (const batch of this.store.readBatches(thread)) {
       if (batch.nudge) continue
@@ -1470,7 +1548,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     })
   }
 
-  // Ends every answers subscription of a finished thread: the events layer is told to stop them.
+  // The ids of the live answers subscriptions of a thread.
   listenerIds(thread: string): string[] {
     return [...this.listening.entries()].filter(([, l]) => l.thread === thread).map(([id]) => id)
   }
@@ -2405,7 +2483,9 @@ function withRoute(prompt: string, line: string): string {
 const unreadFields = (left: number | null) =>
   left === null ? {} : left <= 0 ? { unread: true } : { unreadIn: left }
 
-function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string {
+const reopens = (batch: Batch) => batch.responses.some((r) => r.reopened)
+
+function batchPrompt(page: Page, batchId: string, items: CheckedItem[], reopened: boolean): string {
   const wake = guide("hints/wake")
   const pictures = items.some((i) => "images" in i && i.images?.length)
     ? [wake.section("Pictures", { thread: page.id })]
@@ -2418,6 +2498,7 @@ function batchPrompt(page: Page, batchId: string, items: CheckedItem[]): string 
       thread: page.id,
       batch: batchId,
     }),
+    ...(reopened ? [wake.section("Reopened")] : []),
     ...items.map((item, i) => `${i + 1}. ${item.line}`),
     ...pictures,
     wake.section("Read", { thread: page.id, batch: batchId }),

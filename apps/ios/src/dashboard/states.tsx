@@ -8,7 +8,7 @@ import { Icon, T } from "../ui/kit.tsx"
 import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { useSignIn } from "../ui/signin/useSignIn.ts"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 // What the list cannot show as it should, one line each, above it.
 export function Banners() {
@@ -152,8 +152,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   said: { flexDirection: "row" },
   bold: { fontFamily: font.bold },
-  small: { fontSize: 13, color: color.mutedForeground },
-  muted: { color: color.mutedForeground, lineHeight: 22 },
+  small: { fontSize: pt(13), color: color.mutedForeground },
+  muted: { color: color.mutedForeground, lineHeight: pt(22) },
   link: { minHeight: 44, justifyContent: "center" },
   list: { gap: 10 },
   skeleton: {

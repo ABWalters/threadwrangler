@@ -7,19 +7,24 @@ import {
   foldSegments,
   type PageSnapshot,
   pendingCount,
+  planView,
   unmentioned,
   workTitle,
 } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
+import { useHub, useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { color } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { FileRows } from "./FileRows.tsx"
 import { MarkedBlock } from "./Marked.tsx"
+import { Goal, PlanList, PlanStrip } from "./Plan.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
+import { SpokenNote } from "./SpokenNote.tsx"
+import { StatusSay } from "./StatusSay.tsx"
 import { type } from "./text.ts"
 import { WorkHead } from "./Work.tsx"
 
@@ -33,6 +38,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
   const { view, blocks, sends, problems, jump } = snapshot
   const [open, setOpen] = useState(false)
   const { page } = usePage()
+  const spoken = useStore(useHub().reply(page.thread).notes).notes
   const newest = sends.at(-1)?.id
   // A new send folds the page again; a jump opens it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new send
@@ -43,9 +49,14 @@ export function PageBody({ snapshot, onPlace }: Props) {
   if (!view) return null
   const { thread } = view
   const finished = thread.state === "finished"
+  const plan = finished ? planView(thread, { stale: null, needs: false }) : null
   const phase = sentPhase(sends)
   const waiting = phase === "hold" || phase === "waiting"
   const noListener = onlyNoListener(sends)
+  // A spoken comment whose block has gone still shows, so its recording can be dealt with.
+  const stray = spoken.filter(
+    (n) => ![...blocks, ...(view.files ?? [])].some((b) => b.id === n.place.block),
+  )
   const receipt = sends.find((s) => s.ackedAt)
   const segments = foldSegments(
     blocks.filter((b) => b.id !== "finished"),
@@ -113,6 +124,10 @@ export function PageBody({ snapshot, onPlace }: Props) {
       <T accessibilityRole="header" style={type.title}>
         {thread.title}
       </T>
+      {!finished && <Goal goal={thread.goal} />}
+      {!finished && (!phase || phase === "receipt") && (
+        <StatusSay thread={thread} note={view.notes[0]} stale={view.stale} />
+      )}
       {!finished && !view.stopped && view.stale && (
         <NudgeButton
           thread={thread.id}
@@ -130,9 +145,10 @@ export function PageBody({ snapshot, onPlace }: Props) {
               : "Not delivered: no session to wake. Your items are kept here."}
         </T>
       )}
+      {!finished && <PlanList thread={thread} turn={view.turn} stale={view.stale} />}
       {card && (
         <View style={styles.cards}>
-          {!finished && phase && phase !== "receipt" && (
+          {phase && phase !== "receipt" && (
             <SentCard sends={sends} blocks={view.blocks} phase={phase} />
           )}
           {!finished && phase === "receipt" && receipt && <Receipt send={receipt} />}
@@ -140,6 +156,8 @@ export function PageBody({ snapshot, onPlace }: Props) {
             <View style={styles.finished}>
               <T style={type.title}>Finished.</T>
               {!!thread.summary && <T style={type.body}>{thread.summary}</T>}
+              {plan && <PlanStrip plan={plan} />}
+              {!!plan?.leftOpen && <T style={[type.small, type.muted]}>{plan.leftOpen}</T>}
               <T style={[type.small, type.muted]}>
                 {finishedLine(thread.createdAt, finishedAt(thread, view.events), new Date())}
               </T>
@@ -167,6 +185,9 @@ export function PageBody({ snapshot, onPlace }: Props) {
           draw(run.blocks)
         ),
       )}
+      {stray.map((note) => (
+        <SpokenNote key={note.id} note={note} />
+      ))}
       {otherFiles.length > 0 && (
         <View style={styles.block}>
           <T accessibilityRole="header" style={type.strong}>

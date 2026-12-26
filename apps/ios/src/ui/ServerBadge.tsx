@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native"
 import Svg, { Circle, Path } from "react-native-svg"
 import { Icon, T } from "./kit.tsx"
 import { useServers } from "./servers.tsx"
-import { color, font } from "./theme.ts"
+import { color, font, pt } from "./theme.ts"
 
 // card: the foot of a card, where a long name is cut. meta: a line of small print. bar: above a page. row: where a server is a
 // row or a heading. say: the start of a sentence, without the sign.
@@ -81,9 +81,9 @@ const styles = StyleSheet.create({
 })
 
 const text = StyleSheet.create({
-  card: { fontSize: 13, lineHeight: 18, color: color.mutedForeground },
-  meta: { fontSize: 13, lineHeight: 18, color: color.mutedForeground },
-  bar: { fontSize: 12, lineHeight: 16, fontFamily: font.medium },
+  card: { fontSize: pt(13), lineHeight: pt(18), color: color.mutedForeground },
+  meta: { fontSize: pt(13), lineHeight: pt(18), color: color.mutedForeground },
+  bar: { fontSize: pt(12), lineHeight: pt(16), fontFamily: font.medium },
   row: { fontFamily: font.medium },
   say: { fontFamily: font.bold },
 })

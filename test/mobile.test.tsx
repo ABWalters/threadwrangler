@@ -175,6 +175,8 @@ const tap = (el: Element) => {
 const fire = (el: Element, event: unknown) => el.dispatchEvent(event as Event)
 const pointer = (type: string, x: number, y: number) =>
   new dom.win.PointerEvent(type, { clientX: x, clientY: y, bubbles: true })
+const labelled = (sel: string, t: string) =>
+  [...doc().querySelectorAll<HTMLElement>(sel)].find((e) => e.getAttribute("aria-label") === t)
 const byText = (sel: string, t: string) =>
   [...doc().querySelectorAll<HTMLElement>(sel)].find((e) => e.textContent?.includes(t))
 
@@ -184,7 +186,9 @@ describe("one bottom bar, one next action", () => {
     const dispose = await mountPage()
     expect(nextActions()).toHaveLength(0)
     expect(kindOf()).toBe("answer")
-    expect(byText("[data-slot=go]", "Answer")?.textContent).toContain("1")
+    // The count is in the plus's place, not on the button, which still says it.
+    expect(labelled("[data-slot=go]", "Answer 1 question")?.textContent).toBe("Answer")
+    expect(doc().querySelector('[aria-label="1 question to answer"]')?.textContent).toBe("1")
     dispose()
   })
 
@@ -195,7 +199,7 @@ describe("one bottom bar, one next action", () => {
     await tick()
     expect(kindOf()).toBe("step")
     expect(byText("[data-slot=go]", "Next")).toBeDefined()
-    expect(byText("[data-bar] button", "Send 1 answer")?.getAttribute("title")).toBe(
+    expect(labelled("[data-bar] button", "Send 1 answer")?.getAttribute("title")).toBe(
       "Sends: 1 answer",
     )
     expect(nextActions()).toHaveLength(0)
@@ -208,7 +212,7 @@ describe("one bottom bar, one next action", () => {
     draftsFor("ws").pick("decide", "a", false)
     await tick()
     expect(kindOf()).toBe("send")
-    expect(byText("[data-slot=go]", "Send 1 answer")).toBeDefined()
+    expect(labelled("[data-slot=go]", "Send 1 answer")).toBeDefined()
     dispose()
   })
 
@@ -227,11 +231,11 @@ describe("one bottom bar, one next action", () => {
     dispose()
   })
 
-  test("a finished page has no reply field, only the way on", async () => {
+  test("a finished page takes a reply and still leads on", async () => {
     setup.blocks = [text("intro", "Intro", "Words")]
     setup.finished = true
     const dispose = await mountPage()
-    expect(doc().querySelector('textarea[aria-label="Reply to the agent"]')).toBeNull()
+    expect(doc().querySelector('textarea[aria-label="Reply to the agent"]')).not.toBeNull()
     expect(kindOf()).toBe("next")
     expect(nextActions()).toHaveLength(1)
     setup.others = false
@@ -245,7 +249,7 @@ describe("one bottom bar, one next action", () => {
     const dispose = await mountPage()
     expect(kindOf()).toBe("home")
     expect(doc().querySelector("[data-slot=go]")?.textContent).toContain("Done · back to Home")
-    expect(doc().querySelector('textarea[aria-label="Reply to the agent"]')).toBeNull()
+    expect(doc().querySelector('textarea[aria-label="Reply to the agent"]')).not.toBeNull()
     dispose()
   })
 
@@ -307,7 +311,7 @@ describe("one bottom bar, one next action", () => {
     await tick()
     expect(nextActions()).toHaveLength(0)
     expect(kindOf()).toBe("send")
-    expect(byText("[data-slot=go]", "Send reply")).toBeDefined()
+    expect(labelled("[data-slot=go]", "Send your reply")).toBeDefined()
     dispose()
   })
 })
@@ -475,8 +479,10 @@ describe("the bar's state", () => {
     expect(barState({ ...base, failed: true })).toMatchObject({ kind: "send", disabled: true })
     expect(barState({ ...base, finished: true, open: 3, hasNext: true })).toMatchObject({
       kind: "next",
-      reply: false,
+      reply: true,
     })
+    const written = { ...base, finished: true, counts: { ...counts, reply: true } }
+    expect(barState(written).kind).toBe("send")
   })
   test("after a reply the way on leads, and Answer sits beside it", () => {
     const replied = { ...base, open: 2, sent: true }

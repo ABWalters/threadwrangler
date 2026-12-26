@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { Icon, T } from "../kit.tsx"
 import { useServers } from "../servers.tsx"
-import { color, font } from "../theme.ts"
+import { color, font, pt } from "../theme.ts"
 
 export function NameField(props: { origin: string; given: string; device: string }) {
   const { entry, rename } = useServers()
@@ -58,7 +58,7 @@ export function NameField(props: { origin: string; given: string; device: string
 
 const styles = StyleSheet.create({
   box: { gap: 7 },
-  label: { fontFamily: font.medium, fontSize: 14 },
+  label: { fontFamily: font.medium, fontSize: pt(14) },
   field: {
     flexDirection: "row",
     alignItems: "center",
@@ -69,6 +69,6 @@ const styles = StyleSheet.create({
     borderColor: color.borderStrong,
     borderRadius: 12,
   },
-  input: { flex: 1, fontFamily: font.sans, fontSize: 17, color: color.foreground },
-  note: { fontSize: 13, color: color.mutedForeground },
+  input: { flex: 1, fontFamily: font.sans, fontSize: pt(17), color: color.foreground },
+  note: { fontSize: pt(13), color: color.mutedForeground },
 })

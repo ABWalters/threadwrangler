@@ -6,7 +6,7 @@ import { Pill, T } from "../ui/kit.tsx"
 import { Orb } from "../ui/Orb.tsx"
 import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useOrbId } from "../ui/servers.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 type Props = {
   entry: HomeEntry
@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   },
   selected: { borderColor: color.primary, borderWidth: 1.5 },
   body: { flex: 1, gap: 3 },
-  title: { fontFamily: font.bold, fontSize: 16 },
+  title: { fontFamily: font.bold, fontSize: pt(16) },
   line: { color: color.mutedForeground },
   chips: { flexDirection: "row", marginTop: 6 },
 })

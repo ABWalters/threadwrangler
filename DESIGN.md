@@ -19,6 +19,7 @@ One visual language for the viewer and the chat card. Mocks: `design/mockups.htm
 - **One recording row.** While recording, the composer's tools give way to one pill: discard (X),
   a live wave and the time, stop (writes the text, muted) and, where the composer sends, stop and
   send (filled ink arrow). All 44 px. Reduced motion holds the wave still.
+  The app differs: see "The app's reply bar".
 - **Restricted MDX only**, listed in `src/mdx/mdx.ts`.
 
 ## Chat card
@@ -282,7 +283,7 @@ in reply** and **Copy** are in the selection menu.
   and a typed answer in an Ask. It is a card: an optional header row (Home's **To** row, the
   "N pending" chip), the message box (grows to about six lines, 16 px), thumbnails of attached
   images, then a toolbar: **attach image** and **mic** at the left (44 px each), the primary action
-  at the right. The caller sets the header, placeholder and action; nothing else differs, so the
+  at the right. The reply bar draws the same parts as one row (below). The caller sets the header, placeholder and action; nothing else differs, so the
   two never drift into lookalikes. Where the surface is already a card (a sheet, an Ask row) it
   draws `bare`. Where the pointer is coarse, attach opens a two-item menu (Photo library, Take a
   photo); otherwise it opens the file picker. A pasted image attaches too.
@@ -315,7 +316,30 @@ in reply** and **Copy** are in the selection menu.
   (`--kb`). A change of CTA blurs the new one in over 200 ms and a press springs (92%, 103%, rest);
   reduced motion fades over 120 ms and does not spring. Send's tooltip says what goes ("Sends: 2
   answers, 1 comment and your reply"). Counts change in place without a move.
-- The reply bar is the Composer (see above): attach, mic, send. The "N pending" chip is its header.
+- The reply bar is the Composer as **one row**, in the web viewer as in the app: at rest "Reply…"
+  and the action. When the field has focus, or something is in progress (a draft, a picture, a
+  recording, an error), attach slides in at the left and mic beside the action over about 200 ms,
+  and the field makes room; reduced motion places them at once. The row grows only when the text
+  needs more lines. Its buttons use the app's short words (below). The "N pending" chip and pictures
+  sit above the row. While questions are left, their count holds the plus's place at rest and
+  cross-fades to the plus, and "Answer" carries no badge.
+
+### The app's reply bar
+
+One row: **plus** (pictures), the message (to six lines), **mic**, the one action. Plus and mic show
+only once the bar is in use, as in the web viewer. Buttons stay at the bottom as it grows. A line shows above only when there is something to say.
+
+- Its buttons are short: **Send** and a count of all that goes, **Answer**, **Next**, or a bare
+  arrow once there is a message. A screen reader hears all of it ("Send 3 answers and 2 comments").
+  A second action is a small outlined count ("2 ↑").
+- While recording, each place keeps its meaning: plus becomes discard, mic becomes stop, Send stays
+  Send and sends directly.
+- A spoken comment's box closes on **Add**. The comment waits under its block until its words
+  arrive, and Send waits for them.
+- Words only go into their own comment box or answer while it is open. Otherwise they are held
+  above the reply bar, with **Add to reply** and **Discard**.
+- A recording is never dropped by the app. Board:
+  [docs/design/2026-12-26-reply-bar-voice](docs/design/2026-12-26-reply-bar-voice/README.md).
 - The agent's draft (C15) is the composer prefilled: "Agent's draft · To <thread>".
 - Every send says **Sent** on tap (see Sends). The Sent card takes the top of the content.
 
@@ -346,7 +370,7 @@ in reply** and **Copy** are in the selection menu.
   the keyboard, and keeps clear of the safe area. It stays 6 s; hover or focus holds it and Escape
   dismisses it. It is a polite live region. One shows at a time; the rest queue in order.
 - **Not notices, so they stay put.** Inline errors and their hints (a field, an upload, a nudge),
-  persistent states (the Sent card, a Finished card, the Nudge label, the dictation strip) and the
+  persistent states (the Sent card, a finish summary card, the Nudge label, the dictation strip) and the
   bottom bar's own text. They never move to the snackbar.
 
 ## Snooze and Archive
@@ -381,14 +405,14 @@ in reply** and **Copy** are in the selection menu.
   approving starts the agent steps and turns "You" steps into ActionRequired items.
 - **ActionRequired:** the same row anatomy on a white card; the state shows on the check circle;
   "Mark done" ink pill.
-- **Finished:** on a page, a hero card at the top and the page's only status. A faint done-tone
+- **Finish summary:** on a page, a hero card at the top and the page's only status. A faint done-tone
   wash, a ring and a check drawn in once (ring, then check, then one faint halo; once per tab
   session for each finish, reduced motion shows it whole), serif "Finished.", the one-line summary
   (shown here, not under the title), and "22:59 · took 2 h 14 min" in muted caption. A finished
   page is read only and has no other status text: no status pill, Needs-you sliver, Activity change marks, "Mark all seen",
   Earlier-version link, Sent receipt, reply composer or gutter "+". The bottom bar holds only the
   next-thread prompt (or "All clear").
-- **Sent:** the Finished card's sibling, at the top of a page. Serif "Sent." with the wait in muted
+- **Sent:** the finish summary card's sibling, at the top of a page. Serif "Sent." with the wait in muted
   words ("With the agent for 12 min."), then what was sent, one line each, and "Delivered to the
   session". While held it reads the same, with "Sent at 10:45" below (Undo is in the snackbar). A send that could not
   be delivered shows an alert, "Not delivered", the items kept and "Try again". The card stays
@@ -444,3 +468,12 @@ in reply** and **Copy** are in the selection menu.
   diagram has a frame. Flow, sequence and state diagrams use soft shapes: grey without outlines,
   muted lines, small open arrowheads, a decision as a flat hexagon, and no cobalt. An author's own
   colours win.
+
+## Text size in the iOS app
+
+- **iPad sets text larger; iPhone keeps the scale below.** Body text is 17pt on an iPad and 15pt on
+  an iPhone. Every other font size and line height in the app scales by the same factor (17/15), so
+  13pt becomes 15pt, 22pt 25pt and the 32pt title 36pt. The device decides, not the window width, so
+  an iPad in a narrow split view is still an iPad.
+- **One place sets it.** Every size is written as `pt(…)` in `apps/ios/src/ui/theme.ts`, which asks
+  the device once. The factor and its rule live in `apps/ios/src/logic/type-scale.ts`.

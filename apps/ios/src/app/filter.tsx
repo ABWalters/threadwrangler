@@ -1,90 +1,98 @@
-// Which server Home shows, and on it which main chats' threads.
-import { lastSegment, toggleSession } from "@threadwrangler/core"
+// What to show: whole servers, single sessions from any server, or both.
+import { lastSegment, splitKey } from "@threadwrangler/core"
 import { router } from "expo-router"
 import type { ReactNode } from "react"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Button, Icon, T } from "../ui/kit.tsx"
 import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
-import { color, font } from "../ui/theme.ts"
+import { color, font, pt } from "../ui/theme.ts"
 
 const threads = (n: number) => `${n} ${n === 1 ? "thread" : "threads"}`
 const needs = (n: number) => `${n} ${n === 1 ? "needs" : "need"} you`
 
 export default function Filter() {
-  const { home, entries } = useServers()
+  const { home } = useServers()
   const state = useServersHome()
-  const usable = state.servers.filter((s) => s.state !== "signedOut" && s.state !== "outdated")
-  // Sessions belong to one server: offered once one is chosen, or there is only one.
-  const one =
-    usable.find((s) => s.origin === state.server) ?? (entries.length === 1 ? usable[0] : undefined)
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.content}
       style={styles.screen}
     >
-      {entries.length > 1 && (
+      {state.serverChoices.length > 0 && (
         <>
           <T accessibilityRole="header" style={styles.heading}>
             Servers
           </T>
-          {usable.map((s) => (
+          {state.serverChoices.map((s) => (
             <Check
               key={s.origin}
-              radio
-              checked={state.server === s.origin}
+              checked={s.checked}
               title={<ServerBadge server={s.origin} size="row" full />}
+              note={threads(s.threads)}
               count={s.needsYou}
-              onPress={() => home.chooseServer(state.server === s.origin ? null : s.origin)}
+              onPress={() => home.toggleServer(s.origin)}
             />
           ))}
         </>
       )}
-      {one && one.sessions.length > 0 && (
+      {state.sessionChoices.length > 0 && (
         <>
-          {entries.length > 1 && (
-            <T accessibilityRole="header" style={styles.heading}>
-              Sessions{" "}
-              <T style={[styles.heading, styles.muted]}>
-                on {entries.find((e) => e.server.origin === one.origin)?.label.name}
-              </T>
-            </T>
-          )}
-          {one.sessions.map((s) => (
+          <T accessibilityRole="header" style={styles.heading}>
+            Sessions
+          </T>
+          {state.sessionChoices.map((s) => (
             <Check
-              key={s.id}
-              checked={state.picked.includes(s.id)}
+              key={s.key}
+              checked={s.checked}
+              disabled={!!s.included}
               title={s.title}
-              note={[lastSegment(s.directory), threads(s.threadCount)].filter(Boolean).join(" · ")}
+              note={
+                <View style={styles.from}>
+                  {s.server && !s.included && (
+                    <ServerBadge server={splitKey(s.key).server} size="meta" full />
+                  )}
+                  <T style={[styles.meta, styles.rest]} numberOfLines={1}>
+                    {(s.included
+                      ? [`Included with ${s.included}`, threads(s.threadCount)]
+                      : [lastSegment(s.directory), threads(s.threadCount)]
+                    )
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </T>
+                </View>
+              }
               count={s.needsYouCount}
-              onPress={() => home.chooseSessions(toggleSession(state.picked, s.id))}
+              onPress={() => home.toggleSession(s.key)}
             />
           ))}
         </>
+      )}
+      {state.filtered && state.count === 0 && (
+        <T style={styles.meta}>No threads match this filter.</T>
       )}
       <Button label={`Show ${threads(state.count)}`} onPress={() => router.back()} />
-      {(state.picked.length > 0 || state.server !== null) && (
-        <Button quiet label="Show everything" onPress={home.showAll} />
-      )}
+      {state.filtered && <Button quiet label="Show everything" onPress={home.showAll} />}
     </ScrollView>
   )
 }
 
 function Check(props: {
   checked: boolean
-  radio?: boolean
+  disabled?: boolean
   title: ReactNode
-  note?: string
+  note: ReactNode
   count: number
   onPress: () => void
 }) {
   return (
     <Pressable
-      accessibilityRole={props.radio ? "radio" : "checkbox"}
-      accessibilityState={{ checked: props.checked }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: props.checked, disabled: props.disabled }}
+      disabled={props.disabled}
       onPress={props.onPress}
-      style={styles.row}
+      style={[styles.row, props.disabled && styles.included]}
     >
       <Icon
         name={props.checked ? "checkmark.circle.fill" : "circle"}
@@ -93,7 +101,7 @@ function Check(props: {
       />
       <View style={styles.grow}>
         {typeof props.title === "string" ? <T numberOfLines={2}>{props.title}</T> : props.title}
-        {!!props.note && <T style={styles.meta}>{props.note}</T>}
+        {typeof props.note === "string" ? <T style={styles.meta}>{props.note}</T> : props.note}
       </View>
       {props.count > 0 && <T style={styles.meta}>{needs(props.count)}</T>}
     </Pressable>
@@ -103,9 +111,11 @@ function Check(props: {
 const styles = StyleSheet.create({
   screen: { backgroundColor: color.background },
   content: { padding: 16, gap: 8 },
-  heading: { fontFamily: font.serifMedium, fontSize: 20, marginTop: 8 },
-  muted: { color: color.mutedForeground },
+  heading: { fontFamily: font.serifMedium, fontSize: pt(20), marginTop: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
   grow: { flex: 1 },
-  meta: { fontSize: 13, color: color.mutedForeground },
+  included: { opacity: 0.5 },
+  meta: { fontSize: pt(13), color: color.mutedForeground },
+  from: { flexDirection: "row", alignItems: "center", gap: 8 },
+  rest: { flexShrink: 1 },
 })
