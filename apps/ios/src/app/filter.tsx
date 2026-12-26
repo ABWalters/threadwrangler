@@ -1,8 +1,10 @@
 // What to show: whole servers, single sessions from any server, or both.
-import { lastSegment } from "@threadwrangler/core"
+import { lastSegment, splitKey } from "@threadwrangler/core"
 import { router } from "expo-router"
+import type { ReactNode } from "react"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Button, Icon, T } from "../ui/kit.tsx"
+import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color, font, pt } from "../ui/theme.ts"
 
@@ -27,7 +29,7 @@ export default function Filter() {
             <Check
               key={s.origin}
               checked={s.checked}
-              title={s.name}
+              title={<ServerBadge server={s.origin} size="row" full />}
               note={threads(s.threads)}
               count={s.needsYou}
               onPress={() => home.toggleServer(s.origin)}
@@ -46,12 +48,21 @@ export default function Filter() {
               checked={s.checked}
               disabled={!!s.included}
               title={s.title}
-              note={(s.included
-                ? [`Included with ${s.included}`, threads(s.threadCount)]
-                : [s.server, lastSegment(s.directory), threads(s.threadCount)]
-              )
-                .filter(Boolean)
-                .join(" · ")}
+              note={
+                <View style={styles.from}>
+                  {s.server && !s.included && (
+                    <ServerBadge server={splitKey(s.key).server} size="meta" full />
+                  )}
+                  <T style={[styles.meta, styles.rest]} numberOfLines={1}>
+                    {(s.included
+                      ? [`Included with ${s.included}`, threads(s.threadCount)]
+                      : [lastSegment(s.directory), threads(s.threadCount)]
+                    )
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </T>
+                </View>
+              }
               count={s.needsYouCount}
               onPress={() => home.toggleSession(s.key)}
             />
@@ -70,8 +81,8 @@ export default function Filter() {
 function Check(props: {
   checked: boolean
   disabled?: boolean
-  title: string
-  note: string
+  title: ReactNode
+  note: ReactNode
   count: number
   onPress: () => void
 }) {
@@ -89,8 +100,8 @@ function Check(props: {
         size={24}
       />
       <View style={styles.grow}>
-        <T numberOfLines={2}>{props.title}</T>
-        <T style={styles.meta}>{props.note}</T>
+        {typeof props.title === "string" ? <T numberOfLines={2}>{props.title}</T> : props.title}
+        {typeof props.note === "string" ? <T style={styles.meta}>{props.note}</T> : props.note}
       </View>
       {props.count > 0 && <T style={styles.meta}>{needs(props.count)}</T>}
     </Pressable>
@@ -105,4 +116,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   included: { opacity: 0.5 },
   meta: { fontSize: pt(13), color: color.mutedForeground },
+  from: { flexDirection: "row", alignItems: "center", gap: 8 },
+  rest: { flexShrink: 1 },
 })
