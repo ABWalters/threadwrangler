@@ -143,12 +143,15 @@ async function mountPage() {
 }
 
 describe("the page's bar", () => {
-  test("holds back, status, session and menu; the title stands alone", async () => {
+  test("holds back, status and menu; the session is in the header's opened line", async () => {
     const dispose = await mountPage()
     const bar = q("header")
     expect(bar?.querySelector('a[href="/"]')?.getAttribute("aria-label")).toBe("All threads")
     expect(bar?.textContent).toContain("Waiting on you")
-    expect(bar?.querySelector("[data-session]")?.textContent).toBe("No session")
+    expect(bar?.querySelector("[data-session]")).toBeNull()
+    ;(q("[data-line]") as HTMLElement).click()
+    await tick()
+    expect(q("[data-session]")?.textContent).toBe("No session")
     expect(bar?.querySelector('[aria-label="More"]')).not.toBeNull()
     // Home has only Billing, which does not need you: nowhere to step.
     expect(bar?.querySelectorAll("button[disabled]")).toHaveLength(2)

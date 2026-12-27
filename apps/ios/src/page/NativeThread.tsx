@@ -37,7 +37,8 @@ import { useReading } from "./use-reading.ts"
 
 // What the bar above the page shows, and what its menu acts on. The thread is the loaded page's own:
 // Home's lists leave out what its session filter hides.
-export type Head = PageHead & { thread: Thread; openEarlier: () => void }
+// `past`: the page has scrolled past its top, so the bar shows the title.
+export type Head = PageHead & { thread: Thread; openEarlier: () => void; past: boolean }
 
 type Props = {
   id: string
@@ -193,12 +194,14 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   const [listOpen, setListOpen] = useState(false)
   const head = snapshot.view && pageHead(snapshot.view, snapshot.sends)
   const thread = snapshot.view?.thread
-  const said = JSON.stringify([head, thread?.snoozed, thread?.archived])
+  const [past, setPast] = useState(false)
+  const top = useRef(0)
+  const said = JSON.stringify([head, thread?.snoozed, thread?.archived, past])
   // biome-ignore lint/correctness/useExhaustiveDependencies: only when what it says changes
   useEffect(() => {
     const earlier = head?.earlier?.id
     const openEarlier = () => setArchive(earlier ?? null)
-    onHead?.(head && thread ? { ...head, thread, openEarlier } : null)
+    onHead?.(head && thread ? { ...head, thread, openEarlier, past } : null)
   }, [said, onHead])
   useEffect(() => () => onHead?.(null), [onHead])
   // A link to a heading: once what was closed around it is drawn.
@@ -266,6 +269,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             scrollEventThrottle={32}
             onScroll={(e) => {
               offset.current = e.nativeEvent.contentOffset.y
+              setPast(top.current > 0 && offset.current > top.current)
             }}
             onScrollBeginDrag={() => {
               wanted.current = null
@@ -281,7 +285,11 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             {archive ? (
               <ArchiveBody id={archive} onBack={() => setArchive(null)} />
             ) : (
-              <PageBody snapshot={snapshot} onPlace={onPlace} />
+              <PageBody
+                snapshot={snapshot}
+                onPlace={onPlace}
+                onTop={(bottom) => (top.current = bottom)}
+              />
             )}
           </KeyboardScrollView>
           {!archive && !reading && !box && keyboard === 0 && (

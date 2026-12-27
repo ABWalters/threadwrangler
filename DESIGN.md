@@ -75,6 +75,13 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
   belongs to state marks (a pill, a change mark, a tone bar), never to a panel. Ink is warm grey
   text (`--muted-foreground` `#6b6e76` on white). The `.dark` block stays unused. The side panel
   (`/panel`) is the exception: it follows a dark system, with its own values in `theme.css`.
+- **The one tinted section: the thread page's top and sheet** (an exception to the rule above). The
+  bar and the header under it (title, words, the line) sit on `--side` (`#f7f7f8`, the app's side
+  colour). The page below is a white sheet with 26 px top corners and an upward shadow
+  (`--shadow-sheet`, a token; in the iOS app `sheetShadow`). The sheet has no grabber and does not
+  drag: it is a surface, not a sheet you pull. Nothing else is tinted this way. The board is
+  [docs/design/2026-12-27-thread-header](docs/design/2026-12-27-thread-header/README.md). Dark: the side
+  panel takes its own `--side` and shadow values; the app is light only.
 - **Serif carries meaning, sans runs the UI.** Newsreader for the brief headline, page title,
   block headings, the "Today" heading and questions (`--text-display`, `-title`, `-heading`,
   `-lede`). Hanken Grotesk for body, rows and controls. Body text is never serif.
@@ -159,12 +166,19 @@ changed on a page is marked on the page itself (Changes, below).
 
 - The top bar sits in the same column as the content under it: Home's width on Home, the reading
   column on a page, its earlier versions and Settings.
-- A thread page has one bar, never two rows: back and brand, status pill (not on a finished page), the owning session
-  ("title · project", truncated; "ended" or "status unknown" stays visible; else "No session"),
-  previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Below it come the title, then the description. On a phone the brand is its mark,
-  the pill sits over the session name, has no time and "New page" is left out. The native app draws
-  back, previous, next and the menu itself,
-  and keeps the status and the session.
+- A thread page has one bar, never two rows: back and brand, status pill (not on a finished page),
+  previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Once
+  the page's title has scrolled away, it shows under the status, with a rule below the bar. The
+  owning session ("title · project", truncated; "ended" or "status unknown" stays visible; else "No
+  session") moves into the thread's opened line (see Thread header). On a phone the brand is its
+  mark, the pill has no time and "New page" is left out. The native app draws back, previous, next
+  and the menu itself, and keeps the status and the title.
+- **Thread header.** Below the bar: the title, the agent's newest words (their age only once
+  stale), then one small line: a mark for each milestone, "2 of 3 · 09:05" (or "· took 6 h" once
+  finished), and a chevron. Tapping it opens in place to the goal, the milestones (the list folds
+  when long), the server (only with several) and the session. Without milestones the line has
+  only the time, or the session's name if there is no time. Finished says "Finished" once, in the
+  bar. The words come from `packages/core/src/thread-header.ts`.
 
 ## Message
 
