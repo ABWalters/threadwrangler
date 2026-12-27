@@ -1,5 +1,6 @@
 // Commenting rules every client shares: what a tap on a block does, what the comment box asks for,
 // and stepping through the pending comments.
+import type { BoxIcon } from "@threadwrangler/contract"
 import type { Compose } from "./draft-shapes.ts"
 
 // A place a comment can be on: a block, or one piece of it.
@@ -51,15 +52,16 @@ export function boxLine(box: { action: string; kind: string; quote?: string }): 
 // piece's words are already marked on the page, so they are not repeated as chosen.
 export function boxTarget(
   c: Pick<Compose, "quote" | "replyTo">,
-  piece: { word: string; lead?: string | undefined } | null,
+  piece: { word: string; icon: BoxIcon; lead?: string | undefined } | null,
   blockLead?: string | undefined,
-): { kind: string; quote?: string } {
+): { kind: string; icon?: BoxIcon; quote?: string } {
   if (c.replyTo) return { kind: "reply" }
   const lead = piece ? piece.lead : blockLead
   const chosen = c.quote !== undefined && c.quote !== lead
   const kind = chosen ? "selected words" : piece ? piece.word : "whole block"
+  const icon: BoxIcon = chosen ? "words" : piece ? piece.icon : "block"
   const quote = c.quote ?? lead
-  return quote ? { kind, quote } : { kind }
+  return quote ? { kind, icon, quote } : { kind, icon }
 }
 
 // Which box this is: typing in it keeps the key, another place or comment changes it.

@@ -1,6 +1,7 @@
 // The page and a shell that owns the composer. The shell holds the reply, its pictures and the
 // sender; the page holds answers, ticks and comments. Nothing typed into the composer crosses
 // until it is sent.
+import type { BoxIcon } from "./anchor.ts"
 import type { SentSend } from "./types.ts"
 
 // What the page says about itself, for the shell's composer.
@@ -71,6 +72,8 @@ export type CommentBox = {
   placeholder: string
   action: string
   kind: string
+  // The icon for the kind; absent for a reply, which names no target.
+  icon?: BoxIcon
   quote?: string
   text: string
   images: string[]
@@ -177,6 +180,7 @@ const BOX = shape({
   placeholder: string,
   action: string,
   kind: string,
+  icon: maybe(string),
   quote: maybe(string),
   text: string,
   images: list(string),

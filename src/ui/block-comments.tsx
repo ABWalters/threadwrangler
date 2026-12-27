@@ -2,7 +2,7 @@
 // comments, and the popover over them. What a tap does is the core's (comments.ts).
 
 import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
-import { partKey, partWord } from "@threadwrangler/contract"
+import { partIcon, partKey, partWord } from "@threadwrangler/contract"
 import {
   type BlockPart,
   blockNotes,
@@ -212,7 +212,7 @@ export function createBlockComments(
     const piece = c?.anchor ? [...parts().values()].find((p) => p.anchor === c.anchor) : undefined
     return boxTarget(
       { quote: c?.quote, replyTo: c?.replyTo },
-      piece ? { word: partWord(piece.kind), lead: piece.lead } : null,
+      piece ? { word: partWord(piece.kind), icon: partIcon(piece.kind), lead: piece.lead } : null,
       [...parts().values()][0]?.lead,
     )
   }

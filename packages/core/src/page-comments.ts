@@ -5,6 +5,7 @@ import {
   type Comment,
   type CommentBox,
   type PageCommand,
+  partIcon,
   partKey,
   partWord,
 } from "@threadwrangler/contract"
@@ -75,7 +76,7 @@ export function createPageComments(options: {
     const first = block ? [...partsOf(block.tree).values()][0] : undefined
     const target = boxTarget(
       c,
-      part ? { word: partWord(part.kind), lead: part.lead } : null,
+      part ? { word: partWord(part.kind), icon: partIcon(part.kind), lead: part.lead } : null,
       first?.lead,
     )
     options.box({

@@ -2,7 +2,7 @@
 // comments with their replies. The popover shows these; an archive shows the comments alone.
 
 import type { Comment, CommentMessage } from "@threadwrangler/contract"
-import { anchorLabel } from "@threadwrangler/contract"
+import { anchorLabel, type BoxIcon } from "@threadwrangler/contract"
 import { boxLine, composeWords } from "@threadwrangler/core"
 import { createSignal, For, type JSX, Show } from "solid-js"
 import type { CommentDraft } from "../drafts.ts"
@@ -31,11 +31,22 @@ function Context(props: { anchor?: string; quote?: string }) {
   )
 }
 
+// The shape of a kind of piece, as the app draws it in the comment box.
+const KIND_PATHS: Record<BoxIcon, string> = {
+  text: "M4 6h16M4 12h16M4 18h9",
+  heading: "M6 5v14M18 5v14M6 12h12",
+  item: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+  code: "M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5",
+  picture: "M4 5h16v14H4zM4 16l5-5 4 4 2.5-2.5L20 17",
+  block: "M4 5h16v6H4zM4 15h16v4H4z",
+  words: "M9 4h6M9 20h6M12 4v16",
+}
+
 // The comment box: the target's words on one line with a close cross, then the field, pictures,
 // dictation and Add. Add shows only when there is something to add.
 export function ComposeBox(props: {
   // What the comment is on: its kind in words, and its own words (absent for a reply).
-  target: { kind: string; quote?: string }
+  target: { kind: string; icon?: BoxIcon; quote?: string }
   replyTo?: string
   editing?: boolean
   text: string
@@ -68,6 +79,24 @@ export function ComposeBox(props: {
       onSubmit={props.onAdd}
       header={
         <div class="flex h-8 items-center gap-1 pl-3 pr-1">
+          <Show when={props.target.icon}>
+            {(icon) => (
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                class="shrink-0 text-muted-foreground"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d={KIND_PATHS[icon()]} />
+              </svg>
+            )}
+          </Show>
           <button
             type="button"
             title={line()}
@@ -86,7 +115,11 @@ export function ComposeBox(props: {
           </button>
         </div>
       }
-      primary={ready() ? { label: words().action, tone: "ink", onClick: props.onAdd } : undefined}
+      primary={
+        ready()
+          ? { label: words().action, tone: "ink", compact: true, onClick: props.onAdd }
+          : undefined
+      }
     />
   )
 }

@@ -1,7 +1,7 @@
 // The page's half of commenting when the shell draws the box: it says what is commented on, keeps
 // what is typed, brings the piece to just above the box, and answers the shell's selection menu.
 import type { CommentBox, PageCommand } from "@threadwrangler/contract"
-import { partWord } from "@threadwrangler/contract"
+import { type PartKind, partIcon, partWord } from "@threadwrangler/contract"
 import { boxTarget, commentKey, composeWords, type Place } from "@threadwrangler/core"
 import { createEffect, createMemo, onCleanup } from "solid-js"
 import type { Drafts } from "./drafts.ts"
@@ -13,6 +13,7 @@ const GAP = 10
 
 const kindOf = (anchor: string | undefined) =>
   anchor ? partWord(anchor.split(":")[1] as Parameters<typeof partWord>[0]) : "block"
+const iconOf = (anchor: string) => partIcon(anchor.split(":")[1] as PartKind)
 
 // What the box points at: the quote, the piece, or the block.
 function target(place: Place, quote: Range | null): Element | Range | null {
@@ -70,7 +71,11 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     const pointed = shownAt()
     const lead = pointed && "getAttribute" in pointed ? pointed.getAttribute("data-lead") : null
     const words = lead ?? undefined
-    const target = boxTarget(c, c.anchor ? { word: kindOf(c.anchor), lead: words } : null, words)
+    const target = boxTarget(
+      c,
+      c.anchor ? { word: kindOf(c.anchor), icon: iconOf(c.anchor), lead: words } : null,
+      words,
+    )
     const box: CommentBox = {
       key: at,
       ...composeWords(c),

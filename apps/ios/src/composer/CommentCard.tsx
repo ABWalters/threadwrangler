@@ -2,7 +2,9 @@
 // on (the target's own words, tapped to go there, with a close cross); below it is one row: plus,
 // the field, the mic and Add, which shows only once there is something to add. The page shows the
 // comments and highlight; the text, pictures and voice are here, over the core.
+import type { BoxIcon } from "@threadwrangler/contract"
 import { boxLine, type Reply, voiceKeys } from "@threadwrangler/core"
+import type { SFSymbol } from "expo-symbols"
 import { type ComponentRef, useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
@@ -15,6 +17,16 @@ import { useDictation } from "./useDictation.ts"
 import { Line, VoiceLineRow, VoiceRow } from "./voice-row.tsx"
 
 const MARGIN = 8
+// The small symbol for each kind of target, as the web draws its shapes.
+const KIND_SYMBOL: Record<BoxIcon, SFSymbol> = {
+  text: "text.alignleft",
+  heading: "number",
+  item: "list.bullet",
+  code: "chevron.left.forwardslash.chevron.right",
+  picture: "photo",
+  block: "rectangle.stack",
+  words: "text.cursor",
+}
 // A touch target of 44 pt that takes no more height than the line it sits on.
 const TOUCH = 44
 const LINE_OVERLAP = 6
@@ -55,6 +67,9 @@ export function CommentCard({ reply, assets }: { reply: Reply; assets: string })
             onPress={card.reveal}
             style={styles.line}
           >
+            {box.icon && (
+              <Icon name={KIND_SYMBOL[box.icon]} size={13} tint={color.mutedForeground} />
+            )}
             <T style={styles.quote} numberOfLines={1}>
               {boxLine(box)}
             </T>
@@ -79,9 +94,9 @@ export function CommentCard({ reply, assets }: { reply: Reply; assets: string })
             mode={voice.mode}
             end={
               voice.mode === "recording" ? (
-                <Pill word={word} label={box.action} onPress={addSpoken} />
+                <Pill word={word} label={box.action} compact onPress={addSpoken} />
               ) : voice.mode === "kept" ? null : card.ready() ? (
-                <Pill word={word} label={box.action} onPress={card.add} />
+                <Pill word={word} label={box.action} compact onPress={card.add} />
               ) : null
             }
           />
@@ -108,7 +123,7 @@ export function CommentCard({ reply, assets }: { reply: Reply; assets: string })
               multiline
             />
             {!hosted && <Mic into={into} mic={voice.mic} />}
-            {card.ready() && <Pill word={word} label={box.action} onPress={card.add} />}
+            {card.ready() && <Pill word={word} label={box.action} compact onPress={card.add} />}
           </View>
         )}
       </Glass>
@@ -120,7 +135,7 @@ const styles = StyleSheet.create({
   all: { paddingHorizontal: MARGIN },
   card: { marginHorizontal: 0, marginTop: MARGIN + 1, marginBottom: MARGIN },
   head: { flexDirection: "row", alignItems: "center", minHeight: 32, paddingLeft: 12 },
-  line: { flex: 1, minHeight: 32, justifyContent: "center" },
+  line: { flex: 1, minHeight: 32, flexDirection: "row", alignItems: "center", gap: 6 },
   quote: { fontSize: pt(13.5), color: color.mutedForeground },
   // The cross is drawn small; its touch area is 44 pt, overlapping the rows above and below.
   close: {
