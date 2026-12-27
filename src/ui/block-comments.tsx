@@ -5,6 +5,7 @@ import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
 import { partIcon, partKey, partWord } from "@threadwrangler/contract"
 import {
   type BlockPart,
+  blockLead,
   blockNotes,
   boxTarget,
   commentedAnchors,
@@ -213,7 +214,7 @@ export function createBlockComments(
     return boxTarget(
       { quote: c?.quote, replyTo: c?.replyTo },
       piece ? { word: partWord(piece.kind), icon: partIcon(piece.kind), lead: piece.lead } : null,
-      [...parts().values()][0]?.lead,
+      blockLead(props.block.tree),
     )
   }
   // A tap on the box's words brings the piece it is on into view.

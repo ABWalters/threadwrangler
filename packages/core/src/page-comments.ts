@@ -21,7 +21,7 @@ import {
   typedIn,
 } from "./comments.ts"
 import type { DraftStore } from "./drafts.ts"
-import { partsOf } from "./parts.ts"
+import { blockLead, partsOf } from "./parts.ts"
 
 export function createPageComments(options: {
   drafts: DraftStore
@@ -73,11 +73,11 @@ export function createPageComments(options: {
     if (!c || !key) return options.box(null)
     const part = partAt(c.block, c.anchor)
     const block = find(c.block)
-    const first = block ? [...partsOf(block.tree).values()][0] : undefined
+    const lead = block ? blockLead(block.tree) : undefined
     const target = boxTarget(
       c,
       part ? { word: partWord(part.kind), icon: partIcon(part.kind), lead: part.lead } : null,
-      first?.lead,
+      lead,
     )
     options.box({
       key,

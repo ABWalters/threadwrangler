@@ -1,6 +1,6 @@
 // What the comment box says it is on: one line of the target's own words, in every kind of target.
 import { expect, test } from "bun:test"
-import { boxLine, boxTarget } from "@threadwrangler/core"
+import { blockLead, boxLine, boxTarget } from "@threadwrangler/core"
 
 const item = { word: "list item", icon: "item" as const, lead: "A region can be paused" }
 
@@ -43,4 +43,17 @@ test("a reply names no target, so its line says Reply", () => {
 
 test("an edit puts Edit before the words, and the action is Save", () => {
   expect(boxLine({ action: "Save", ...boxTarget({}, item) })).toBe("Edit · A region can be paused")
+})
+
+test("a block of one paragraph names its opening words, though it has no pieces of its own", () => {
+  const tree = {
+    type: "root",
+    children: [
+      { type: "paragraph", children: [{ type: "text", value: "Only one paragraph here." }] },
+    ],
+  }
+  expect(blockLead(tree as never)).toBe("Only one paragraph here.")
+  expect(boxLine({ action: "Add", ...boxTarget({}, null, blockLead(tree as never)) })).toBe(
+    "Only one paragraph here.",
+  )
 })

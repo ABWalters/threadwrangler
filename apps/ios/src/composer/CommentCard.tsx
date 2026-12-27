@@ -136,7 +136,8 @@ const styles = StyleSheet.create({
   card: { marginHorizontal: 0, marginTop: MARGIN + 1, marginBottom: MARGIN },
   head: { flexDirection: "row", alignItems: "center", minHeight: 32, paddingLeft: 12 },
   line: { flex: 1, minHeight: 32, flexDirection: "row", alignItems: "center", gap: 6 },
-  quote: { fontSize: pt(13.5), color: color.mutedForeground },
+  // Shrinks to the room left by the icon and the cross, and truncates there.
+  quote: { flexShrink: 1, minWidth: 0, fontSize: pt(13.5), color: color.mutedForeground },
   // The cross is drawn small; its touch area is 44 pt, overlapping the rows above and below.
   close: {
     width: TOUCH,
