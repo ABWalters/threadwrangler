@@ -32,7 +32,7 @@ Text the server writes for an agent: routing, nudges, reminders, prompts.
 - [`outdated`](hints/outdated.md): The note after a page write that names blocks unchanged for a while. Load it when that note is changed.
 - [`peek`](hints/peek.md): The peek line in the get_page and get_responses descriptions. Load it when you change those tools.
 - [`routing`](hints/routing.md): The routing sentence in the server instructions and the tools that read responses. Load it when you change where answers go.
-- [`title`](hints/title.md): The note after a page write when a thread has changed a lot since it was titled. Load it when that note is changed.
+- [`title`](hints/title.md): The note after a page write when a thread has had many page changes since it was titled or last asked about. Load it when that note is changed.
 - [`upkeep`](hints/upkeep.md): The note on a tool reply for pages with answers the session has not followed up. Load it when that note is changed.
 - [`wake`](hints/wake.md): The prompt that wakes a session with the user responses. Load it when a wake prompt is changed.
 

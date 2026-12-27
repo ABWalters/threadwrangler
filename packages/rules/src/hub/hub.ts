@@ -118,13 +118,7 @@ import { settleBlock } from "./settle.ts"
 import { Shelf, TELL_MS } from "./shelf.ts"
 import { NUDGE_COOLDOWN_MINUTES, nudgeText, STALE_MINUTES, staleOf } from "./stale.ts"
 import { Tidy, type TidyPage } from "./tidy.ts"
-import {
-  countChanges,
-  firedWatch,
-  startWatch,
-  TITLE_HINT_TEXT,
-  titleHintDue,
-} from "./title-hint.ts"
+import { firedWatch, startWatch, TITLE_HINT_TEXT, titleHintDue } from "./title-hint.ts"
 import { isUnread, unreadIn } from "./unread.ts"
 import { Reminders, type Unupdated, unupdatedSince } from "./upkeep.ts"
 
@@ -562,7 +556,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       createdAt: stamp,
       updatedAt: stamp,
       blocks: [],
-      titleWatch: startWatch(),
+      titleWatch: startWatch(0),
       ...(input.request ? { request: input.request } : {}),
     }
     this.store.writePage(page)
@@ -635,9 +629,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (summary !== undefined) this.summarise(page, summary)
     const leaving = this.leaving(page)
     this.place(page, this.prepareBlock(id, "finished", "<Finished />", { internal: true }))
-    if (this.sweep(page, leaving, ["finished"], this.stamp())) {
-      page.revision = (page.revision ?? 0) + 1
-    }
+    if (this.sweep(page, leaving, ["finished"], this.stamp())) this.bumpRevision(page)
     const woke = this.answersSend(page)
     this.touch(page)
     this.store.appendEvent(id, {
@@ -702,7 +694,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const revision = (page.revision ?? 0) + 1
     const marked = prepared.source.trim() !== "" && this.place(page, prepared, after, at, revision)
     const swept = this.sweep(page, leaving, [block], at)
-    if (marked || removed || swept) page.revision = revision
+    if (marked || removed || swept) this.bumpRevision(page, revision)
     const away = page.archived !== undefined
     const acked = this.touch(page)
     const ended = this.shelf.newQuestions(id)
@@ -794,7 +786,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     // A reset has already archived every block it did not put back.
     const touched = [...previous.keys(), ...seen]
     const swept = this.sweep(page, leaving, touched, at)
-    if (changed || swept) page.revision = revision
+    if (changed || swept) this.bumpRevision(page, revision)
     const away = page.archived !== undefined
     const acked = this.touch(page)
     const ended = this.shelf.newQuestions(id)
@@ -874,7 +866,6 @@ export class Hub<D extends DeskPort = DeskPort> {
       return true
     })
     if (fresh.length === 0) return
-    page.titleWatch = countChanges(page.titleWatch ?? startWatch(), { answered: fresh.length })
     const stamp = this.stamp()
     this.store.writeArchive(page.id, {
       id: eventId(stamp),
@@ -930,20 +921,27 @@ export class Hub<D extends DeskPort = DeskPort> {
     const at = this.stamp()
     this.archive(page, "removed", at, [ref])
     this.sweep(page, leaving, [block], at)
-    page.revision = (page.revision ?? 0) + 1
-    page.titleWatch = countChanges(page.titleWatch ?? startWatch(), { removed: 1 })
+    this.bumpRevision(page)
     this.touch(page)
     this.changed(id)
+  }
+
+  // Sets the page's revision for a change that counts. A thread with no watch yet starts counting
+  // from the revision before this change, so an existing thread does not hint at once (title-hint.ts).
+  private bumpRevision(page: Page, to = (page.revision ?? 0) + 1): void {
+    page.titleWatch ??= startWatch(page.revision ?? 0)
+    page.revision = to
   }
 
   // The title hint for an agent's page write, or "" when none is due. Giving it records the hint,
   // so the caller appends it to that one reply (title-hint.ts).
   titleHint(id: string): string {
     const page = this.page(id)
-    const watch = page.titleWatch ?? startWatch()
+    const revision = page.revision ?? 0
+    const watch = page.titleWatch ?? startWatch(revision)
     const now = this.now()
-    if (!titleHintDue(watch, now.getTime())) return ""
-    page.titleWatch = firedWatch(watch, now.toISOString())
+    if (!titleHintDue(watch, revision, now.getTime())) return ""
+    page.titleWatch = firedWatch(watch, revision, now.toISOString())
     this.store.writePage(page)
     return TITLE_HINT_TEXT
   }
@@ -977,9 +975,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const rest = page.blocks.filter((b) => b.id !== block)
     rest.splice(this.indexAfter(rest, after, block), 0, page.blocks[at] as BlockRef)
     page.blocks = rest
-    if (this.sweep(page, this.leaving(page), [], this.stamp())) {
-      page.revision = (page.revision ?? 0) + 1
-    }
+    if (this.sweep(page, this.leaving(page), [], this.stamp())) this.bumpRevision(page)
     this.touch(page)
     this.changed(id)
   }
@@ -1098,7 +1094,7 @@ export class Hub<D extends DeskPort = DeskPort> {
       if (!title) throw new HubError("title must be 1 to 120 characters")
       limited(lengthProblem("title", title, LIMITS.title, ADVICE.title, true))
       // A new name starts the count again: the thread now says what it is about.
-      if (title !== page.title) page.titleWatch = startWatch()
+      if (title !== page.title) page.titleWatch = startWatch(page.revision ?? 0)
       page.title = title
     }
     if (change.summary !== undefined) {
