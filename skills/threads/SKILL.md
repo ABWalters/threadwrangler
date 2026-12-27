@@ -44,6 +44,7 @@ split: create the thread, answer there, leave one line here linking it. Unsure? 
 - Show work that takes more than a few minutes as `WorkInProgress` (`help` topic `work`), and
   replace it with the result in the same block. Never leave one running after you stop.
   The page shows the current state, not its history.
+- Work of several steps: give the thread a goal and milestones, and tick them with notify.
 - Give each block a stable id (`progress`, `decision-retries`) and replace it in place. Do not
   append a new block for each update.
 - Lead with what the user needs: what is done, what is open, what you need from them.

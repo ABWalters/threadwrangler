@@ -95,7 +95,8 @@ For work of several steps, the agent gives a thread a goal and up to 12 mileston
 piece for each milestone and a count. The page shows the goal under the title and the list under the
 status line. It folds to the strip while something needs you. A milestone under way goes hollow when
 the thread goes quiet. A finished thread says what was left open. Only the agent edits them: to
-change one, comment or reply. Reaching one sends no notification.
+change one, comment or reply. Reaching one sends no notification. An agent that adds several steps
+to a thread with no milestones is reminded once to set them. The goal and milestones stay optional.
 
 ## Status line
 

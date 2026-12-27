@@ -13,6 +13,7 @@ import type {
   Thread,
 } from "@threadwrangler/contract"
 
+import type { PlanHint } from "./plan-hint.ts"
 import type { TitleWatch } from "./title-hint.ts"
 
 // `revision` counts the writes that changed the page's blocks.
@@ -28,6 +29,8 @@ export type Page = Thread & {
   kept?: boolean
   // What has changed since the title was set (title-hint.ts). Missing reads as a fresh count.
   titleWatch?: TitleWatch
+  // The plan hint for a thread with no milestones (plan-hint.ts). Missing means not yet due.
+  planHint?: PlanHint
 }
 
 export type Snapshot = { version: number; mdx: string; at: string }

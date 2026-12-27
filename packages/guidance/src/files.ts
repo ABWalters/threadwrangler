@@ -20,6 +20,7 @@ import helpWork from "../text/help/work.md" with { type: "text" }
 import answersEvent from "../text/hints/answers-event.md" with { type: "text" }
 import archived from "../text/hints/archived.md" with { type: "text" }
 import listenSteps from "../text/hints/listen-steps.md" with { type: "text" }
+import milestones from "../text/hints/milestones.md" with { type: "text" }
 import nudge from "../text/hints/nudge.md" with { type: "text" }
 import outdated from "../text/hints/outdated.md" with { type: "text" }
 import peek from "../text/hints/peek.md" with { type: "text" }
@@ -60,6 +61,7 @@ export const FILES = {
   "hints/peek": peek,
   "hints/listen-steps": listenSteps,
   "hints/nudge": nudge,
+  "hints/milestones": milestones,
   "hints/outdated": outdated,
   "hints/title": title,
   "hints/upkeep": upkeep,

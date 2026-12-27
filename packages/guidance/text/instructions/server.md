@@ -12,8 +12,10 @@ Threadwrangler: pages the user follows and answers. Never leave a question, deci
 
 Start a new thread when a request needs its own title, done, area, plan or decision, or starts with "also". Unsure? Split.
 
-Answers arrive as an "answers" event: subscribe when you open a thread, then read them with get_responses. Images: get_asset. Before you write, call help once with the topics for your task; its description maps tasks to topics.
+Subscribe to the "answers" event when you open a thread, then read answers with get_responses. Images: get_asset. Before you write, call help once for your task's topics.
 
-Skills: "threads" (skill://threads/SKILL.md) and "thread-cleanup" (skill://thread-cleanup/SKILL.md); else use the prompts of the same names.
+Work of several steps: give the thread a goal and milestones, and tick them with notify.
+
+Skills: "threads" (skill://threads/SKILL.md), "thread-cleanup" (skill://thread-cleanup/SKILL.md), or the prompts of the same names.
 
 {{routing}}
