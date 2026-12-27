@@ -175,4 +175,22 @@ describe("threadwrangler over MCP", () => {
     const second = await call("put_block", { thread: "title-check", id: "progress", mdx: "Still." })
     expect(text(second)).not.toContain(check)
   })
+
+  test("a put_block reply carries the plan hint once, for work with no milestones", async () => {
+    await call("create_thread", { title: "Plan hint" })
+    const hint = "Set a goal and milestones with set_state, or ignore this."
+    const work = (count: string) =>
+      `<WorkInProgress title="Reading logs">\n${count} are in.\n</WorkInProgress>`
+    const first = await call("put_block", {
+      thread: "plan-hint",
+      id: "progress",
+      mdx: work("Two"),
+    })
+    expect(text(first)).toContain(hint)
+    const again = await call("put_blocks", {
+      thread: "plan-hint",
+      blocks: [{ id: "progress", mdx: work("Three") }],
+    })
+    expect(text(again)).not.toContain(hint)
+  })
 })

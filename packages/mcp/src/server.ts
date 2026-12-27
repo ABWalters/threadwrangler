@@ -110,9 +110,14 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     return text ? `\n${text}` : ""
   }
 
-  // Only the page writes (put_block, put_blocks) carry the title check: see title-hint.ts.
+  // Only the page writes (put_block, put_blocks) carry the title check and the plan hint: see
+  // title-hint.ts and plan-hint.ts.
   const titleCheck = (thread: string) => {
     const text = hub.titleHint(thread)
+    return text ? `\n${text}` : ""
+  }
+  const planCheck = (thread: string) => {
+    const text = hub.planHint(thread)
     return text ? `\n${text}` : ""
   }
 
@@ -214,7 +219,11 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       const unread = await loose(thread, [mdx])
       return cardResult(
         card,
-        saved + warningText([...warnings, ...unread]) + hint(thread) + titleCheck(thread),
+        saved +
+          warningText([...warnings, ...unread]) +
+          hint(thread) +
+          titleCheck(thread) +
+          planCheck(thread),
       )
     },
   )
@@ -250,7 +259,7 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       const all = [...warnings, ...(await loose(thread, paths))]
       return cardResult(
         card,
-        `Saved ${saved.length} blocks in ${thread}: ${ids}.${archived} Page: ${link}${warningText(all)}${hint(thread)}${titleCheck(thread)}`,
+        `Saved ${saved.length} blocks in ${thread}: ${ids}.${archived} Page: ${link}${warningText(all)}${hint(thread)}${titleCheck(thread)}${planCheck(thread)}`,
       )
     },
   )

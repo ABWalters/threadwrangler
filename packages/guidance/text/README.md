@@ -27,6 +27,7 @@ Text the server writes for an agent: routing, nudges, reminders, prompts.
 - [`answers-event`](hints/answers-event.md): The answers event: the fields that say a batch of answers is ready. Load it when you handle that event.
 - [`archived`](hints/archived.md): The prompt a session gets when the user archives a thread that session worked on. Load it when that prompt is changed.
 - [`listen-steps`](hints/listen-steps.md): How to subscribe to the answers event in OpenCode and Claude Code. Load it when you create a thread or set up listening.
+- [`milestones`](hints/milestones.md): The note after a page write that adds work of several steps to a thread with no milestones. Load it when that note is changed.
 - [`nudge`](hints/nudge.md): The prompt a session gets when the user nudges an idle thread. Load it when a nudge arrives or its wording changes.
 - [`outdated`](hints/outdated.md): The note after a page write that names blocks unchanged for a while. Load it when that note is changed.
 - [`peek`](hints/peek.md): The peek line in the get_page and get_responses descriptions. Load it when you change those tools.

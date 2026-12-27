@@ -97,6 +97,7 @@ import { goalOf, relist, type Ticks, tick } from "./milestones.ts"
 import { nudgesOf, nudgeViewOf } from "./nudge.ts"
 import { outdatedHint } from "./outdated.ts"
 import { pictureSizes } from "./picture-sizes.ts"
+import { addsPlanWork, PLAN_HINT_TEXT } from "./plan-hint.ts"
 import type {
   DeskDeps,
   DeskPort,
@@ -695,6 +696,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     const prepared = this.prepareBlock(id, block, mdx, { gone: leaving.shown })
     const room = this.checkRoom(page, [prepared], leaving)
     this.requireApproval(id, prepared)
+    this.markPlanWork(page, [prepared])
     const at = this.stamp()
     const removed = this.settle(page, prepared, at, leaving)
     const revision = (page.revision ?? 0) + 1
@@ -760,6 +762,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     })
     const room = this.checkRoom(page, prepared, leaving, reset)
     for (const block of prepared) this.requireApproval(id, block)
+    this.markPlanWork(page, prepared)
     const at = this.stamp()
     const cleared = reset && page.blocks.length > 0
     // What a reset takes off, so a block it puts back unchanged keeps its revision.
@@ -943,6 +946,28 @@ export class Hub<D extends DeskPort = DeskPort> {
     page.titleWatch = firedWatch(watch, now.toISOString())
     this.store.writePage(page)
     return TITLE_HINT_TEXT
+  }
+
+  // A write that adds WorkInProgress or Steps to a thread with no milestones marks the page, so the
+  // reply carries the plan hint once (plan-hint.ts). Called before the write changes the page.
+  private markPlanWork(page: Page, prepared: Prepared[]): void {
+    if (page.milestones?.length || page.planHint !== undefined) return
+    const adds = prepared.some(
+      (block) =>
+        block.source.trim() !== "" &&
+        addsPlanWork(page.blocks.find((ref) => ref.id === block.block)?.kind ?? "", block.kind),
+    )
+    if (adds) page.planHint = "pending"
+  }
+
+  // The plan hint for an agent's page write, or "" when none is due. Giving it records it, so the
+  // caller appends it to that one reply (plan-hint.ts).
+  planHint(id: string): string {
+    const page = this.page(id)
+    if (page.planHint !== "pending") return ""
+    page.planHint = "given"
+    this.store.writePage(page)
+    return PLAN_HINT_TEXT
   }
 
   moveBlock(id: string, block: string, after: string | null): void {
