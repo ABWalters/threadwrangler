@@ -13,6 +13,7 @@ export function Segments({ plan, short }: { plan: PlanView; short?: boolean }) {
     <View accessible accessibilityLabel={plan.label} style={short ? styles.short : styles.segments}>
       {plan.marks.map((mark, i) => {
         const piece = short ? [styles.shortPiece, SHORT_MARK[mark]] : [styles.segment, styles[mark]]
+        // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are places in a fixed row
         return <View key={i} style={piece} />
       })}
     </View>
