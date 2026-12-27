@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     marginTop: -INSET,
     paddingHorizontal: INSET,
     paddingTop: 16,
-    paddingBottom: 18,
+    paddingBottom: 20,
     backgroundColor: color.side,
   },
   sheet: {

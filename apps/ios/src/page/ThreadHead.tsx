@@ -44,23 +44,26 @@ export function ThreadHead(props: {
       <T accessibilityRole="header" style={type.title}>
         {h.title}
       </T>
-      {props.words && !!h.note && (
-        <View style={styles.say}>
-          <T style={[styles.words, h.old && type.muted]}>{h.note}</T>
-          {h.old && <T style={[type.small, type.muted]}>{h.said}</T>}
-        </View>
-      )}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${h.meta}, ${open ? "hide" : "show"} details`}
-        onPress={() => setOpen(!open)}
-        style={styles.line}
-      >
-        {h.plan && <Segments plan={h.plan} />}
-        <T style={[type.small, type.muted]}>{h.meta}</T>
-        <Icon name={open ? "chevron.up" : "chevron.down"} size={13} />
-      </Pressable>
+      <View style={styles.say}>
+        {props.words && !!h.note && (
+          <View>
+            <T style={[styles.words, h.old && type.muted]}>{h.note}</T>
+            {h.old && <T style={[type.small, type.muted]}>{h.said}</T>}
+          </View>
+        )}
+        {/* The row is 44 pt to tap; its padding is cancelled so the spacing is the design's. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityLabel={`${h.meta}, ${open ? "hide" : "show"} details`}
+          onPress={() => setOpen(!open)}
+          style={styles.line}
+        >
+          {h.plan && <Segments plan={h.plan} short />}
+          <T style={[type.small, type.muted]}>{h.meta}</T>
+          <Icon name={open ? "chevron.up" : "chevron.down"} size={13} />
+        </Pressable>
+      </View>
       {open && (
         <View style={styles.opened}>
           {!!h.goal && (
@@ -81,17 +84,32 @@ export function ThreadHead(props: {
 }
 
 const styles = StyleSheet.create({
-  say: { marginTop: 16, gap: 4 },
+  say: { marginTop: 10 },
   words: { fontFamily: font.medium, fontSize: 17, lineHeight: 24 },
-  line: { minHeight: 44, marginTop: 10, flexDirection: "row", alignItems: "center", gap: 10 },
+  line: {
+    minHeight: 44,
+    marginTop: -10,
+    marginBottom: -13,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
   opened: {
     gap: 12,
-    marginTop: 4,
-    paddingTop: 12,
+    marginTop: 14,
+    paddingTop: 14,
     borderTopWidth: 1,
     borderColor: color.border,
   },
   goalWord: { fontFamily: font.bold, color: color.foreground },
-  where: { flexDirection: "row", flexWrap: "wrap", gap: 2, columnGap: 12 },
+  where: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 2,
+    columnGap: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderColor: color.border,
+  },
   serverName: { fontFamily: font.medium, color: color.foreground },
 })

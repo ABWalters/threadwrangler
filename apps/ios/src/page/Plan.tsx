@@ -7,12 +7,19 @@ import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { type } from "./text.ts"
 
-export function Segments({ plan }: { plan: PlanView }) {
+// The header's line draws short pieces (14 pt each), not a bar across the row.
+export function Segments({ plan, short }: { plan: PlanView; short?: boolean }) {
   return (
-    <View accessible accessibilityLabel={plan.label} style={styles.segments}>
+    <View accessible accessibilityLabel={plan.label} style={short ? styles.short : styles.segments}>
       {plan.marks.map((mark, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are places in a fixed row
-        <View key={i} style={[styles.segment, styles[mark]]} />
+        <View
+          key={i}
+          style={[
+            short ? styles.shortPiece : styles.segment,
+            short ? SHORT_MARK[mark] : styles[mark],
+          ]}
+        />
       ))}
     </View>
   )
@@ -95,6 +102,8 @@ const styles = StyleSheet.create({
   strip: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 },
   segments: { flex: 1, flexDirection: "row", alignItems: "center", gap: 3 },
   segment: { flex: 1, borderRadius: 4 },
+  short: { flexDirection: "row", alignItems: "center", gap: 2 },
+  shortPiece: { width: 14, borderRadius: 4 },
   reached: { height: 4, backgroundColor: color.reached },
   now: { height: 8, backgroundColor: color.foreground },
   quiet: { height: 8, borderWidth: 1.5, borderColor: color.mutedForeground },
@@ -106,4 +115,12 @@ const styles = StyleSheet.create({
   mark: { width: 20, height: 23, alignItems: "center", justifyContent: "center" },
   dot: { width: 14, height: 14, borderRadius: 7 },
   text: { flex: 1 },
+})
+
+const SHORT_MARK = StyleSheet.create({
+  reached: { height: 4, backgroundColor: color.reached },
+  now: { height: 6, backgroundColor: color.foreground },
+  quiet: { height: 6, borderWidth: 1.5, borderColor: color.mutedForeground },
+  you: { height: 6, backgroundColor: color.agent },
+  ahead: { height: 4, backgroundColor: color.borderStrong },
 })

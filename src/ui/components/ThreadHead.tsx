@@ -1,6 +1,8 @@
 // The top of a thread page: the title, the agent's newest words and one small line. The line opens
 // in place to the goal, the milestones, the server and the session, so the page starts with the
 // words. Every word comes from the core (threadHeader); the bar above keeps the status only.
+// Spacing follows the design board (docs/design/2026-12-27-thread-header): 10 px from the title to
+// the words, 3 px from the words to the line, 14 px from the line to what opens under it.
 import type { Notification, Stale, Thread } from "@threadwrangler/contract"
 import { type PageHead, threadHeader } from "@threadwrangler/core"
 import { createSignal, onCleanup, onMount, Show } from "solid-js"
@@ -44,46 +46,52 @@ export function ThreadHead(props: {
     onCleanup(() => watch.disconnect())
   })
   return (
-    <section data-thread-head class="pb-4 pt-3.5">
+    <section data-thread-head class="pb-5 pt-4">
       <h1
         ref={title}
         class="font-serif text-title font-medium tracking-tight text-foreground break-words"
       >
         {h().title}
       </h1>
-      <Show when={props.words && h().note}>
-        <div data-status class="mt-3">
-          <p
-            class="break-words text-strong font-medium"
-            classList={{ "text-muted-foreground": h().old }}
-          >
-            {h().note}
-          </p>
-          <Show when={h().old}>
-            <p class="mt-0.5 text-small text-muted-foreground">{h().said}</p>
-          </Show>
-        </div>
-      </Show>
-      <button
-        type="button"
-        data-line
-        aria-expanded={open()}
-        onClick={() => setOpen(!open())}
-        class="mt-2.5 flex min-h-11 w-full cursor-pointer items-center gap-2.5 text-left text-small text-muted-foreground tabular-nums"
-      >
-        <Show when={h().plan}>{(plan) => <Segments plan={plan()} />}</Show>
-        <span class="whitespace-nowrap">{h().meta}</span>
-        <Icon name="chev" class={`size-3.5 ${open() ? "-rotate-90" : "rotate-90"}`} />
-      </button>
+      <div class="mt-2.5">
+        <Show when={props.words && h().note}>
+          <div data-status>
+            <p
+              class="break-words text-strong font-medium"
+              classList={{ "text-muted-foreground": h().old }}
+            >
+              {h().note}
+            </p>
+            <Show when={h().old}>
+              <p class="mt-0.5 text-small text-muted-foreground">{h().said}</p>
+            </Show>
+          </div>
+        </Show>
+        {/* The row is 44 px to tap; its padding is cancelled so the spacing is the design's. */}
+        <button
+          type="button"
+          data-line
+          aria-expanded={open()}
+          onClick={() => setOpen(!open())}
+          class="-mt-2.5 -mb-3.25 flex min-h-11 w-full cursor-pointer items-center gap-2 text-left text-small text-muted-foreground tabular-nums"
+        >
+          <Show when={h().plan}>{(plan) => <Segments plan={plan()} short />}</Show>
+          <span class="whitespace-nowrap">{h().meta}</span>
+          <Icon name="chev" class={`size-3.25 ${open() ? "-rotate-90" : "rotate-90"}`} />
+        </button>
+      </div>
       <Show when={open()}>
-        <div data-opened class="mt-1 grid gap-3 border-t border-border pt-3">
+        <div data-opened class="mt-3.5 grid gap-3 border-t border-border pt-3.5">
           <Show when={h().goal}>
             <p data-goal class="break-words text-body text-muted-foreground">
               <b class="font-semibold text-foreground">Goal</b> {h().goal}
             </p>
           </Show>
           <Show when={h().plan}>{(plan) => <PlanRows plan={plan()} />}</Show>
-          <p data-where class="break-words text-small text-muted-foreground">
+          <p
+            data-where
+            class="break-words border-t border-border pt-3 text-small text-muted-foreground"
+          >
             <span data-session>{h().session}</span>
           </p>
         </div>

@@ -12,10 +12,29 @@ const SEG: Record<PlanMark, string> = {
   ahead: "h-1 bg-border-strong",
 }
 
-export const Segments = (props: { plan: PlanView }) => (
-  <span role="img" aria-label={props.plan.label} class="flex min-w-0 flex-1 items-center gap-0.5">
+// The header's line: short fixed pieces (14 px each), not a bar across the row.
+const SHORT: Record<PlanMark, string> = {
+  reached: "h-1 bg-tone-done-bar",
+  now: "h-1.5 bg-foreground",
+  quiet: "h-1.5 border border-muted-foreground bg-card",
+  you: "h-1.5 bg-agent",
+  ahead: "h-1 bg-border-strong",
+}
+
+export const Segments = (props: { plan: PlanView; short?: boolean }) => (
+  <span
+    role="img"
+    aria-label={props.plan.label}
+    class={`flex items-center gap-0.5 ${props.short ? "flex-none" : "min-w-0 flex-1"}`}
+  >
     <For each={props.plan.marks}>
-      {(mark) => <i data-mark={mark} class={`min-w-0 flex-1 rounded-pill ${SEG[mark]}`} />}
+      {(mark) =>
+        props.short ? (
+          <i data-mark={mark} class={`w-3.5 flex-none rounded-pill ${SHORT[mark]}`} />
+        ) : (
+          <i data-mark={mark} class={`min-w-0 flex-1 rounded-pill ${SEG[mark]}`} />
+        )
+      }
     </For>
   </span>
 )
