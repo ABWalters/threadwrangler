@@ -39,9 +39,11 @@ type Props = {
   onPlace: (id: string, y: number, parent?: string) => void
   // The bottom of the tinted top, in the page's scroll space: past it the bar shows the title.
   onTop?: (bottom: number) => void
+  // Where the sheet starts in the scroll content. Block places are measured inside it.
+  onSheet?: (y: number) => void
 }
 
-export function PageBody({ snapshot, onPlace, onTop }: Props) {
+export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
   const { view, blocks, sends, problems, jump } = snapshot
   const [open, setOpen] = useState(false)
   const { page, origin } = usePage()
@@ -167,7 +169,7 @@ export function PageBody({ snapshot, onPlace, onTop }: Props) {
           </T>
         )}
       </View>
-      <View style={styles.sheet}>
+      <View style={styles.sheet} onLayout={(e) => onSheet?.(e.nativeEvent.layout.y)}>
         {card && (
           <View style={styles.cards}>
             {phase && phase !== "receipt" && (

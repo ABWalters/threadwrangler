@@ -80,11 +80,14 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   const scroll = useRef<KeyboardScroll>(null)
   // A place is measured from the page's top, or from the block it sits in.
   const places = useRef(new Map<string, { y: number; parent?: string }>())
+  // The sheet's top in the scroll content: places are measured inside the sheet, below the header.
+  const sheetTop = useRef(0)
   const position = useCallback((id: string): number | undefined => {
     const place = places.current.get(id)
-    if (!place || place.parent === undefined) return place?.y
+    if (!place) return undefined
+    if (place.parent === undefined) return place.y + sheetTop.current
     const parent = places.current.get(place.parent)
-    return parent && parent.y + place.y
+    return parent && parent.y + place.y + sheetTop.current
   }, [])
   const wanted = useRef<string | null>(null)
   const go = useCallback(() => {
@@ -289,6 +292,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
                 snapshot={snapshot}
                 onPlace={onPlace}
                 onTop={(bottom) => (top.current = bottom)}
+                onSheet={(y) => (sheetTop.current = y)}
               />
             )}
           </KeyboardScrollView>
