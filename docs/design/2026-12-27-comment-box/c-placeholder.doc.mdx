@@ -1,0 +1,51 @@
+---
+title: C, placeholder
+board: ./c-placeholder.stories.tsx
+---
+
+# Placeholder. _One row, nothing else._
+
+The empty field says what the comment is on. Once you type, the highlight in the page says it. If you scroll away, a small button brings you back.
+
+The screens work: type, tap the mic, add a picture, scroll, or tap something else in the page.
+
+<Carousel>
+
+<Frame id="empty">Empty.</Frame>
+
+<Frame id="typing">Typing.</Frame>
+
+<Frame id="lines">Several lines, on a list item.</Frame>
+
+<Frame id="picture">With a picture, on a picture.</Frame>
+
+<Frame id="recording">Recording, on a question. The keyboard goes away, as it does now.</Frame>
+
+<Frame id="editing">Editing a comment on a line of code.</Frame>
+
+<Frame id="away">Scrolled away from the target.</Frame>
+
+</Carousel>
+
+<For>
+
+- It is 52 pt tall, less than half of today.
+- Nothing on it is there twice.
+
+</For>
+
+<Against>
+
+- There is no close button. You tap the page while the box is empty, or swipe the box down. You have to learn that. The swipe does not work in these screens.
+- The target’s words go as soon as you type.
+- It needs a new rule: swiping down must keep what you wrote as a draft.
+
+</Against>
+
+## Every kind of target
+
+<Frame id="targets">Paragraph, short paragraph, heading, list item, code, picture, question, whole block, selected words.</Frame>
+
+## iPad mini
+
+<Frame id="mini">On a heading.</Frame>
