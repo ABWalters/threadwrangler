@@ -133,3 +133,27 @@
 .th-side span { color: var(--mut); }
 .th-scroll.short { bottom: 140px; }
 .pad.wide .th-bar > .th-glass:first-child { display: none; }
+
+/* A, with an edge between the header and the content. `stuck` is once the header has scrolled away. */
+.edge .th-head > div { max-width: 720px; margin: 0 auto; padding: 16px var(--edge) 20px; }
+.edge main { padding-top: 24px; }
+.edge main > .th-content:first-child, .edge main > .th-fold:first-child { margin-top: 0; }
+.edge .th-inline { border-bottom: 0; padding-bottom: 0; }
+.edge .th-bar { border-bottom: 1px solid transparent; }
+.edge.stuck .th-bar { border-color: var(--bd); }
+
+.edge.space main { padding-top: 28px; }
+.edge.rule .th-head { border-bottom: 1px solid var(--bd); }
+
+.edge.tint .th-bar, .edge.tint .th-head { background: var(--side); }
+.edge.tint .th-head { border-bottom: 1px solid var(--bd); }
+
+.edge.sheet .th-bar, .edge.sheet .th-scroll { background: var(--side); }
+.edge.sheet main { max-width: none; min-height: 100%; padding-inline: max(var(--edge), calc(50% - 344px)); background: #fff; border-top: 1px solid var(--bd); border-radius: 26px 26px 0 0; box-shadow: 0 -4px 20px rgb(0 0 0 / 0.06); }
+
+.edge.raised .th-head { position: relative; z-index: 1; background: #fff; border-bottom: 1px solid var(--bd); border-radius: 0 0 26px 26px; box-shadow: 0 8px 20px -4px rgb(0 0 0 / 0.08); }
+.edge.raised main { padding-top: 28px; }
+.edge.raised.stuck .th-bar { border-radius: 0 0 26px 26px; box-shadow: 0 8px 20px -4px rgb(0 0 0 / 0.08); }
+.edge.space.stuck .th-bar { border-color: transparent; }
+/* One line only: the edge. What opens is set apart by space. */
+.edge.rule .th-inline, .edge.rule .th-where { border: 0; padding-top: 0; }

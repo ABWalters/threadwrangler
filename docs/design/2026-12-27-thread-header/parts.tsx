@@ -201,7 +201,9 @@ export function Content({ t }: { t: Thread }) {
   )
 }
 
-export type View = { t: Thread; scrolled?: boolean; open?: boolean; pad?: "tall" | "wide" }
+export type View = { t: Thread; scrolled?: boolean; open?: boolean; pad?: "tall" | "wide"; edge?: Edge }
+// How the header is set apart from the content. Without one, the two run on.
+export type Edge = "space" | "rule" | "tint" | "sheet" | "raised"
 export type Shell = {
   bar: (s: { past: boolean; open: boolean; toggle: () => void }) => ReactNode
   head: (s: { open: boolean; toggle: () => void }) => ReactNode
@@ -211,7 +213,9 @@ export type Shell = {
 
 // The phone or iPad mini. It scrolls and opens for real; `scrolled` and `open` are where it starts.
 export function Device({ view, shell }: { view: View; shell: Shell }) {
-  const { t, pad } = view
+  const { t, pad, edge } = view
+  const top = useRef<HTMLDivElement>(null)
+  const [stuck, setStuck] = useState(!!view.scrolled)
   const list = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(!!view.open)
   const [past, setPast] = useState(!!view.scrolled)
@@ -220,7 +224,7 @@ export function Device({ view, shell }: { view: View; shell: Shell }) {
     if (view.scrolled && list.current) list.current.scrollTop = 330
   }, [view.scrolled])
   return (
-    <div className={`th ${pad ? `pad ${pad}` : ""}`}>
+    <div className={`th ${pad ? `pad ${pad}` : ""} ${edge ? `edge ${edge}` : ""} ${stuck ? "stuck" : ""}`}>
       <div className="th-clock">
         <span>10:16</span>
         <i />
@@ -228,9 +232,18 @@ export function Device({ view, shell }: { view: View; shell: Shell }) {
       {pad === "wide" && <Side />}
       <div className="th-pane">
         {shell.bar({ past, open, toggle })}
-        <div className={`th-scroll ${shell.tray ? "short" : ""}`} ref={list} onScroll={(e) => setPast(e.currentTarget.scrollTop > 56)}>
+        <div className={`th-scroll ${shell.tray ? "short" : ""}`} ref={list} onScroll={(e) => {
+          const y = e.currentTarget.scrollTop
+          setPast(y > 56)
+          setStuck(!!top.current && y >= top.current.offsetHeight)
+        }}>
+          {edge && (
+            <div className="th-head" ref={top}>
+              <div>{shell.head({ open, toggle })}</div>
+            </div>
+          )}
           <main>
-            {shell.head({ open, toggle })}
+            {!edge && shell.head({ open, toggle })}
             <Content t={t} />
           </main>
         </div>
