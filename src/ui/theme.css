@@ -1022,17 +1022,6 @@ html {
 .comment-scroll {
   max-height: min(24rem, 55dvh);
 }
-.comment-arrow {
-  position: absolute;
-  top: -6px;
-  width: 11px;
-  height: 11px;
-  margin-left: -6px;
-  transform: rotate(45deg);
-  background: var(--card);
-  border-top: 1px solid var(--border-strong);
-  border-left: 1px solid var(--border-strong);
-}
 .sheet {
   max-height: calc(100dvh - var(--kb, 0px) - 3rem);
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));

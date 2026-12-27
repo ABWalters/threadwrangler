@@ -2,7 +2,7 @@
 
 Four compact comment boxes for the iOS app, next to the current one. Today the box says "Comment on
 this paragraph", has a large close cross, an arrow and a large Add button, and is 109 pt tall before
-you type. All content here is invented. **A is recommended; nothing is chosen yet.**
+you type. All content here is invented. **A is chosen: it is built in the app and the web viewer.**
 
 ![The current box and the four concepts, empty and typing](shots/compare.webp)
 
@@ -48,6 +48,16 @@ The screens are a web sketch with a drawn keyboard. The swipe in C is described,
 | B | [states](shots/b.webp) | same | same |
 | C | [states](shots/c.webp) | same | same |
 | D | [states](shots/d.webp) | same | same |
+
+## Built
+
+The web viewer, built with `pnpm build` and run on invented content, shows the chosen box. The iPhone
+app is built and type-checked, not screenshot (no simulator here).
+
+| State | Web viewer |
+| --- | --- |
+| Empty | ![Empty](shots/built-web-empty.png) |
+| Typing, with Add | ![Typing](shots/built-web-typing.png) |
 
 ## Open the board
 

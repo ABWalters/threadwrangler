@@ -10,6 +10,7 @@ import {
 } from "@threadwrangler/contract"
 import { blockNotes } from "./block-notes.ts"
 import {
+  boxTarget,
   commentKey,
   commentPlace,
   commentTap,
@@ -61,6 +62,8 @@ export function createPageComments(options: {
   }
 
   // Tells the composer about the box when it is another one; the typing is the composer's.
+  // Every box names its target by words: the chosen words, or else the opening words of the piece
+  // or block. A reply names none (it is a comment's reply, not a target of its own).
   const tell = () => {
     const c = compose()
     const key = c ? commentKey(c) : null
@@ -68,16 +71,19 @@ export function createPageComments(options: {
     sent = key
     if (!c || !key) return options.box(null)
     const part = partAt(c.block, c.anchor)
-    // A whole piece's words are already marked: only chosen words are quoted in the box.
-    const quote = c.replyTo || c.quote === part?.lead ? undefined : c.quote
-    const kind = part ? partWord(part.kind) : c.anchor ? "line" : "block"
+    const block = find(c.block)
+    const first = block ? [...partsOf(block.tree).values()][0] : undefined
+    const target = boxTarget(
+      c,
+      part ? { word: partWord(part.kind), lead: part.lead } : null,
+      first?.lead,
+    )
     options.box({
       key,
-      ...composeWords({ ...c, quote }, kind),
-      ...(quote ? { quote } : {}),
+      ...composeWords(c),
+      ...target,
       text: c.text,
       images: c.images ?? [],
-      arrow: 0.5,
     })
   }
 
@@ -144,6 +150,10 @@ export function createPageComments(options: {
       if (!c || command.key !== commentKey(c)) return true
       if (command.type === "comment.close") {
         drafts.cancelCompose()
+        return true
+      }
+      if (command.type === "comment.reveal") {
+        changed(c.block)
         return true
       }
       drafts.setComposeText(command.text)

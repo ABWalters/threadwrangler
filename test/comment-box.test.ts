@@ -1,0 +1,40 @@
+// What the comment box says it is on: one line of the target's own words, in every kind of target.
+import { expect, test } from "bun:test"
+import { boxLine, boxTarget } from "@threadwrangler/core"
+
+const item = { word: "list item", lead: "A region can be paused" }
+
+test("a comment on a piece names its kind and the piece's opening words, unquoted", () => {
+  expect(boxTarget({}, item)).toEqual({ kind: "list item", quote: "A region can be paused" })
+  expect(boxLine({ action: "Add", ...boxTarget({}, item) })).toBe("A region can be paused")
+})
+
+test("a comment on the whole block names its first words", () => {
+  expect(boxTarget({}, null, "How a retry works")).toEqual({
+    kind: "whole block",
+    quote: "How a retry works",
+  })
+})
+
+test("chosen words are the quote, and are the only words in quote marks", () => {
+  const target = boxTarget({ quote: "after a lost signal" }, item)
+  expect(target).toEqual({ kind: "selected words", quote: "after a lost signal" })
+  expect(boxLine({ action: "Add", ...target })).toBe("“after a lost signal”")
+})
+
+test("a whole piece's words are not repeated as chosen words", () => {
+  expect(boxTarget({ quote: item.lead }, item)).toEqual({
+    kind: "list item",
+    quote: item.lead,
+  })
+})
+
+test("a reply names no target, so its line says Reply", () => {
+  const target = boxTarget({ replyTo: "c1" }, item)
+  expect(target).toEqual({ kind: "reply" })
+  expect(boxLine({ action: "Add reply", ...target })).toBe("Reply")
+})
+
+test("an edit puts Edit before the words, and the action is Save", () => {
+  expect(boxLine({ action: "Save", ...boxTarget({}, item) })).toBe("Edit · A region can be paused")
+})

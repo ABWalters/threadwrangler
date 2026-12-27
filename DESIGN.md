@@ -233,7 +233,7 @@ step. A block of one piece is its own target.
 2. Click the "+" or select text: a popover opens under the piece with the comment box (selection
    quoted). The comment carries the piece's kind, number, heading and opening words to the agent.
    Comments on a whole block, or on a piece that has gone or changed, count under the block.
-3. **Add comment** holds it as pending (dashed, "Pending" pill, editable).
+3. **Add** holds it as pending (dashed, "Pending" pill, editable).
 4. Pending comments ride in the reply composer: a "N pending" chip, which steps through them, and
    one ember Send ("Send 2 comments", or "Send reply + 2 comments" once you type). One Send is one wake.
 5. A piece with comments shows a small count (dashed while something is pending, a tick once
@@ -249,8 +249,11 @@ Ask options, links and buttons keep their own tap. Selecting text offers **Comme
 reply** below the selection. While the box is open the reply bar is away.
 
 In the iOS app the page keeps the taps, highlights and comments, and the app draws the box: a card on
-the keyboard with an arrow to the piece, which the page scrolls just above it. **Comment**, **Quote
-in reply** and **Copy** are in the selection menu.
+the keyboard. Its first line is what the comment is on, in the target's own words (chosen words in
+quote marks, else the piece's or block's opening words) with a small cross; a tap on the words scrolls
+the page to the target. Below is one row: plus, the field, the mic and **Add**, which shows only once
+there is something to add. The web popover has the same line and no arrow. **Comment**, **Quote in
+reply** and **Copy** are in the selection menu.
 
 ## Attached files
 

@@ -2,7 +2,7 @@
 // what is typed, brings the piece to just above the box, and answers the shell's selection menu.
 import type { CommentBox, PageCommand } from "@threadwrangler/contract"
 import { partWord } from "@threadwrangler/contract"
-import { commentKey, composeWords, type Place } from "@threadwrangler/core"
+import { boxTarget, commentKey, composeWords, type Place } from "@threadwrangler/core"
 import { createEffect, createMemo, onCleanup } from "solid-js"
 import type { Drafts } from "./drafts.ts"
 import { onCommand, tell } from "./native.ts"
@@ -66,20 +66,17 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     // Typing is the shell's: only a new box is sent.
     if (at === sent) return
     sent = at
-    // A whole piece's words are already highlighted: only chosen words are quoted in the box.
+    // The page's own marks name the piece's opening words (data-lead), which the box quotes.
     const pointed = shownAt()
     const lead = pointed && "getAttribute" in pointed ? pointed.getAttribute("data-lead") : null
-    const quote = c.replyTo || c.quote === lead ? undefined : c.quote
-    const words = composeWords({ ...c, quote }, kindOf(c.anchor))
-    const rect = pointed?.getBoundingClientRect()
-    const mid = rect ? (rect.left + rect.width / 2) / (window.innerWidth || 1) : 0.5
+    const words = lead ?? undefined
+    const target = boxTarget(c, c.anchor ? { word: kindOf(c.anchor), lead: words } : null, words)
     const box: CommentBox = {
       key: at,
-      ...words,
-      ...(quote ? { quote } : {}),
+      ...composeWords(c),
+      ...target,
       text: c.text,
       images: c.images ?? [],
-      arrow: Math.min(1, Math.max(0, mid)),
     }
     tell("comment.box", { box })
     queueMicrotask(reveal)
@@ -98,6 +95,13 @@ export function NativeComments(props: { drafts: Drafts; ui: PageUi }) {
     }
     if (!("key" in command) || command.key !== key()) return
     if (command.type === "comment.close") return props.drafts.cancelCompose()
+    // The shell's tap on the box's line: the target comes into view, above the box.
+    if (command.type === "comment.reveal") {
+      const at = shownAt()
+      const rect = at?.getBoundingClientRect()
+      if (rect) window.scrollBy?.({ top: rect.top - window.innerHeight / 3, behavior: "smooth" })
+      return
+    }
     props.drafts.setComposeText(command.text)
     props.drafts.setComposeImages(command.images)
     if (command.type === "comment.add") props.drafts.addComment()
