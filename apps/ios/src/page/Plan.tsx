@@ -11,16 +11,10 @@ import { type } from "./text.ts"
 export function Segments({ plan, short }: { plan: PlanView; short?: boolean }) {
   return (
     <View accessible accessibilityLabel={plan.label} style={short ? styles.short : styles.segments}>
-      {plan.marks.map((mark, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: the pieces are places in a fixed row
-        <View
-          key={i}
-          style={[
-            short ? styles.shortPiece : styles.segment,
-            short ? SHORT_MARK[mark] : styles[mark],
-          ]}
-        />
-      ))}
+      {plan.marks.map((mark, i) => {
+        const piece = short ? [styles.shortPiece, SHORT_MARK[mark]] : [styles.segment, styles[mark]]
+        return <View key={i} style={piece} />
+      })}
     </View>
   )
 }
