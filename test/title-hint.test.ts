@@ -18,12 +18,14 @@ function fixture() {
   cleanup = () => rmSync(root, { recursive: true, force: true })
   const clock = { at: START }
   const wake = async () => ({ delivered: true })
+  const store = new Store(root)
   const open = () =>
     new Hub(new Store(root), wake, { holdMs: 60_000, now: () => new Date(clock.at) })
   const state = { hub: open() }
   state.hub.create({ title: "Billing: rate limits", id: "billing", owner: null })
   return {
     clock,
+    store,
     get hub() {
       return state.hub
     },
@@ -33,30 +35,21 @@ function fixture() {
   }
 }
 
+type Fixture = ReturnType<typeof fixture>
+
 // An agent write, then the check that the server runs after it.
-const write = (f: ReturnType<typeof fixture>, block: string, mdx: string) => {
+const write = (f: Fixture, block: string, mdx: string) => {
   f.hub.putBlock("billing", block, mdx)
   return f.hub.titleHint("billing")
 }
 
-// Puts a block and takes it off the page: one removal.
-const remove = (f: ReturnType<typeof fixture>, n: number) => {
-  f.hub.putBlock("billing", `note-${n}`, `Note ${n}.`)
-  f.hub.removeBlock("billing", `note-${n}`)
-  return f.hub.titleHint("billing")
-}
+// One page change: a new note with its own id.
+const change = (f: Fixture, n: number) => write(f, `note-${n}`, `Note ${n}.`)
 
-// A question the user answered, settled by the agent's write: one answered decision.
-const settle = (f: ReturnType<typeof fixture>, n: number) =>
-  write(
-    f,
-    `decided-${n}`,
-    `<Decision question="Tokens ${n}?" by="you" at="2026-12-21T14:40" actedOn="https://example.com/pr/${n}">Use the v2 tokens</Decision>`,
-  )
-
-const hintAfter = (f: ReturnType<typeof fixture>, n: number, fn: (i: number) => string) => {
+// Changes from `from` up to `to` (not included); returns the last reply.
+const changes = (f: Fixture, from: number, to: number) => {
   let last = ""
-  for (let i = 0; i < n; i++) last = fn(i)
+  for (let i = from; i < to; i++) last = change(f, i)
   return last
 }
 
@@ -66,79 +59,111 @@ describe("title hint", () => {
     expect(write(f, "progress", "Started.")).toBe("")
   })
 
-  test("status updates never count", () => {
+  test("the hint comes on the twentieth page change, not before", () => {
     const f = fixture()
-    for (let i = 0; i < 40; i++) {
-      f.hub.putBlock("billing", "progress", `Step ${i} of the work.`)
-      f.hub.notify("billing", `Progress note ${i}.`)
-    }
-    expect(f.hub.titleHint("billing")).toBe("")
-  })
-
-  test("five answered decisions give one hint, then the count restarts", () => {
-    const f = fixture()
-    expect(hintAfter(f, 4, (i) => settle(f, i))).toBe("")
-    expect(settle(f, 4)).toBe(TEXT)
+    expect(changes(f, 0, 19)).toBe("")
+    expect(change(f, 19)).toBe(TEXT)
     expect(write(f, "after", "Carrying on.")).toBe("")
   })
 
-  test("twenty removed blocks give a hint", () => {
+  test("a change that keeps the same text does not count", () => {
     const f = fixture()
-    for (let i = 0; i < 19; i++) expect(remove(f, i)).toBe("")
-    expect(remove(f, 19)).toBe(TEXT)
+    for (let i = 0; i < 30; i++) f.hub.putBlock("billing", "note", "Same text.")
+    expect(f.hub.titleHint("billing")).toBe("")
   })
 
-  test("the next hint needs as much change again and a day to have passed", () => {
+  test("status notes never count", () => {
     const f = fixture()
-    for (let i = 0; i < 20; i++) remove(f, i)
-    // Same day: the change is there again, but the day gap is not over.
-    for (let i = 20; i < 40; i++) expect(remove(f, i)).toBe("")
+    for (let i = 0; i < 40; i++) f.hub.notify("billing", `Progress note ${i}.`)
+    expect(f.hub.titleHint("billing")).toBe("")
+  })
+
+  test("removing a block counts as a change", () => {
+    const f = fixture()
+    // Eighteen changes from writes and removals, then one more write, is nineteen: no hint yet.
+    for (let i = 0; i < 9; i++) {
+      change(f, i)
+      f.hub.removeBlock("billing", `note-${i}`)
+    }
+    expect(change(f, 9)).toBe("")
+    f.hub.removeBlock("billing", "note-9")
+    expect(f.hub.titleHint("billing")).toBe(TEXT)
+  })
+
+  test("a reset rewrite counts as one change", () => {
+    const f = fixture()
+    for (let i = 0; i < 19; i++) {
+      f.hub.putBlocks("billing", [{ id: "page", mdx: `Round ${i}.` }], true)
+    }
+    f.hub.putBlocks("billing", [{ id: "page", mdx: "Round 19." }], true)
+    expect(f.hub.titleHint("billing")).toBe(TEXT)
+  })
+
+  test("a thread that already has revisions starts counting from them, not at once", () => {
+    const f = fixture()
+    changes(f, 0, 25)
+    // An existing thread from before the count: its watch is missing.
+    const page = f.store.readPage("billing")
+    delete page.titleWatch
+    f.store.writePage(page)
+    expect(write(f, "after", "Carrying on.")).toBe("")
+    expect(changes(f, 100, 118)).toBe("")
+    expect(change(f, 118)).toBe(TEXT)
+  })
+
+  test("the next hint needs twenty more changes and a day to have passed", () => {
+    const f = fixture()
+    changes(f, 0, 19)
+    expect(change(f, 19)).toBe(TEXT)
+    // Same day: the changes are there again, but the day gap is not over.
+    expect(changes(f, 20, 39)).toBe("")
     f.clock.at = START + DAY - 1
     expect(write(f, "tick", "Tick.")).toBe("")
     f.clock.at = START + DAY
     expect(write(f, "tick", "Tick.")).toBe(TEXT)
   })
 
-  test("a second hint needs as much change again, and no third hint comes", () => {
+  test("a second hint is the last one", () => {
     const f = fixture()
-    for (let i = 0; i < 20; i++) remove(f, i)
+    changes(f, 0, 19)
+    expect(change(f, 19)).toBe(TEXT)
     f.clock.at = START + DAY
-    for (let i = 20; i < 39; i++) remove(f, i)
-    expect(remove(f, 39)).toBe(TEXT)
+    expect(changes(f, 20, 39)).toBe("")
+    expect(change(f, 39)).toBe(TEXT)
     f.clock.at = START + 2 * DAY
-    expect(hintAfter(f, 25, (i) => remove(f, 100 + i))).toBe("")
+    expect(changes(f, 100, 140)).toBe("")
   })
 
   test("renaming resets the count and the limit", () => {
     const f = fixture()
-    for (let i = 0; i < 20; i++) remove(f, i)
+    changes(f, 0, 19)
+    expect(change(f, 19)).toBe(TEXT)
     f.clock.at = START + DAY
-    for (let i = 20; i < 40; i++) remove(f, i)
-    f.clock.at = START + 2 * DAY
+    changes(f, 20, 39)
     f.hub.rename("billing", { title: "Billing: retry policy" })
-    // The count starts again, so the next hint is not due until twenty more removals.
-    for (let i = 40; i < 59; i++) expect(remove(f, i)).toBe("")
-    expect(remove(f, 59)).toBe(TEXT)
+    // The count starts again from the rename, so the next hint needs twenty more changes.
+    expect(changes(f, 40, 59)).toBe("")
+    expect(change(f, 59)).toBe(TEXT)
   })
 
   test("renaming drops a count that is not yet a hint", () => {
     const f = fixture()
-    for (let i = 0; i < 19; i++) remove(f, i)
+    changes(f, 0, 19)
     f.hub.rename("billing", { title: "Billing: retry policy" })
-    expect(remove(f, 19)).toBe("")
+    expect(change(f, 19)).toBe("")
   })
 
   test("renaming to the same title keeps the count", () => {
     const f = fixture()
-    for (let i = 0; i < 19; i++) remove(f, i)
+    changes(f, 0, 19)
     f.hub.rename("billing", { title: "Billing: rate limits" })
-    expect(remove(f, 19)).toBe(TEXT)
+    expect(change(f, 19)).toBe(TEXT)
   })
 
   test("the count survives a restart", () => {
     const f = fixture()
-    for (let i = 0; i < 19; i++) remove(f, i)
+    changes(f, 0, 19)
     f.restart()
-    expect(remove(f, 19)).toBe(TEXT)
+    expect(change(f, 19)).toBe(TEXT)
   })
 })

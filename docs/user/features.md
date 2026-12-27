@@ -120,8 +120,8 @@ count toward the number of things that need you.
 Agents are asked to keep one thread per goal. A new goal gets a new thread that links the old
 one, and a finished goal's thread is finished. To carry on with a finished thread, reply to it: it is
 active again and your reply goes to the agent. If none is listening, the page says so and keeps the
-reply. When a thread has changed a lot since its title
-was set, the agent is asked to rename it or start a new one.
+reply. After twenty page changes since its title was set, the agent is asked to rename it or start a
+new one. It is asked at most twice, a day apart. Renaming the thread starts the count again.
 
 Once your start message is sent, only a short notice confirms it, and the thread appears when
 the agent creates it. A card appears if the message is not delivered, or if no thread has

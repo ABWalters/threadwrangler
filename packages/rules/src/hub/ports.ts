@@ -27,7 +27,7 @@ export type Page = Thread & {
   shownDecisions?: string[]
   // The user brought it back by hand: tidying leaves it until the agent writes.
   kept?: boolean
-  // What has changed since the title was set (title-hint.ts). Missing reads as a fresh count.
+  // The revisions counted since the title was set (title-hint.ts). Missing counts from the current one.
   titleWatch?: TitleWatch
   // The plan hint for a thread with no milestones (plan-hint.ts). Missing means not yet due.
   planHint?: PlanHint

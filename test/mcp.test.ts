@@ -158,22 +158,21 @@ describe("threadwrangler over MCP", () => {
     })
   })
 
-  test("a put_block reply carries the title check once, after twenty removals", async () => {
+  test("a put_block reply carries the title check once, on the twentieth page change", async () => {
     await call("create_thread", { title: "Title check" })
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 19; i++) {
       await call("put_block", { thread: "title-check", id: `note-${i}`, mdx: `Note ${i}.` })
-      await call("remove_block", { thread: "title-check", id: `note-${i}` })
     }
     const check = "Rename it, or start a new one?"
 
-    const first = await call("put_block", {
+    const twentieth = await call("put_block", {
       thread: "title-check",
       id: "progress",
       mdx: "Working.",
     })
-    expect(text(first)).toContain(check)
-    const second = await call("put_block", { thread: "title-check", id: "progress", mdx: "Still." })
-    expect(text(second)).not.toContain(check)
+    expect(text(twentieth)).toContain(check)
+    const next = await call("put_block", { thread: "title-check", id: "progress", mdx: "Still." })
+    expect(text(next)).not.toContain(check)
   })
 
   test("a put_block reply carries the plan hint once, for work with no milestones", async () => {
