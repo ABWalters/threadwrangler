@@ -6,16 +6,23 @@ const offered = (now: string) =>
   Object.fromEntries(snoozeTimes(at(now)).map((t) => [t.label, sayTime(t.at, at(now))]))
 
 describe("snooze times", () => {
-  test("3 hours, tomorrow at 09:00 and next Monday at 09:00", () => {
+  test("1 hour, 3 hours, tomorrow at 09:00 and next Monday at 09:00", () => {
     expect(offered("2026-12-22T10:45")).toEqual({
+      "1 hour": "today 11:45",
       "3 hours": "today 13:45",
       Tomorrow: "tomorrow 09:00",
       "Next week": "Mon 09:00",
     })
   })
 
+  test("the 1 hour choice is first, and is exactly an hour away", () => {
+    const [first] = snoozeTimes(at("2026-12-22T10:45"))
+    expect(first?.label).toBe("1 hour")
+    expect(first?.at.getTime()).toBe(at("2026-12-22T11:45").getTime())
+  })
+
   test("on a Sunday next week is tomorrow, so it is not offered", () => {
-    expect(Object.keys(offered("2026-12-27T10:00"))).toEqual(["3 hours", "Tomorrow"])
+    expect(Object.keys(offered("2026-12-27T10:00"))).toEqual(["1 hour", "3 hours", "Tomorrow"])
   })
 
   test("on a Monday next week is a full week away", () => {

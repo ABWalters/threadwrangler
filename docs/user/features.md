@@ -129,7 +129,7 @@ appeared after 15 minutes, so you can try again.
 
 ## Snooze, Archive and Tidy up
 
-- **Snooze** hides a thread for 3 hours, until tomorrow or next week, until a time you pick,
+- **Snooze** hides a thread for 1 hour, 3 hours, until tomorrow or next week, until a time you pick,
   or until the agent replies. A new question brings it back.
   When you end a snooze yourself, Tidy up waits a full quiet period before it nudges.
 - **Archive** hides it until you restore it or the agent writes to it again.
