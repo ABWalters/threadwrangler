@@ -1,0 +1,74 @@
+/* The web page in its own tokens (src/ui/theme.css), and five ways to draw a callout. */
+@font-face{font-family:N;font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2)}
+@font-face{font-family:H;font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2)}
+@font-face{font-family:J;font-weight:100 800;src:url(../fonts/jetbrains-mono-latin-wght-normal.woff2)}
+:root{
+  --ink:oklch(.22 .008 70);--mut:#6b6e76;--bd:#e4e4e7;--bds:#d4d4d8;--side:#f7f7f8;--fill:#f4f4f5;--pri:oklch(.22 .008 70);
+  --ag:oklch(.503 .192 272);--agi:oklch(.42 .16 272);--ags:oklch(.945 .022 268);
+}
+*{box-sizing:border-box}
+.ui{background:#fff;color:var(--ink);font:400 15px/1.55 H,system-ui,sans-serif;text-align:left;-webkit-font-smoothing:antialiased}
+.ui p,.ui h2,.ui h3,.ui ul{margin:0}.ui svg{display:block;flex:none}
+.ui code{font:400 13px J,monospace;background:rgb(0 0 0/.05);border-radius:4px;padding:1px 4px}
+.ui a{color:var(--agi);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;text-decoration-color:color-mix(in oklab,var(--ag) 38%,transparent)}
+.ui a.x:after{content:"\2197";margin-left:.15em;font-size:.75em;display:inline-block;opacity:.7}
+
+/* The page around the callouts */
+.frame{border:1px solid var(--bds);border-radius:18px;overflow:hidden;background:var(--side)}
+.desk{width:1000px}.phone{width:390px;border-radius:30px}
+.top{padding:0 120px 22px}.phone .top{padding:0 32px 20px}
+.bar{height:56px;display:flex;align-items:center;gap:12px;color:var(--mut);font-size:14px}
+.bar .st{display:flex;align-items:center;gap:7px;color:var(--ink);font-weight:500;font-size:13px}.bar .st i{width:8px;height:8px;border-radius:50%;background:var(--ag)}
+.bar span:last-child{margin-left:auto}
+.top h2{font:500 32px/1.12 N,serif;letter-spacing:-.02em;margin-top:8px}
+.top p{color:var(--mut);margin-top:8px}
+.sheet{background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -4px 20px oklch(.2 .01 70/.06);padding:28px 120px 44px;display:grid;gap:32px}
+.phone .sheet{padding:28px 32px 44px}
+.sheet>*{min-width:0}
+.blk h3{font:500 22px/1.25 N,serif;margin-bottom:8px}.blk p+p{margin-top:8px}
+.ask{border:1px solid var(--bd);border-radius:18px;padding:20px;box-shadow:0 1px 2px oklch(.2 .01 70/.04);background:#fff}
+.ask .k{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.35;font-weight:500;color:var(--mut)}
+.ask .q{font:400 19px/1.4 N,serif;margin:12px 0 14px}
+.op{display:flex;gap:12px;align-items:center;min-height:44px;padding:10px 0;border-top:1px solid var(--bd);font-weight:500;line-height:1.35}
+.op i{width:20px;height:20px;flex:none;border-radius:50%;border:1px solid var(--bds)}.op em{margin-left:auto;font:500 12px H;color:var(--agi)}
+.op:last-child{border-bottom:1px solid var(--bd)}
+
+/* Tones. --bar and --tint are today's tokens. --mark is an icon colour that keeps 3:1 on both. */
+.co{--rad:12px;margin:12px 0}
+.note{--bar:oklch(.72 .01 70);--tint:#f4f4f5;--mark:#6b6e76}
+.tip{--bar:oklch(.62 .06 160);--tint:oklch(.953 .016 160);--mark:oklch(.5 .07 160)}
+.important{--bar:oklch(.503 .192 272);--tint:oklch(.945 .022 268);--mark:oklch(.503 .192 272)}
+.warning{--bar:oklch(.7 .12 75);--tint:oklch(.965 .03 85);--mark:oklch(.56 .115 68)}
+.caution{--bar:oklch(.55 .16 27);--tint:oklch(.96 .02 27);--mark:oklch(.55 .16 27)}
+.co .lb{display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.4;font-weight:600;margin-bottom:4px}
+.co .bd p+p,.co .bd ul{margin-top:8px}.co .bd ul{padding-left:20px}.co .bd li::marker{color:var(--mut)}
+.co svg{color:var(--mark)}
+
+/* Today: a rounded box whose one thick border bends at the corners */
+.v-0 .co{border-left:4px solid var(--bar);border-radius:12px;background:var(--tint);padding:12px 16px}.v-0 .co svg{color:inherit}
+/* A: the tint is the shape */
+.v-A .co{border-radius:12px;background:var(--tint);padding:14px 16px}
+/* B: an even hairline in the tone, white inside, the icon in its own column */
+.v-B .co{border-radius:12px;border:1px solid color-mix(in oklab,var(--bar) 55%,#fff);padding:13px 16px;position:relative;padding-left:42px}
+.v-B .co .lb svg{position:absolute;left:16px;top:14px}
+/* C: the bar stays, the corners go */
+.v-C .co{border-left:3px solid var(--bar);background:var(--tint);padding:12px 16px}
+/* D: the app's shape: a straight bar inside a rounded box */
+.v-D .co{border-radius:12px;background:var(--tint);padding:12px 16px 12px 24px;position:relative}
+.v-D .co:before{content:"";position:absolute;left:10px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--bar)}
+/* E: no box: the icon hangs, the label starts the sentence */
+.v-E .co{position:relative;padding-left:26px}
+.v-E .co>svg{position:absolute;left:0;top:4px}
+.v-E .co .run{font-weight:600}
+
+/* The change mark every updated block gets (DESIGN.md, Changes) */
+.chg{position:relative}.chg:before{content:"";position:absolute;left:-13px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--ag)}
+
+/* Sheets of tones, and the comparison */
+.tones{border:1px solid var(--bds);border-radius:18px;padding:14px 28px 18px}.tones.w{width:1000px;display:grid;grid-template-columns:1fr 1.7fr;gap:0 28px;align-items:start}
+.tones.n{width:390px;padding:14px 32px 18px;border-radius:30px}
+.cmp{width:1400px;padding:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px 32px;background:#fff}
+.cmp .c{min-width:0}.cmp .n{font:500 21px/1.25 N,serif;margin-bottom:12px}.cmp .n b{font:600 13px H;color:var(--mut);margin-right:8px}
+.cmp .ask{margin-top:16px;padding:16px 18px;}.cmp .ask .q{margin:8px 0 0;font-size:18px}
+.marks{width:1400px;padding:28px 32px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px 44px}
+.marks .m{font-size:13px;color:var(--mut);margin-bottom:8px;font-weight:500}.marks .co{margin:0}
