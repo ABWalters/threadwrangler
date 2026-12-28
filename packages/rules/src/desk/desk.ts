@@ -1,5 +1,5 @@
 // Home's "start a thread" desk: who a message can go to, and the messages sent. A recipient is a
-// chat this server can wake itself, or a name a machine listens under (inbox.ts).
+// chat this server can wake itself, or one that listens (listening.ts).
 import {
   IMAGE_NAME,
   imageList,
@@ -10,7 +10,7 @@ import {
 } from "@threadwrangler/contract"
 import { HubError } from "../errors.ts"
 import type { DeskDeps } from "../hub/ports.ts"
-import { Inbox, type InboxRead, isInbox } from "./inbox.ts"
+import { Listening, type RequestDelivery } from "./listening.ts"
 import type { ChatSessions, RequestRecord, RequestStore } from "./ports.ts"
 import { Requests } from "./requests.ts"
 
@@ -24,12 +24,21 @@ const OPEN = ["held", "waiting", "undelivered"]
 
 export class Desk {
   private readonly requests: Requests
-  private readonly inbox: Inbox
+  private readonly listening: Listening
 
   constructor(private readonly options: DeskOptions) {
-    const { store, chats, holdMs, graceMs, emit, now, redeliverMs } = options
-    this.requests = new Requests({ store, wake: chats?.wake, holdMs, graceMs, emit, now })
-    this.inbox = new Inbox(store, now, emit, redeliverMs)
+    const { store, chats, holdMs, graceMs, emit, now, live, ticket, redeliverMs } = options
+    this.listening = new Listening({ store, now, ticket, redeliverMs })
+    this.requests = new Requests({
+      store,
+      wake: chats?.wake,
+      live,
+      listens: (session) => this.listening.find(session) !== undefined,
+      holdMs,
+      graceMs,
+      emit,
+      now,
+    })
   }
 
   // A call from this session: it counts as seen now.
@@ -45,19 +54,16 @@ export class Desk {
   }
 
   private async known(): Promise<KnownSession[]> {
-    const recipients = this.requests
-      .all()
-      .map((r) => r.to)
-      .filter((to) => !isInbox(to))
+    const recipients = this.requests.all().map((r) => r.to)
     const chats = await this.options.chats?.list(this.options.pages(), recipients)
-    return [...this.inbox.recipients(), ...(chats ?? [])]
+    return this.listening.recipients(chats ?? [], this.options.live)
   }
 
   // The main chat a session belongs to, as the picker would list it, or undefined.
   async knownSession(id: string): Promise<KnownSession | undefined> {
     const known = await this.known()
-    const root = isInbox(id) ? id : await this.options.roots(id).catch(() => id)
-    return known.find((s) => s.id === root)
+    const root = await this.options.roots(id).catch(() => id)
+    return known.find((s) => s.id === id) ?? known.find((s) => s.id === root)
   }
 
   // The session a page's answers go to; null when this server cannot name it.
@@ -118,20 +124,22 @@ export class Desk {
   // The requests Home shows a card for: not yet started, not withdrawn.
   async views(): Promise<RequestView[]> {
     const open = this.requests.all().filter((r) => OPEN.includes(r.state))
-    const names = this.inbox.recipients()
     return Promise.all(
       open.map(async (r) => {
-        const who = isInbox(r.to)
-          ? names.find((n) => n.id === r.to)
-          : await this.options.chats?.info(r.to)
+        const chat = this.listening.find(r.to)
+        const live = this.options.live(r.to)
+        const info = await this.options.chats?.info(r.to)
+        const status = live ? ("online" as const) : (info?.status ?? "unknown")
         return {
           id: r.id,
           at: r.at,
           state: r.state,
           holdUntil: r.holdUntil,
           to: r.to,
-          toTitle: who?.title || `session ${r.to.slice(-6)}`,
-          toStatus: who?.status ?? "unknown",
+          toTitle: chat?.name || info?.title || `session ${r.to.slice(-6)}`,
+          toStatus: status,
+          // It waits for the chat: it is not there, and was not woken.
+          ...(chat && !live && !r.wake?.delivered ? { toOffline: true as const } : {}),
           subject: r.subject,
           text: r.text,
           images: r.images ?? [],
@@ -142,16 +150,15 @@ export class Desk {
     )
   }
 
-  heard(name: string): void {
-    this.inbox.heard(name)
+  heard(session: string, name: string): void {
+    this.listening.heard(session, name)
   }
 
-  // What the machine listening under `name` is told after `cursor`.
-  async inboxAfter(name: string, cursor: string | null, maxEvents?: number): Promise<InboxRead> {
-    this.inbox.heard(name)
+  // The messages the subscription of this chat is to be told of.
+  async deliveries(session: string): Promise<RequestDelivery[]> {
     await this.requests.runDue()
     const waiting = this.requests.all().filter((r) => r.state === "waiting")
-    return this.inbox.read(waiting, name, cursor, maxEvents)
+    return this.listening.deliveries(waiting, session)
   }
 
   check(id: string): void {

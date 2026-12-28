@@ -19,8 +19,8 @@ export function agoText(iso: string | null, now: number): string {
 export function statusText(s: KnownSession): string {
   if (s.status === "gone") return "ended"
   if (s.status === "online") return "online"
-  // A machine that listens takes the message when it is back.
-  return s.inbox ? "offline" : "status unknown"
+  // A listening chat takes the message when it is back.
+  return s.listening ? "offline" : "status unknown"
 }
 
 export const selectable = (s: KnownSession) => s.status !== "gone"

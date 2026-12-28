@@ -1,11 +1,10 @@
 // "Start a thread" requests: a message from Home, held for a few seconds (undo), then sent: a
-// chat is woken directly, a listening machine is told by the `inbox` event (inbox.ts). The chat
-// that takes it answers by calling create_thread with the request id, which links the new thread.
+// listening chat is told on its subscription (listening.ts), another is woken directly. The chat
+// answers by calling create_thread with the request id, which links the new thread.
 
 import { HubError, notFound } from "../errors.ts"
 import { eventId } from "../hub/ids.ts"
 import type { RequestChange, WakeResult, Waker } from "../hub/ports.ts"
-import { isInbox } from "./inbox.ts"
 import type { RequestRecord, RequestStore } from "./ports.ts"
 
 export const MAX_REQUEST_TEXT = 8000
@@ -14,6 +13,9 @@ export const MAX_SUBJECT = 120
 export type RequestsOptions = {
   store: RequestStore
   wake?: Waker
+  // Whether the chat's subscription is there now, and whether it ever gave its name.
+  live: (session: string) => boolean
+  listens: (session: string) => boolean
   holdMs: () => number
   graceMs: number
   emit: (change: RequestChange) => void
@@ -194,23 +196,25 @@ export class Requests {
     const record = this.get(id)
     if (!record || !["held", "undelivered", "waiting"].includes(record.state)) return
     const { store, emit, now, wake: waker } = this.options
-    // A machine's message waits for its listener to ask; there is nothing to wake.
-    if (isInbox(record.to)) {
-      store.write({ ...record, state: "waiting", wake: null })
-      emit({ id, state: "waiting" })
+    // A live subscription delivers it; there is no need to wake.
+    if (this.options.live(record.to) && this.options.listens(record.to)) {
+      this.await(record)
       return
     }
-    let wake: WakeResult
+    let wake: WakeResult = { delivered: false, reason: "this server cannot wake a session" }
     try {
-      wake = waker
-        ? await waker(record.to, requestPrompt(record))
-        : { delivered: false, reason: "this server cannot wake a session" }
+      if (waker) wake = await waker(record.to, requestPrompt(record))
     } catch (error) {
       wake = { delivered: false, reason: (error as Error).message }
     }
     // The session may have created the thread while the wake was in flight.
     const fresh = this.get(id)
     if (!fresh || fresh.state === "started" || fresh.state === "undone") return
+    // A listening chat that cannot be woken gets the message when it is back.
+    if (!wake.delivered && this.options.listens(record.to)) {
+      this.await(fresh)
+      return
+    }
     const state = wake.delivered ? "waiting" : "undelivered"
     store.write({
       ...fresh,
@@ -219,6 +223,11 @@ export class Requests {
       ...(wake.delivered ? { sentAt: now().toISOString() } : {}),
     })
     emit({ id, state })
+  }
+
+  private await(record: RequestRecord): void {
+    this.options.store.write({ ...record, state: "waiting", wake: null })
+    this.options.emit({ id: record.id, state: "waiting" })
   }
 
   private need(id: string): RequestRecord {
@@ -249,7 +258,8 @@ export function requestPrompt(record: RequestRecord): string {
     `Create the thread with create_thread and pass request: "${record.id}", so the user's`,
     "Home shows it as the answer to this message. Use the subject as the title if it fits, else",
     "name it. If this belongs to another project or you cannot take it on, still create it and say",
-    "why in its first block, so the user gets an answer on Home.",
+    "why in its first block, so the user gets an answer on Home. If you already created it, do",
+    "nothing.",
   ]
   return lines.join("\n")
 }

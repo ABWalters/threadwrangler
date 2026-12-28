@@ -48,7 +48,7 @@ export function SessionList(props: {
         <Show when={view().groups.length === 0}>
           <p class="px-3 py-4 text-small text-muted-foreground">
             {props.sessions.length === 0
-              ? "Nothing to send to yet. Ask an agent to open a thread, or a machine to listen for new messages."
+              ? "Nothing to send to yet. Ask an agent to open a thread first."
               : "No session matches."}
           </p>
         </Show>

@@ -3,7 +3,7 @@
 The hosted version of the server. It runs the same rules as the local one
 (`packages/rules`), so you answer, comment, undo, snooze and follow a page live the same way. An
 agent is told through the `answers` event and reads with `get_responses`. Start a thread sends to
-machines that listen with the `inbox` event; it cannot wake a session. Dictation, settings and push
+chats that listen on their `answers` subscription; it cannot wake a session. Dictation, settings and push
 are only in the local server
 ([plan](../../docs/plans/2026-12-23-hosted-parity.md)).
 
@@ -11,7 +11,7 @@ are only in the local server
 
 - `/login`: an emailed one-time code. Sign-up is off and only `OWNER_EMAIL` gets a code; every
   address gets the same answer. See [Security](#security).
-- `/mcp`: every agent tool and the `answers` and `inbox` events (poll or stream), from the same server code as
+- `/mcp`: every agent tool and the `answers` event (poll or stream), from the same server code as
   the local server (`packages/mcp`). Skills are offered as prompts. A request is at most 1 MB, so
   `put_asset` takes pictures up to about 750 KB; `file=` paths are refused (the server cannot read your
   disk). OAuth protected, with protected resource metadata and client ID metadata documents for the

@@ -7,7 +7,7 @@ export type RequestRecord = {
   at: string
   holdUntil: string
   state: RequestState
-  // A session id, or "inbox:<name>" for a machine that listens for new messages.
+  // A session id.
   to: string
   subject: string
   text: string
@@ -17,20 +17,20 @@ export type RequestRecord = {
   sentAt?: string
   // The thread the session created for this request.
   thread?: string
-  // For an inbox recipient: the event last given out, how many so far, and when.
+  // Given out on the chat's subscription: the last delivery number, how many so far, and when.
   delivery?: number
   attempts?: number
   emittedAt?: string
 }
 
-// A name a machine has listened under, and when it last asked.
-export type InboxName = { name: string; seenAt: number }
+// A chat whose `answers` subscription gave its name, and when it last asked.
+export type ListeningChat = { session: string; name: string; seenAt: number }
 
 export type RequestStore = {
   all(): RequestRecord[]
   write(record: RequestRecord): void
-  inboxNames(): InboxName[]
-  saveInboxName(name: string, seenAt: number): void
+  chats(): ListeningChat[]
+  saveChat(chat: ListeningChat): void
   // A picture sent with a request: there is no thread to hold it yet.
   putUpload(name: string, base64: string): string
   uploadPath(name: string): string | undefined

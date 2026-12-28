@@ -55,7 +55,6 @@ async function subscriber(
   delivery: "poll" | "push",
   args: Record<string, unknown>,
   cursor?: string,
-  name = "answers",
 ) {
   const events = new EventsClientExtension({ pollIntervalFloorMs: 50 })
   const client = new Client(
@@ -65,7 +64,7 @@ async function subscriber(
   open.push(client)
   await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)))
   const subscription = await events.subscribe<{ thread: string; batch: number; count: number }>({
-    name,
+    name: "answers",
     arguments: args,
     delivery,
     ...(cursor ? { cursor } : {}),
@@ -197,7 +196,7 @@ describe("telling the agent how to listen", () => {
     })
     const result = JSON.parse((created.content as { text: string }[])[0]?.text ?? "{}")
     expect(result.listen.event).toBe("answers")
-    expect(result.listen.arguments).toEqual({ session: "ses_hint" })
+    expect(result.listen.arguments).toMatchObject({ session: "ses_hint" })
     expect(result.listen.how).toContain("tools.automation.create")
     expect(result.listen.how).toContain("McpEvents")
     expect(client.getInstructions()).toContain('"answers" event')
@@ -206,14 +205,15 @@ describe("telling the agent how to listen", () => {
   })
 })
 
-describe("the inbox event", () => {
-  test("a listener is given a new message as a prompt for a new chat", async () => {
-    const { subscription } = await subscriber("push", { name: "homelab" }, undefined, "inbox")
+describe("a listening chat", () => {
+  test("is sent a new message over its answers subscription", async () => {
+    const args = { session: "ses_named", name: "Backups chat" }
+    const { subscription } = await subscriber("push", args)
     const iterator = subscription[Symbol.asyncIterator]()
     await Bun.sleep(300)
-    const request = await hub.desk.submit({ to: "inbox:homelab", text: "Check the backups" })
+    const request = await hub.desk.submit({ to: "ses_named", text: "Check the backups" })
     const next = await iterator.next()
-    expect(next.value?.data).toMatchObject({ request: request.id, title: "Check the backups" })
+    expect(next.value?.data).toMatchObject({ kind: "request", request: request.id })
     await subscription.cancel()
   })
 })

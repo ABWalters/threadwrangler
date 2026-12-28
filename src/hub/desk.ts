@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs"
 import { basename, join } from "node:path"
 import {
   type ChatSessions,
-  type InboxName,
+  type ListeningChat,
   type RequestRecord,
   type RequestStore,
   type RootOf,
@@ -20,15 +20,15 @@ import type { Waker } from "./wake.ts"
 export function fileRequests(root: string): RequestStore {
   const dir = join(root, "_requests")
   const uploads = join(root, "_uploads")
-  const listeners = join(root, "_listeners.json")
+  const listeners = join(root, "_listening.json")
   mkdirSync(dir, { recursive: true })
-  const inboxNames = (): InboxName[] => {
+  const chats = (): ListeningChat[] => {
     try {
       return existsSync(listeners)
-        ? (JSON.parse(readFileSync(listeners, "utf8")) as InboxName[])
+        ? (JSON.parse(readFileSync(listeners, "utf8")) as ListeningChat[])
         : []
     } catch {
-      console.error("threadwrangler: could not read _listeners.json; starting without it")
+      console.error("threadwrangler: could not read _listening.json; starting without it")
       return []
     }
   }
@@ -54,10 +54,10 @@ export function fileRequests(root: string): RequestStore {
     write(record) {
       writeAtomic(join(dir, `${record.id}.json`), `${JSON.stringify(record, null, 2)}\n`)
     },
-    inboxNames,
-    saveInboxName(name, seenAt) {
-      const others = inboxNames().filter((n) => n.name !== name)
-      writeAtomic(listeners, `${JSON.stringify([...others, { name, seenAt }])}\n`)
+    chats,
+    saveChat(chat) {
+      const others = chats().filter((c) => c.session !== chat.session)
+      writeAtomic(listeners, `${JSON.stringify([...others, chat])}\n`)
     },
     putUpload: (name, base64) => storeUpload(saveTo(uploads), name, base64),
     uploadPath(name) {

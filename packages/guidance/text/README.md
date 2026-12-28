@@ -26,7 +26,6 @@ Text the server writes for an agent: routing, nudges, reminders, prompts.
 
 - [`answers-event`](hints/answers-event.md): The answers event: the fields that say a batch of answers is ready. Load it when you handle that event.
 - [`archived`](hints/archived.md): The prompt a session gets when the user archives a thread that session worked on. Load it when that prompt is changed.
-- [`inbox-event`](hints/inbox-event.md): The inbox event: what a machine listens with and what a new message carries. Load it when you set up or change a listener.
 - [`listen-steps`](hints/listen-steps.md): How to subscribe to the answers event in OpenCode and Claude Code. Load it when you create a thread or set up listening.
 - [`milestones`](hints/milestones.md): The note after a page write that adds work of several steps to a thread with no milestones. Load it when that note is changed.
 - [`nudge`](hints/nudge.md): The prompt a session gets when the user nudges an idle thread. Load it when a nudge arrives or its wording changes.
@@ -49,7 +48,6 @@ and fences it explains; validation errors point at it).
 - [`files`](help/files.md): attach_file and file paths in a block: which files may be attached and how comments on them come back. Load it before you attach a plan or other file to a thread.
 - [`images`](help/images.md): Image, Html and put_asset: showing pictures and live previews, and which paths and addresses are allowed. Load it before you show a picture or preview on a page.
 - [`limits`](help/limits.md): Every length limit on blocks, titles, notes and pages, and what a length error says. Load it when a write is rejected or warns about length.
-- [`inbox`](help/inbox.md): Setting up a machine so a new message in Threadwrangler starts a chat on it. Load it when the user asks to send messages to this machine.
 - [`listening`](help/listening.md): Subscribing to the answers event once per chat, and which session gets a batch. Load it when you create a thread or set up listening.
 - [`markdown`](help/markdown.md): What is particular to our Markdown: links, callouts, folds, the allowed HTML, pictures, and the context rule for writing. Load it before you write prose in a block.
 - [`messages`](help/messages.md): Message blocks: an email or chat you draft for the user, and the approval steps before anything is sent. Load it before you write a Message or act on a message response.

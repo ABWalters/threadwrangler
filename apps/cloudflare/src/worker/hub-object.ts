@@ -25,7 +25,7 @@ export class HubObject extends DurableObject<Env> {
   private readonly hub = new Hub(
     this.store,
     async () => ({ delivered: false, reason: "a hosted server cannot wake a session" }),
-    // There is no OpenCode server here: only machines that listen can start a thread.
+    // There is no OpenCode server here: only chats that listen can be sent a message.
     (deps) => new Desk({ ...deps, store: sqliteRequests(this.ctx.storage.sql, this.store) }),
     {
       holdMs: this.env.HOLD_MS ? Number(this.env.HOLD_MS) : undefined,

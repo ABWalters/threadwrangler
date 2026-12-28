@@ -93,7 +93,9 @@ export function SessionList({ servers, onPick }: Props) {
                 <T style={styles.meta}>
                   {[
                     where,
-                    s.status === "gone" || (s.inbox && s.status !== "online") ? statusText(s) : "",
+                    s.status === "gone" || (s.listening && s.status !== "online")
+                      ? statusText(s)
+                      : "",
                     s.status === "gone" ? "" : agoText(s.lastSeen, Date.now()),
                   ]
                     .filter(Boolean)
@@ -107,7 +109,7 @@ export function SessionList({ servers, onPick }: Props) {
       {groups.length === 0 && (
         <T style={styles.meta}>
           {none
-            ? "Nothing to send to yet. Ask an agent to open a thread, or a machine to listen for new messages."
+            ? "Nothing to send to yet. Ask an agent to open a thread first."
             : "No session matches."}
         </T>
       )}

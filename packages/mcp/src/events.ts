@@ -1,18 +1,13 @@
 // The MCP Events (SEP-3415, experimental in the SDK). `answers`: an agent subscribes once, for
 // its session, and is told with ids only that a batch of the user's answers is ready; it then
-// reads them with get_responses. A client that has no session id subscribes to one thread.
-// `inbox`: a machine listens under a name for new messages (@threadwrangler/rules desk/inbox.ts).
+// reads them with get_responses. A client that has no session id subscribes to one thread. A
+// session subscription that gives its chat's name is also sent the user's new messages
+// (@threadwrangler/rules desk/listening.ts).
 // The SDK asks `check` for events after a cursor. Which subscription hears of a batch is the
 // hub's routing (chooseListener); the hub keeps the list of live subscriptions, fed by the hooks.
 import { EventsError, EventsExtension } from "@modelcontextprotocol/server/ext/events"
 import { guide } from "@threadwrangler/guidance"
-import {
-  type AnswersRead,
-  HubError,
-  type InboxRead,
-  type Listener,
-  type LogFact,
-} from "@threadwrangler/rules"
+import { type AnswersRead, HubError, type Listener, type LogFact } from "@threadwrangler/rules"
 import { z } from "zod"
 
 // What the event layer needs from a hub. The local hub and the hosted service both fit it.
@@ -26,15 +21,11 @@ export type AnswersSource = {
   listen(id: string, scope: Listener): Promise<void>
   unlisten(id: string): Promise<void>
   listenerIds(scope: Listener): string[]
-  desk: {
-    heard(name: string): void
-    inboxAfter(name: string, cursor: string | null, maxEvents?: number): Promise<InboxRead>
-  }
+  desk: { heard(session: string, name: string): void }
   note(fact: LogFact, cause?: unknown): void
 }
 
 export const ANSWERS = "answers"
-export const INBOX = "inbox"
 
 // What a subscription names: the session when it gave one, else the thread.
 function scopeOf(args: { thread?: string; session?: string }): Listener {
@@ -54,13 +45,15 @@ const field = (section: string, name: string) => schema.item(section, name)
 const Arguments = z.object({
   session: z.string().optional().describe(field("Arguments", "session")),
   thread: z.string().optional().describe(field("Arguments", "thread")),
+  name: z.string().optional().describe(field("Arguments", "name")),
 })
 
 const Payload = z.object({
-  thread: z.string().describe(field("Payload", "thread")),
-  batch: z.number().int().describe(field("Payload", "batch")),
-  count: z.number().int().describe(field("Payload", "count")),
-  kind: z.literal("nudge").optional().describe(field("Payload", "kind")),
+  thread: z.string().optional().describe(field("Payload", "thread")),
+  batch: z.number().int().optional().describe(field("Payload", "batch")),
+  count: z.number().int().optional().describe(field("Payload", "count")),
+  kind: z.enum(["nudge", "request"]).optional().describe(field("Payload", "kind")),
+  request: z.string().optional().describe(field("Payload", "request")),
   text: z.string().optional().describe(field("Payload", "text")),
 })
 
@@ -78,7 +71,7 @@ export function createEvents(
   })
   events.registerEvent(ANSWERS, {
     description:
-      'A batch of the user\'s answers on a thread is ready: read the answers with get_responses. Or, with kind "nudge", the user asks where an idle thread stands: follow its text.',
+      'A batch of the user\'s answers on a thread is ready: read the answers with get_responses. Or, with kind "nudge", the user asks where an idle thread stands: follow its text. With kind "request", a new message from the user: follow its text.',
     inputSchema: Arguments,
     payloadSchema: Payload,
     check: async (ctx, args, cursor) => {
@@ -88,6 +81,7 @@ export function createEvents(
       if (!hub.listenerIds(scope).includes(ctx.subscriptionId)) {
         await asEventsError(hub, scope.thread, () => hub.listen(ctx.subscriptionId, scope))
       }
+      if (args.session && args.name) hub.desk.heard(args.session, args.name)
       const read = await asEventsError(hub, scope.thread, () =>
         hub.answersAfter(scope, cursor, { maxEvents: ctx.maxEvents, maxAgeMs: ctx.maxAgeMs }),
       )
@@ -98,30 +92,12 @@ export function createEvents(
       await asEventsError(hub, scope.thread, async () => {
         if (scope.thread) hub.get(scope.thread)
         await hub.listen(ctx.subscriptionId, scope)
+        if (args.session && args.name) hub.desk.heard(args.session, args.name)
       })
     },
     onUnsubscribe: (ctx) => hub.unlisten(ctx.subscriptionId),
   })
 
-  const inbox = guide("hints/inbox-event")
-  events.registerEvent(INBOX, {
-    description: inbox.section("Description"),
-    inputSchema: z.object({ name: z.string().describe(inbox.item("Arguments", "name")) }),
-    payloadSchema: z.object({
-      request: z.string().describe(inbox.item("Payload", "request")),
-      title: z.string().describe(inbox.item("Payload", "title")),
-      prompt: z.string().describe(inbox.item("Payload", "prompt")),
-    }),
-    check: async (ctx, { name }, cursor) => {
-      const read = await asEventsError(hub, "", () =>
-        hub.desk.inboxAfter(name, cursor, ctx.maxEvents),
-      )
-      return { ...read, nextPollMs: timing.pollMs }
-    },
-    onSubscribe: async (_ctx, { name }) => {
-      await asEventsError(hub, "", async () => hub.desk.heard(name))
-    },
-  })
   return events
 }
 

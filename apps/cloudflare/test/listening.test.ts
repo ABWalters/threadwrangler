@@ -1,21 +1,21 @@
-// A new message on the hosted hub: a signed-in machine listens under a name, the owner picks that
-// name, and the chat it starts claims the request.
+// A new message on the hosted hub: a signed-in chat's subscription gives its name, the owner picks
+// it, and the chat claims the request.
 import { expect, test } from "vitest"
 import { agentToken, mcpClient, post } from "./support.ts"
 
-test("a message reaches the listening machine and its chat starts the thread", {
+test("a message reaches the listening chat, which starts the thread", {
   timeout: 30_000,
 }, async () => {
   const { token, owner } = await agentToken()
   const { client, events } = await mcpClient(token)
-  const subscription = await events.subscribe<{ request: string; prompt: string }>({
-    name: "inbox",
-    arguments: { name: "homelab" },
+  const subscription = await events.subscribe<{ request: string; text: string }>({
+    name: "answers",
+    arguments: { session: "ses_hosted", name: "Backups chat" },
     delivery: "poll",
   })
   const listed = async () => (await (await owner("/api/sessions")).json()) as object
   await expect.poll(listed).toMatchObject({
-    sessions: [{ id: "inbox:homelab", status: "online", inbox: true }],
+    sessions: [{ id: "ses_hosted", title: "Backups chat", status: "online", listening: true }],
   })
 
   const image =
@@ -24,13 +24,13 @@ test("a message reaches the listening machine and its chat starts the thread", {
   const photo = btoa(atob(image) + "\0".repeat(300_000))
   const upload = await owner("/api/uploads", post({ name: "dot.png", base64: photo }))
   const { asset } = (await upload.json()) as { asset: string }
-  const message = { to: "inbox:homelab", text: "Check the backups", images: [asset] }
+  const message = { to: "ses_hosted", text: "Check the backups", images: [asset] }
   const sent = await owner("/api/requests", post(message))
   expect(sent.status).toBe(201)
 
   const next = await subscription[Symbol.asyncIterator]().next()
   const request = next.value?.data.request as string
-  expect(next.value?.data.prompt).toContain("Check the backups")
+  expect(next.value?.data.text).toContain("Check the backups")
   const picture = await client.callTool({ name: "get_asset", arguments: { request, asset } })
   expect(picture.isError).toBeFalsy()
   expect((await owner(`/api/uploads/${asset}`)).status).toBe(200)

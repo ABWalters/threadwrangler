@@ -41,10 +41,7 @@ export function createHubMcp(hub: Hub, options: HubMcpOptions) {
     listen: watched(hub.listen.bind(hub)),
     unlisten: watched(hub.unlisten.bind(hub)),
     listenerIds: watched(hub.listenerIds.bind(hub)),
-    desk: {
-      heard: watched(hub.desk.heard.bind(hub.desk)),
-      inboxAfter: watched(hub.desk.inboxAfter.bind(hub.desk)),
-    },
+    desk: { heard: watched(hub.desk.heard.bind(hub.desk)) },
     subscribe: hub.subscribe.bind(hub),
     note: hub.note.bind(hub),
     answersAfter: watched(((scope, cursor, opts) => {

@@ -128,7 +128,7 @@ describe("the guidance files", () => {
   })
 
   test("every help topic and every tool description renders with the app's values", () => {
-    expect(allTopics().length).toBe(16)
+    expect(allTopics().length).toBe(15)
     for (const topic of allTopics()) expect(topic.body).not.toContain("{{")
     for (const tool of TOOLS) {
       const { description } = toolText(tool)

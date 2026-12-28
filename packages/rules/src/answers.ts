@@ -1,10 +1,11 @@
 // What one `answers` subscription is told, as a pure read of the batches routed to it, across
-// threads. The cursor is a delivery number: a batch takes a new one each time it is routed, so
+// threads, and of the new messages for its chat (desk/listening.ts). The cursor is a delivery number: a batch takes a new one each time it is routed, so
 // one that is routed late or again is still ahead of every cursor. A batch is visible only until
 // the agent has read it with get_responses. The payload carries ids and a count, never the
 // answers: the agent reads those with get_responses.
 import type { Batch } from "@threadwrangler/contract"
 import { guide } from "@threadwrangler/guidance"
+import type { RequestDelivery } from "./desk/listening.ts"
 import type { Listener } from "./hub/ports.ts"
 
 export type AnswersEvent = {
@@ -15,11 +16,14 @@ export type AnswersEvent = {
   data: { thread: string; batch: number; count: number; kind?: "nudge"; text?: string }
 }
 
-export type AnswersRead = { events: AnswersEvent[]; cursor: string; hasMore: boolean }
+export type SessionEvent = AnswersEvent | RequestDelivery["event"]
+
+export type AnswersRead = { events: SessionEvent[]; cursor: string; hasMore: boolean }
 
 export type AnswersQuery = {
   // What the subscription named: a session (all its threads) or one thread.
   scope: Listener
+  messages?: RequestDelivery[]
   cursor: string | null
   maxEvents?: number
   // The client wants no event older than this many ms.
@@ -54,12 +58,21 @@ export function readAnswers(batches: Batch[], q: AnswersQuery): AnswersRead {
     const cursor = first ? delivery(first) - 1 : q.ticket()
     return { events: [], cursor: String(cursor), hasMore: false }
   }
-  const fresh = mine.filter((b) => delivery(b) > from)
+  const all = [
+    ...mine.map((batch) => ({ at: delivery(batch), batch, message: undefined })),
+    ...(q.messages ?? []).map((m) => ({ at: m.delivery, batch: undefined, message: m.event })),
+  ].sort((a, b) => a.at - b.at)
+  const fresh = all.filter((item) => item.at > from)
   const page = fresh.slice(0, q.maxEvents ?? fresh.length)
-  const last = page.at(-1)
   return {
-    events: withFreshStale(page, q),
-    cursor: String(last ? delivery(last) : from),
+    events: [
+      ...withFreshStale(
+        page.flatMap((item) => item.batch ?? []),
+        q,
+      ),
+      ...page.flatMap((item) => item.message ?? []),
+    ],
+    cursor: String(page.at(-1)?.at ?? from),
     hasMore: fresh.length > page.length,
   }
 }

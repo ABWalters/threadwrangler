@@ -27,7 +27,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS hub_batches (thread TEXT NOT NULL, id TEXT NOT NULL,
     json TEXT NOT NULL, PRIMARY KEY (thread, id))`,
   "CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, json TEXT NOT NULL)",
-  "CREATE TABLE IF NOT EXISTS inbox_names (name TEXT PRIMARY KEY, seen_at INTEGER NOT NULL)",
+  `CREATE TABLE IF NOT EXISTS listening_chats (session TEXT PRIMARY KEY, name TEXT NOT NULL,
+    seen_at INTEGER NOT NULL)`,
   "CREATE TABLE IF NOT EXISTS reads (thread TEXT PRIMARY KEY, json TEXT NOT NULL)",
   // A row holds at most 2 MB, so a larger file is split.
   `CREATE TABLE IF NOT EXISTS asset_parts (thread TEXT NOT NULL, name TEXT NOT NULL,
@@ -212,13 +213,18 @@ export function sqliteRequests(sql: SqlStorage, store: HubStore): RequestStore {
         JSON.stringify(record),
       )
     },
-    inboxNames: () => [
-      ...sql.exec<{ name: string; seenAt: number }>(
-        "SELECT name, seen_at AS seenAt FROM inbox_names",
+    chats: () => [
+      ...sql.exec<{ session: string; name: string; seenAt: number }>(
+        "SELECT session, name, seen_at AS seenAt FROM listening_chats",
       ),
     ],
-    saveInboxName(name, seenAt) {
-      sql.exec("INSERT OR REPLACE INTO inbox_names (name, seen_at) VALUES (?, ?)", name, seenAt)
+    saveChat({ session, name, seenAt }) {
+      sql.exec(
+        "INSERT OR REPLACE INTO listening_chats (session, name, seen_at) VALUES (?, ?, ?)",
+        session,
+        name,
+        seenAt,
+      )
     },
     putUpload: (name, base64) => store.uploadAsset(UPLOADS, name, base64),
     uploadPath: (name) => store.asset(UPLOADS, name),

@@ -20,7 +20,7 @@ export function requestModel(r: RequestView, now: number) {
             ? `${r.toTitle} has ended.`
             : `${r.toTitle} could not be woken. Your message is kept.`,
         ]
-      : stale && r.to.startsWith("inbox:") && r.toStatus !== "online"
+      : stale && r.toOffline
         ? ["Still waiting.", `${r.toTitle} is offline. It gets your message when it is back.`]
         : stale
           ? ["Still waiting.", `${r.toTitle} may be busy.`]

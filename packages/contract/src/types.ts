@@ -507,8 +507,8 @@ export type KnownSession = {
   lastSeen: string | null
   status: SessionStatus
   threads: number
-  // A name a machine listens under: the message starts a new chat there, now or when it is back.
-  inbox?: true
+  // A chat whose subscription gave its name: a message reaches it now or when it is back.
+  listening?: true
 }
 // The session a page belongs to (its owner's main chat). Null in PageResponse when it has none.
 export type PageSession = Pick<KnownSession, "id" | "title" | "project" | "status">
@@ -531,6 +531,8 @@ export type RequestView = {
   to: string
   toTitle: string
   toStatus: SessionStatus
+  // A listening chat that is not there: the message waits for it.
+  toOffline?: true
   subject: string
   text: string
   // Pictures attached to the request, as upload names (served at /api/uploads/<name>).

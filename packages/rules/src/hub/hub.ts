@@ -165,7 +165,7 @@ export type HubOptions = {
   staleMinutes?: number
   // Minutes between two nudges of one thread (default NUDGE_COOLDOWN_MINUTES).
   nudgeCooldownMinutes?: number
-  // How long after each delivery an unstarted inbox message is given out again.
+  // How long after each delivery an unstarted message is given out again.
   redeliverMs?: number[]
   // What the user set in Settings; it wins over holdMs and staleMinutes above.
   chosen?: () => Partial<Settings>
@@ -305,6 +305,8 @@ export class Hub {
       graceMs: this.graceMs,
       roots: this.roots,
       now: this.now,
+      live: (session) => this.listenerIds({ thread: "", session }).length > 0,
+      ticket: () => this.deliveries.next(),
       emit: (request) => {
         for (const listener of this.listeners) {
           listener({ thread: request.thread ?? "", home: true, request })
@@ -1594,7 +1596,11 @@ export class Hub {
   ): Promise<AnswersRead> {
     if (scope.thread) this.page(scope.thread)
     await this.route(scope)
+    // A new subscription (no cursor) is told of messages from its next read on.
+    const messages =
+      scope.session && cursor !== null ? await this.desk.deliveries(scope.session) : []
     return readAnswers(this.deliveries.open(), {
+      messages,
       scope,
       cursor,
       now: this.now(),

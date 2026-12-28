@@ -238,15 +238,15 @@ comment on a page, plus any free reply, submitted at once. A batch is all or not
 
 ## Answers as events
 
-The server does not have to call into an agent. It serves two MCP events (SEP-3415, an
+The server does not have to call into an agent. It uses MCP events (SEP-3415, an
 experimental SDK extension; protocol revision 2026-07-28, which `/mcp` serves next to 2025-11-25),
 by poll (`events/poll`) or push (`events/stream`).
 
-`answers` tells an agent, with ids only, that a batch is ready: `{ thread, batch, count }`. A chat
-subscribes once with `{ session }` and hears every thread it owns or works on; a client without a
-session id subscribes per thread with `{ thread }`. The agent reads the answers with
-`get_responses`, which also records the pickup. `inbox` is for new messages; see "Start a thread
-from Home".
+The server serves one MCP event, `answers`. It tells an agent, with ids only, that a batch is
+ready: `{ thread, batch, count }`. A chat subscribes once with `{ session, name }` and hears every
+thread it owns or works on; a client without a session id subscribes per thread with `{ thread }`.
+The agent reads the answers with `get_responses`, which also records the pickup. With `name`, the
+chat's title, the same subscription takes new messages; see "Start a thread from Home".
 
 - **Visibility.** A batch is visible to subscribers and to `get_responses` only after its hold.
   An undone batch never is, and batch numbers go on after it.
@@ -297,24 +297,24 @@ button reads "Nudged 00:12" and is disabled. Nudges show in the page's Updates (
 
 ## Start a thread from Home, and dictation
 
-- `GET /api/sessions` lists who a message can go to. First the names machines listen under (`id`
-  `inbox:<name>`, `inbox: true`), `online` if heard from in the last 2 minutes, else `unknown`;
-  a name not heard from for 30 days leaves. Then, on a local server, the sessions it knows (owners
-  and holders of threads, recipients, any session that called): title and folder from the local
-  OpenCode server (cached), last seen from the last server call, and `online`, `gone` or `unknown`.
-  `lastUsed` is the last recipient. A gone session stays in the list and cannot be chosen.
+- `GET /api/sessions` lists who a message can go to: the chats that gave a name on their `answers`
+  subscription (`listening: true`, listed by that name, `online` while subscribed; one not heard
+  from for 30 days leaves), and, on a local server, the sessions it knows (owners and holders of
+  threads, recipients, any session that called): title and folder from the local OpenCode server
+  (cached), last seen from the last server call, and `online`, `gone` or `unknown`. `lastUsed` is
+  the last recipient. A gone session stays in the list and cannot be chosen.
 - `POST /api/requests` `{ id?, to, text, subject?, images? }` (`id` is `req_` and a ULID; the same
   id again returns the stored request) holds a message for `THREADWRANGLER_HOLD_MS` (undo with
-  `DELETE /api/requests/:id`). A session is then woken: "Please start a thread based on this
-  message", with a request id. It calls `create_thread` with `request`; the new thread carries that
-  id and Home's waiting card turns into it. States: held, waiting, undelivered, started.
-  `POST /api/requests/:id/retry` (optional `{ to }`) sends it again, to another recipient if asked.
+  `DELETE /api/requests/:id`), then sends it: "Please start a thread based on this message", with a
+  request id. The chat calls `create_thread` with `request`; the new thread carries that id and
+  Home's waiting card turns into it. States: held, waiting, undelivered, started.
+  `POST /api/requests/:id/retry` (optional `{ to }`) sends it again, to another chat if asked.
   Requests are stored under `<root>/_requests/`, or in the hosted server's database.
-- A message to a listening machine stays `waiting` until a chat creates its thread. The `inbox`
-  event, subscribed with `{ name }`, gives it out as `{ request, title, prompt }`. Until the thread
-  exists it is given out again after 1, 5, 15 and then every 60 minutes, because a client moves its
-  cursor even when handling an event failed. The listener (`help` topic `inbox`) starts a new chat
-  once and prompts that same chat on later deliveries. Nothing is given out while nobody listens.
+- A subscribed chat gets the message as an `answers` event `{ kind: "request", request, text }`.
+  Until the thread exists it is sent again after 1, 5, 15 and then every 60 minutes, because a
+  client moves its cursor even when handling an event failed. It waits while the chat is offline.
+  A local chat that is not subscribed is woken directly; if that fails and it has listened before,
+  the message waits for it.
 - `POST /api/transcribe` `{ audio (base64), mime, seconds }` returns `{ text }`: at most 5 minutes and
   4 MB, webm, mp4, m4a, ogg, wav or mp3, one at a time, about 90 minutes of audio a day (in memory),
   nothing stored. It uses OpenAI `gpt-transcribe` with the key from `THREADWRANGLER_OPENAI_API_KEY`, else

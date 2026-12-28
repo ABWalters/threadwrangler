@@ -116,6 +116,10 @@ export type RequestChange = { id: string; state: string; thread?: string }
 
 // What the desk needs from the hub that owns it.
 export type DeskDeps = {
+  // Whether the chat's `answers` subscription is there now.
+  live: (session: string) => boolean
+  // A delivery number, shared with the answers.
+  ticket: () => number
   holdMs: () => number
   graceMs: number
   roots: RootOf

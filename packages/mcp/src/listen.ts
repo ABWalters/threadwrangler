@@ -6,9 +6,9 @@ import { guide } from "@threadwrangler/guidance"
 import { ANSWERS } from "./events.ts"
 
 // The arguments of the subscription: the caller's own session id when the hub knows it (OpenCode
-// sends it with every call), else the thread.
+// sends it with every call) with the chat's title for the caller to fill in, else the thread.
 export function listenArguments(thread: string, session: string | null) {
-  return session ? { session } : { thread }
+  return session ? { session, name: "<this chat's title>" } : { thread }
 }
 
 // The steps for each client, with <args> left for the caller to fill in.
