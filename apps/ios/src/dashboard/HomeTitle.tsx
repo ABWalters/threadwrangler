@@ -23,17 +23,19 @@ function words(state: ServersSnapshot): { title: string; note: string } {
 
 export function HomeTitle({ state, filters }: { state: ServersSnapshot; filters: boolean }) {
   const { title, note } = words(state)
-  // The chevron and the filter line are for the open list only, once it has loaded.
+  // Nothing opens or filters until the list has loaded.
   const shut = state.loading || (state.offline && !state.readAt)
-  const filterable = filters && !state.awayView && !shut
-  const label = filterable && state.label ? state.label : null
+  // A filter still applies to Snoozed and Archived, so its line stays there too, and opens the
+  // filter (where Show everything clears it). The chevron is for the open list only.
+  const open = filters && !shut
+  const label = open && state.label ? state.label : null
   const second = label ?? note
   return (
     <Pressable
-      disabled={!filterable}
-      accessibilityRole={filterable ? "button" : undefined}
+      disabled={!open}
+      accessibilityRole={open ? "button" : undefined}
       accessibilityLabel={
-        filterable
+        open
           ? [title, label && `Showing ${label}`, "Change the filter"].filter(Boolean).join(". ")
           : undefined
       }
@@ -44,7 +46,9 @@ export function HomeTitle({ state, filters }: { state: ServersSnapshot; filters:
         <T accessibilityRole="header" numberOfLines={1} style={styles.title}>
           {title}
         </T>
-        {filterable && <Icon name="chevron.down" size={12} tint={color.mutedForeground} />}
+        {open && !state.awayView && (
+          <Icon name="chevron.down" size={12} tint={color.mutedForeground} />
+        )}
       </View>
       {!!second && (
         <View style={styles.row}>
