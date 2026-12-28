@@ -1,4 +1,4 @@
-// A sign-in ends at most this long after it was made (the hub's refreshAbsolute).
+// A sign-in ends at most this long after it was made (the hub's absolute lifetime).
 const LASTS_MS = 90 * 86_400_000
 
 export const lastDay = (since: number) =>

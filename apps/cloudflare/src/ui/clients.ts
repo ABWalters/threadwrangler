@@ -25,9 +25,9 @@ function returnsTo(redirect: string): string {
   return url.protocol === "https:" ? url.hostname : "an app on this device"
 }
 
-export function asking(query: URLSearchParams, appClient: string): Asking {
+export function asking(query: URLSearchParams, isApp: (id: string) => boolean): Asking {
   const id = query.get("client_id") ?? ""
-  const app = id === appClient
+  const app = isApp(id)
   return {
     app,
     name: app ? "the Threadwrangler app" : (NAMES[id] ?? "this program"),

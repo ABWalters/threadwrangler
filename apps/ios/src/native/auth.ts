@@ -6,6 +6,7 @@ import * as WebBrowser from "expo-web-browser"
 import {
   authorizeUrl,
   base64url,
+  clientId,
   codeFrom,
   exchangeForm,
   isHostedDocument,
@@ -26,6 +27,25 @@ const post: Post = (url, body) =>
     credentials: "omit",
     signal: AbortSignal.timeout(15_000),
   })
+
+// This install's id: 16 random bytes, kept in the keychain. Made once, the first time it is needed.
+const INSTALL_KEY = "device.install"
+let installing: Promise<string> | undefined
+export const install = (): Promise<string> => {
+  // A failed keychain call is not kept: the next call tries again.
+  installing ??= readOrMakeInstall().catch((error) => {
+    installing = undefined
+    throw error
+  })
+  return installing
+}
+async function readOrMakeInstall(): Promise<string> {
+  const kept = await SecureStore.getItemAsync(INSTALL_KEY, OPTIONS)
+  if (kept) return kept
+  const id = Array.from(Crypto.getRandomBytes(16), (b) => b.toString(16).padStart(2, "0")).join("")
+  await SecureStore.setItemAsync(INSTALL_KEY, id, OPTIONS)
+  return id
+}
 
 // One per hub, so two renewals never spend the same refresh token.
 const sessions = new Map<string, Session>()
@@ -48,6 +68,7 @@ export function sessionFor(origin: string): Session {
         },
         save: (tokens) => SecureStore.setItemAsync(key, JSON.stringify(tokens), OPTIONS),
         clear: () => SecureStore.deleteItemAsync(key, OPTIONS),
+        install,
       },
       post,
     )
@@ -64,8 +85,9 @@ const json = async (url: string) => {
 // Which kind of hub is at an address, or null where none answers.
 export async function probe(origin: string): Promise<"hosted" | "local" | null> {
   try {
-    const document = await json(`${origin}/oauth/app-client.json`)
-    if (isHostedDocument(origin, document)) return "hosted"
+    const id = await install()
+    const document = await json(clientId(origin, id))
+    if (isHostedDocument(origin, id, document)) return "hosted"
     return (await json(`${origin}/api/home`)) ? "local" : null
   } catch {
     return null
@@ -77,6 +99,7 @@ const random = () =>
 
 // False when the user closed the browser.
 export async function signIn(origin: string): Promise<boolean> {
+  const id = await install()
   const verifier = random()
   const state = random()
   const digest = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verifier, {
@@ -84,13 +107,13 @@ export async function signIn(origin: string): Promise<boolean> {
   })
   // Ephemeral: no cookie stays behind, so signing out of the app is signing out.
   const result = await WebBrowser.openAuthSessionAsync(
-    authorizeUrl(origin, base64url(digest), state),
+    authorizeUrl(origin, id, base64url(digest), state),
     REDIRECT,
     { preferEphemeralSession: true },
   )
   if (result.type !== "success") return false
   const code = codeFrom(result.url, origin, state)
-  const res = await post(tokenUrl(origin), exchangeForm(origin, code, verifier))
+  const res = await post(tokenUrl(origin), exchangeForm(origin, id, code, verifier))
   const tokens = res.ok ? readTokens(await res.json(), Date.now()) : null
   if (!tokens) throw new Error(`The server did not complete the sign-in (HTTP ${res.status}).`)
   await sessionFor(origin).signIn(tokens)

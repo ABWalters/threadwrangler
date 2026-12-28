@@ -174,7 +174,8 @@ the web page back.
 
 The app also connects to a hosted server. A build that names an official server opens on **Sign in**;
 **Use my own server** takes an address instead. You sign in on the server's own page with an emailed
-code. A hosted server has no Start a thread, dictation, picture attachments, notifications, settings
+code. Each phone or other device signs in separately, and a sign-in stays while you use it, up to 90
+days from when you made it. A hosted server has no Start a thread, dictation, picture attachments, notifications, settings
 or web page view yet.
 
 ## Several servers in the iOS app
