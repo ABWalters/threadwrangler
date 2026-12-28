@@ -32,16 +32,19 @@ const post: Post = (url, body) =>
 const INSTALL_KEY = "device.install"
 let installing: Promise<string> | undefined
 export const install = (): Promise<string> => {
-  installing ??= (async () => {
-    const kept = await SecureStore.getItemAsync(INSTALL_KEY, OPTIONS)
-    if (kept) return kept
-    const id = Array.from(Crypto.getRandomBytes(16), (b) => b.toString(16).padStart(2, "0")).join(
-      "",
-    )
-    await SecureStore.setItemAsync(INSTALL_KEY, id, OPTIONS)
-    return id
-  })()
+  // A failed keychain call is not kept: the next call tries again.
+  installing ??= readOrMakeInstall().catch((error) => {
+    installing = undefined
+    throw error
+  })
   return installing
+}
+async function readOrMakeInstall(): Promise<string> {
+  const kept = await SecureStore.getItemAsync(INSTALL_KEY, OPTIONS)
+  if (kept) return kept
+  const id = Array.from(Crypto.getRandomBytes(16), (b) => b.toString(16).padStart(2, "0")).join("")
+  await SecureStore.setItemAsync(INSTALL_KEY, id, OPTIONS)
+  return id
 }
 
 // One per hub, so two renewals never spend the same refresh token.
