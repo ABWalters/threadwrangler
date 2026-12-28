@@ -67,9 +67,11 @@ export function createSession(origin: string, vault: Vault, post: Post, now = Da
   const renew = async (from: Tokens) => {
     const mine = generation
     const install = await vault.install()
-    const res = await post(tokenUrl(origin), refreshForm(origin, install, from.refresh)).catch(
-      () => null,
-    )
+    const attempt = () =>
+      post(tokenUrl(origin), refreshForm(origin, install, from.refresh)).catch(() => null)
+    let res = await attempt()
+    // No reply, or the hub is busy: try once more at once. A reply lost on the way is replayed.
+    if (!res?.ok && !(res && REFUSED.has(res.status))) res = await attempt()
     const next = res?.ok ? readTokens(await res.json().catch(() => null), now()) : null
     if (mine !== generation) return
     if (next) {

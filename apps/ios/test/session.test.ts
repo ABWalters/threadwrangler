@@ -133,6 +133,37 @@ test("a sign-in keeps its first day", async () => {
   expect(saved()).toMatchObject({ refresh: "r1", since: NOW })
 })
 
+test("a failed refresh is tried once more at once", async () => {
+  let calls = 0
+  const answer: Post = async () => {
+    calls++
+    if (calls === 1) throw new Error("connection reset")
+    return { ok: true, status: 200, json: async () => grant(calls) }
+  }
+  const { session, saved } = setup(stale, answer)
+  expect(await session.headers(`${HUB}/a`)).toEqual({ authorization: "Bearer a2" })
+  expect([calls, saved()?.refresh]).toEqual([2, "r2"])
+})
+
+test("a busy hub is tried once more; a refusal is not retried", async () => {
+  let calls = 0
+  const busy: Post = async () => {
+    calls++
+    return calls === 1
+      ? { ok: false, status: 503, json: async () => ({}) }
+      : { ok: true, status: 200, json: async () => grant(calls) }
+  }
+  expect((await setup(stale, busy).session.headers(`${HUB}/a`)).authorization).toBe("Bearer a2")
+  let refusals = 0
+  const refuse: Post = async () => {
+    refusals++
+    return { ok: false, status: 400, json: async () => ({}) }
+  }
+  const gone = setup(stale, refuse)
+  await gone.session.headers(`${HUB}/a`)
+  expect([refusals, gone.saved()]).toEqual([1, null])
+})
+
 test("rotated tokens are kept when the device cannot store them, and stored on the next use", async () => {
   let failing = true
   let stored: Tokens | null = null

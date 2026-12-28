@@ -1,7 +1,6 @@
 // One thread. What it says comes from the core's rowModel; this only draws it.
 import type { HomeEntry } from "@threadwrangler/contract"
 import { backLine, backUnseen, rowModel, unsentLine } from "@threadwrangler/core"
-import { useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { PlanStrip } from "../page/Plan.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"

@@ -55,12 +55,12 @@ Stop using the local server for a thread once it has moved: the two are not kept
 - A sign-in stays while it is used: a use of the browser session, or a refresh, moves its end on by
   14 days, and it ends 90 days after the sign-in however often it is used. Access tokens last 15
   minutes, and an event stream ends with its token. Refresh tokens rotate and lapse after 14 idle
-  days. A rotated token answers a repeat of the same request for 15 minutes, so a lost reply does not
-  sign the device out.
+  days. A rotated token answers a repeat of the same request for 2 minutes, and the app retries a
+  failed refresh at once, so a lost reply does not sign the device out.
 - A refused refresh, and a sign-in that ends early, is logged with its reason (`refresh_refused`,
   `signed_out`) and the kind of client. Logs hold no token and no address.
-- The app's install id bounds its own rows: at most 50 app clients wait at once, and one that never
-  got a token is dropped after an hour when the room is needed.
+- An install's client row is made only by an owner's signed-in session. A signed-out authorize goes to
+  sign-in first; a token, revoke or consent for an install with no row is refused.
 - The app's token has the scope `app` and the audience `<origin>/api`: it can do what you can in the
   viewer, and nothing on `/mcp`. Only the app's client can ask for it, and agent tokens are refused
   by the viewer's routes.

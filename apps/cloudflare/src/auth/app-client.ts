@@ -7,9 +7,6 @@ import { APIError } from "better-auth/api"
 
 export const APP_SCOPE = "app"
 export const APP_REDIRECT = "threadwrangler://oauth/callback"
-// The most app clients the hub keeps at once (see app-client-limit.ts).
-export const APP_CLIENT_LIMIT = 50
-
 // An install's id: 128 random bits from its keychain, as lower-case hex.
 const INSTALL = /^[0-9a-f]{32}$/
 const DOCUMENT_PATH = "/oauth/app-client/"
@@ -19,6 +16,14 @@ export const appClientPrefix = (origin: string) => `${origin}${DOCUMENT_PATH}`
 export const appClientId = (origin: string, install: string) =>
   `${appClientPrefix(origin)}${install}.json`
 export const appResource = (origin: string) => `${origin}/api`
+
+// An install's first authorize, when no owner is signed in: the owner signs in first, and the
+// sign-in page sends them back to this same authorize request. Only that address is ever sent to.
+const AUTHORIZE = (origin: string) => `${origin}/api/auth/oauth2/authorize?`
+export const signInFirst = (origin: string, authorize: string) =>
+  `${origin}/login?return=${encodeURIComponent(`${AUTHORIZE(origin)}${new URL(authorize).search.slice(1)}`)}`
+export const signInReturn = (origin: string, value: string | null): string | null =>
+  value?.startsWith(AUTHORIZE(origin)) ? value : null
 
 // The install a client id names, when it is an app's client of this hub.
 export function installOf(origin: string, clientId: unknown): string | null {

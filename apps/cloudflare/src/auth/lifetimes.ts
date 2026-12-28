@@ -10,7 +10,7 @@ export const LIFETIMES = {
   refreshIdle: 14 * 86_400,
   absolute: 90 * 86_400,
   // A rotated refresh token answers a repeat of the same request for this long, so a response lost
-  // on the way is replayed rather than signing the device out. The app's access token lasts 15
-  // minutes, so its next renewal comes within this time.
-  reuse: 15 * 60,
+  // on the way is replayed rather than signing the device out. The app retries a failed refresh at
+  // once, so the repeat comes within seconds; this is the longest it may be.
+  reuse: 2 * 60,
 }

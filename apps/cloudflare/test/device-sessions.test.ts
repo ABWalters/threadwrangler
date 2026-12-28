@@ -2,17 +2,11 @@
 // sign-in is extended by use and ends 90 days after it was made. Refusals are logged without tokens.
 import { env } from "cloudflare:workers"
 import { expect, test, vi } from "vitest"
-import {
-  APP_CLIENT_LIMIT,
-  APP_REDIRECT,
-  appClientId,
-  appClientPrefix,
-  appResource,
-} from "../src/auth/app-client.ts"
+import { appClientId, appClientPrefix, appResource } from "../src/auth/app-client.ts"
 import { createAuth } from "../src/auth/auth.ts"
 import { devSender } from "../src/auth/dev-sender.ts"
 import { digest } from "../src/auth/grants.ts"
-import { agentToken, appToken, browser, ORIGIN, randomInstall } from "./support.ts"
+import { agentToken, appToken, browser, ORIGIN, post, randomInstall } from "./support.ts"
 
 const DAY = 86_400_000
 
@@ -172,52 +166,73 @@ test("an app client must name a well-formed install", async () => {
   expect((await browser()(`/oauth/app-client/${"a".repeat(31)}.json`)).status).toBe(404)
 })
 
-test("installs that never sign in are bounded, and an idle one makes room", async () => {
-  const authorize = (install: string) =>
-    browser()(
-      `/api/auth/oauth2/authorize?${new URLSearchParams({
-        response_type: "code",
-        client_id: appClientId(ORIGIN, install),
-        redirect_uri: "threadwrangler://oauth/callback",
-        scope: "app offline_access",
-        resource: appResource(ORIGIN),
-        state: "s",
-        code_challenge: "a".repeat(43),
-        code_challenge_method: "S256",
-      })}`,
-    )
-  // Rows as the first step of a sign-in leaves them, without the metadata fetches that make them.
-  const adapter = await db()
+test("nothing is made for an install unless an owner's session asks", async () => {
+  const count = async () =>
+    (await db()).count({
+      model: "oauthClient",
+      where: [{ field: "clientId", operator: "starts_with", value: appClientPrefix(ORIGIN) }],
+    })
   // Earlier tests in this file left their installs behind; this one counts from none.
-  await adapter.deleteMany({
+  await (await db()).deleteMany({
     model: "oauthClient",
     where: [{ field: "clientId", operator: "starts_with", value: appClientPrefix(ORIGIN) }],
   })
-  const installs = Array.from({ length: APP_CLIENT_LIMIT }, randomInstall)
-  for (const install of installs) {
-    await adapter.create({
-      model: "oauthClient",
-      data: {
-        clientId: appClientId(ORIGIN, install),
-        redirectUris: [APP_REDIRECT],
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    })
-  }
-  expect((await authorize(randomInstall())).status).toBe(429)
-
-  // One that never got a token and is over an hour old makes room.
-  await adapter.update({
-    model: "oauthClient",
-    where: [{ field: "clientId", value: appClientId(ORIGIN, installs[0] ?? "") }],
-    update: { createdAt: new Date(Date.now() - 2 * 60 * 60_000) },
+  const install = randomInstall()
+  const client = appClientId(ORIGIN, install)
+  const query = new URLSearchParams({
+    response_type: "code",
+    client_id: client,
+    redirect_uri: "threadwrangler://oauth/callback",
+    scope: "app offline_access",
+    resource: appResource(ORIGIN),
+    state: "s",
+    code_challenge: "a".repeat(43),
+    code_challenge_method: "S256",
   })
-  expect((await authorize(randomInstall())).status).toBe(302)
-  expect(
-    await adapter.findOne({
-      model: "oauthClient",
-      where: [{ field: "clientId", value: appClientId(ORIGIN, installs[0] ?? "") }],
+  const go = browser()
+  const form = (body: Record<string, string>) => ({
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", origin: "" },
+    body: new URLSearchParams(body).toString(),
+  })
+
+  // Signed out, the authorize goes to sign-in first, and back to this request afterwards.
+  const authorize = await go(`/api/auth/oauth2/authorize?${query}`)
+  const login = new URL(authorize.headers.get("location") ?? "", ORIGIN)
+  expect(login.pathname).toBe("/login")
+  expect(login.searchParams.get("return")).toBe(`${ORIGIN}/api/auth/oauth2/authorize?${query}`)
+  expect(await count()).toBe(0)
+
+  // Token, revoke and consent for an install nobody signed in with are refused, and make nothing.
+  const refresh = await go(
+    "/api/auth/oauth2/token",
+    form({
+      grant_type: "refresh_token",
+      client_id: client,
+      refresh_token: "x",
+      resource: appResource(ORIGIN),
     }),
-  ).toBeNull()
+  )
+  expect(refresh.status).toBe(400)
+  const revoke = await go("/api/auth/oauth2/revoke", form({ client_id: client, token: "x" }))
+  expect(revoke.status).toBe(400)
+  const consent = await go(
+    "/api/auth/oauth2/consent",
+    post({ accept: true, oauth_query: query.toString() }),
+  )
+  expect(consent.status).toBe(400)
+  expect(await count()).toBe(0)
+
+  // The owner's sign-in makes it, at the authorize it was sent back to.
+  await appToken(install)
+  expect(await count()).toBe(1)
+})
+
+test("the sign-in page goes back only to an authorize request of this hub", async () => {
+  const back = (value: string) =>
+    browser()(`/login?return=${encodeURIComponent(value)}`).then((r) => r.text())
+  const own = await back(`${ORIGIN}/api/auth/oauth2/authorize?state=s`)
+  expect(own).toContain('data-back="')
+  expect(await back("https://evil.example/api/auth/oauth2/authorize?x")).not.toContain("data-back")
+  expect(await back(`${ORIGIN}/somewhere-else`)).not.toContain("data-back")
 })

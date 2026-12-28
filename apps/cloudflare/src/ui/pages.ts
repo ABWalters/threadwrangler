@@ -41,10 +41,12 @@ function why(query: URLSearchParams, isApp: (id: string) => boolean): string {
   return who.app ? "To the app on your phone." : `Then you decide about ${who.name}.`
 }
 
+// `back` is where to go after a sign-in with no signed query (an install's first sign-in).
 export function loginPage(
   human: HumanCheck,
   query: URLSearchParams,
   isApp: (id: string) => boolean,
+  back: string | null,
 ): Response {
   const { siteKey, action, header } = human
   const widget = siteKey
@@ -53,7 +55,7 @@ export function loginPage(
   return page(
     "Sign in",
     `${heading("Sign in.", escapeHtml(why(query, isApp)))}
-<form class="form" id="send" data-header="${header}"${siteKey ? ' data-check="1"' : ""}>
+<form class="form" id="send" data-header="${header}"${siteKey ? ' data-check="1"' : ""}${back ? ` data-back="${escapeHtml(back)}"` : ""}>
 <label class="f">Email <input name="email" type="email" autocomplete="username" required></label>
 <button class="b">Email me a code</button></form>
 <form class="form" id="enter" hidden>

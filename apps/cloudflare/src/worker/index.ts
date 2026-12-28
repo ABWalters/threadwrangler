@@ -1,6 +1,6 @@
 // Wiring only: builds the adapters from the environment and picks one per path.
 import { waitUntil } from "cloudflare:workers"
-import { APP_DOCUMENT, appClientDocument, installOf } from "../auth/app-client.ts"
+import { APP_DOCUMENT, appClientDocument, installOf, signInReturn } from "../auth/app-client.ts"
 import { type Auth, createAuth } from "../auth/auth.ts"
 import { cloudflareSender } from "../auth/cloudflare-sender.ts"
 import { devSender } from "../auth/dev-sender.ts"
@@ -149,7 +149,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path === "/login") {
     const siteKey = env.TURNSTILE_SITE_KEY
     const human = { siteKey, action: TURNSTILE_ACTION, header: TURNSTILE_HEADER }
-    return loginPage(human, url.searchParams, isAppClient)
+    const back = signInReturn(env.PUBLIC_ORIGIN, url.searchParams.get("return"))
+    return loginPage(human, url.searchParams, isAppClient, back)
   }
   if (path === "/import") {
     if (await sessionAccount(auth, env, request)) return importPage()
