@@ -23,8 +23,9 @@ import { useHub, useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { useServers } from "../ui/servers.tsx"
-import { color, INSET, sheetShadow } from "../ui/theme.ts"
+import { color, sheetShadow } from "../ui/theme.ts"
 import { CloseSwipe, swipeToClose } from "./CloseSwipe.tsx"
+import { column } from "./column.ts"
 import { usePage } from "./context.ts"
 import { DoneList } from "./DoneList.tsx"
 import { FileRows } from "./FileRows.tsx"
@@ -157,124 +158,134 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
         style={styles.top}
         onLayout={(e) => onTop?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
       >
-        <ThreadHead
-          thread={thread}
-          head={head}
-          note={view.notes[0]}
-          stale={view.stale}
-          finishedAt={finished ? finishedAt(thread, view.events) : null}
-          words={(!phase || phase === "receipt") && !finished}
-          server={headerServer(
-            servers.entries.map((e) => ({
-              origin: e.server.origin,
-              name: e.server.name,
-              label: e.label.name,
-            })),
-            origin,
-          )}
-        />
-        {!finished && !view.stopped && view.stale && (
-          <NudgeButton
-            thread={thread.id}
+        {/* The tint goes on above the page, for a pull past its top. */}
+        <View style={styles.above} />
+        <View style={[column, styles.head]}>
+          <ThreadHead
+            thread={thread}
+            head={head}
+            note={view.notes[0]}
             stale={view.stale}
-            nudge={view.nudges.at(-1) ?? null}
-            onDone={() => void page.refresh()}
-          />
-        )}
-        {!finished && view.undelivered.length > 0 && (
-          <T style={[type.small, type.muted, styles.summary]}>
-            {onlyUnread(sends)
-              ? "No agent has read your items yet. They are kept here."
-              : noListener
-                ? "No agent is listening. Your items are kept here and arrive when one subscribes."
-                : "Not delivered: no session to wake. Your items are kept here."}
-          </T>
-        )}
-      </View>
-      <View style={styles.sheet} onLayout={(e) => onSheet?.(e.nativeEvent.layout.y)}>
-        {card && (
-          <View style={styles.cards}>
-            {phase && phase !== "receipt" && (
-              <SentCard sends={sends} blocks={view.blocks} phase={phase} />
+            finishedAt={finished ? finishedAt(thread, view.events) : null}
+            words={(!phase || phase === "receipt") && !finished}
+            server={headerServer(
+              servers.entries.map((e) => ({
+                origin: e.server.origin,
+                name: e.server.name,
+                label: e.label.name,
+              })),
+              origin,
             )}
-            {!finished && phase === "receipt" && receipt && <Receipt send={receipt} />}
-          </View>
-        )}
-        {finished && (
-          <View style={styles.finish}>
-            <FinishCard
-              stampKey={`${thread.id}@${finishedAt(thread, view.events)}`}
-              took={finishedTook(thread, view.events)}
-              result={thread.summary || null}
-              count={segments.reduce((n, run) => n + (run.fold ? run.blocks.length : 0), 0)}
-              open={open}
-              onToggle={() => setOpen(!open)}
+          />
+          {!finished && !view.stopped && view.stale && (
+            <NudgeButton
+              thread={thread.id}
+              stale={view.stale}
+              nudge={view.nudges.at(-1) ?? null}
+              onDone={() => void page.refresh()}
             />
-          </View>
-        )}
-        {/* A removed block at the top has no block to sit under. */}
-        <View onLayout={(e) => onPlace("", e.nativeEvent.layout.y)}>{removedAfter(null)}</View>
-        {/* Every block is a child of one list, so its place is measured from the same top. */}
-        {segments.map((run) => {
-          // A finished page's folded blocks open from the FinishCard's last row.
-          if (run.fold && finished && !open) return null
-          if (run.fold && (waiting || working) && !open) {
-            const quiet = working && !waiting
-            return (
-              <Pressable
-                key={run.blocks[0]?.id}
-                accessibilityRole="button"
-                onPress={() => setOpen(true)}
-                style={quiet ? styles.quietFold : styles.fold}
-              >
-                <T style={[type.small, type.muted]}>
-                  {quiet
-                    ? "Show the page"
-                    : `Show the page as you sent it · ${run.blocks.length} ${run.blocks.length === 1 ? "block" : "blocks"}`}
-                </T>
-              </Pressable>
-            )
-          }
-          return draw(run.blocks)
-        })}
-        {closed.length > 0 && (
-          <DoneList blocks={closed} onReopen={(block) => page.closeBlock(block, "reopen")} />
-        )}
-        {stray.map((note) => (
-          <SpokenNote key={note.id} note={note} />
-        ))}
-        {otherFiles.length > 0 && (
-          <View style={styles.block}>
-            <T accessibilityRole="header" style={type.strong}>
-              Other files
+          )}
+          {!finished && view.undelivered.length > 0 && (
+            <T style={[type.small, type.muted, styles.summary]}>
+              {onlyUnread(sends)
+                ? "No agent has read your items yet. They are kept here."
+                : noListener
+                  ? "No agent is listening. Your items are kept here and arrive when one subscribes."
+                  : "Not delivered: no session to wake. Your items are kept here."}
             </T>
-            <FileRows files={otherFiles} />
+          )}
+        </View>
+      </View>
+      {/* The tint runs on behind the sheet's rounded corners. */}
+      <View style={styles.behind} onLayout={(e) => onSheet?.(e.nativeEvent.layout.y)}>
+        <View style={styles.sheet}>
+          <View style={[column, styles.body]}>
+            {card && (
+              <View style={styles.cards}>
+                {phase && phase !== "receipt" && (
+                  <SentCard sends={sends} blocks={view.blocks} phase={phase} />
+                )}
+                {!finished && phase === "receipt" && receipt && <Receipt send={receipt} />}
+              </View>
+            )}
+            {finished && (
+              <View style={styles.finish}>
+                <FinishCard
+                  stampKey={`${thread.id}@${finishedAt(thread, view.events)}`}
+                  took={finishedTook(thread, view.events)}
+                  result={thread.summary || null}
+                  count={segments.reduce((n, run) => n + (run.fold ? run.blocks.length : 0), 0)}
+                  open={open}
+                  onToggle={() => setOpen(!open)}
+                />
+              </View>
+            )}
+            {/* A removed block at the top has no block to sit under. */}
+            <View onLayout={(e) => onPlace("", e.nativeEvent.layout.y)}>{removedAfter(null)}</View>
+            {/* Every block is a child of one list, so its place is measured from the same top. */}
+            {segments.map((run) => {
+              // A finished page's folded blocks open from the FinishCard's last row.
+              if (run.fold && finished && !open) return null
+              if (run.fold && (waiting || working) && !open) {
+                const quiet = working && !waiting
+                return (
+                  <Pressable
+                    key={run.blocks[0]?.id}
+                    accessibilityRole="button"
+                    onPress={() => setOpen(true)}
+                    style={quiet ? styles.quietFold : styles.fold}
+                  >
+                    <T style={[type.small, type.muted]}>
+                      {quiet
+                        ? "Show the page"
+                        : `Show the page as you sent it · ${run.blocks.length} ${run.blocks.length === 1 ? "block" : "blocks"}`}
+                    </T>
+                  </Pressable>
+                )
+              }
+              return draw(run.blocks)
+            })}
+            {closed.length > 0 && (
+              <DoneList blocks={closed} onReopen={(block) => page.closeBlock(block, "reopen")} />
+            )}
+            {stray.map((note) => (
+              <SpokenNote key={note.id} note={note} />
+            ))}
+            {otherFiles.length > 0 && (
+              <View style={styles.block}>
+                <T accessibilityRole="header" style={type.strong}>
+                  Other files
+                </T>
+                <FileRows files={otherFiles} />
+              </View>
+            )}
           </View>
-        )}
+        </View>
       </View>
     </>
   )
 }
 
 const styles = StyleSheet.create({
-  top: {
-    marginHorizontal: -INSET,
-    marginTop: -INSET,
-    paddingHorizontal: INSET,
-    paddingTop: 16,
-    paddingBottom: 20,
+  top: { backgroundColor: color.side },
+  above: {
+    position: "absolute",
+    bottom: "100%",
+    left: 0,
+    right: 0,
+    height: 1000,
     backgroundColor: color.side,
   },
+  head: { paddingTop: 16, paddingBottom: 20 },
+  behind: { flexGrow: 1, backgroundColor: color.side },
   sheet: {
-    marginHorizontal: -INSET,
-    paddingHorizontal: INSET,
-    paddingTop: 24,
-    paddingBottom: 8,
+    flexGrow: 1,
     backgroundColor: color.background,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     ...sheetShadow,
   },
+  body: { paddingTop: 24, paddingBottom: 48 },
   summary: { marginTop: 8 },
   finish: { marginBottom: 8 },
   block: { marginTop: 24 },

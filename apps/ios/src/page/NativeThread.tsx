@@ -27,8 +27,10 @@ import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { type KeyboardScroll, KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
 import { PageLoader } from "../ui/PageLoader.tsx"
+import { color } from "../ui/theme.ts"
 import { ArchiveBody } from "./ArchiveBody.tsx"
 import { ChangesPill } from "./ChangesPill.tsx"
+import { column } from "./column.ts"
 import { Page } from "./context.ts"
 import { follow } from "./links.ts"
 import { PageBody } from "./PageBody.tsx"
@@ -286,7 +288,9 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             }
           >
             {archive ? (
-              <ArchiveBody id={archive} onBack={() => setArchive(null)} />
+              <View style={[column, styles.archive]}>
+                <ArchiveBody id={archive} onBack={() => setArchive(null)} />
+              </View>
             ) : (
               <PageBody
                 snapshot={snapshot}
@@ -337,6 +341,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" },
+  page: { flex: 1, backgroundColor: color.background },
+  content: { flexGrow: 1 },
+  archive: { paddingTop: 16, paddingBottom: 40 },
 })

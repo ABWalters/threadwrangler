@@ -77,7 +77,8 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
   (`/panel`) is the exception: it follows a dark system, with its own values in `theme.css`.
 - **The one tinted section: the thread page's top and sheet** (an exception to the rule above). The
   bar and the header under it (title, words, the line) sit on `--side` (`#f7f7f8`, the app's side
-  colour). The page below is a white sheet with 26 px top corners and an upward shadow
+  colour). Both run the full width, and the tint shows behind the sheet's corners. The page below is a
+  white sheet with 26 px top corners and an upward shadow
   (`--shadow-sheet`, a token; in the iOS app `sheetShadow`). The sheet has no grabber and does not
   drag: it is a surface, not a sheet you pull. Nothing else is tinted this way. The board is
   [docs/design/2026-12-27-thread-header](docs/design/2026-12-27-thread-header/README.md). Dark: the side
