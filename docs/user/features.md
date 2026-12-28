@@ -138,6 +138,13 @@ appeared after 15 minutes, so you can try again.
 - **Tidy up** archives finished threads, nudges quiet agents and archives ones that stay
   silent. It never touches anything waiting on you. Change or turn off each rule in Settings.
 
+## Moving a chat onto threads
+
+Ask an agent to "move to threads" (the `move-to-threads` skill) when a chat has open topics,
+actions for you or questions waiting on you. The agent sorts them onto threads, reusing one where
+a thread already fits, and replies in the chat with only the links. Each thread names what you
+need to decide or do, with a recommended answer.
+
 ## Pages in the iOS app
 
 The app draws a thread itself: text, code, diffs, diagrams, pictures, previews, cards and attached
