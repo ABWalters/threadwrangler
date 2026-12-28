@@ -149,7 +149,7 @@ The `Message` block: an email or chat message the agent wants to send in the use
 
 ### Response
 
-Anything the user sends back to an agent: an answer to an Ask, a step left out, a comment, a message decision or a reply. The server keeps each one until the agent reads it with `get_responses`.
+Anything the user sends back to an agent: an answer to an Ask, a step left out, a comment, a message decision, a closed block or a reply. The server keeps each one until the agent reads it with `get_responses`.
 
 - **Is not:** [Reply](#reply), which is one kind of response.
 - **Related:** [Reply](#reply), [Comment](#comment), [Ask](#ask).

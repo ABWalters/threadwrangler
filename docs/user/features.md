@@ -11,7 +11,7 @@ The agent writes blocks. You never need their syntax.
 
 | Block            | What you see                                                                        | What you can do                                           |
 | :--------------- | :---------------------------------------------------------------------------------- | :-------------------------------------------------------- |
-| Text             | Headings, lists, tables, links, callouts, collapsible detail                        | Comment                                                   |
+| Text             | Headings, lists, tables, links, callouts, collapsible detail                        | Comment, or mark it Done                                  |
 | Question         | A question with options, one marked as recommended                                  | Pick one (or several), type your own answer, or skip      |
 | Question group   | Related questions in one card, one at a time                                        | Answer each, step back and forth (swipe on touch screens) |
 | Action for you   | A task only you can do                                                              | Mark it done                                              |
@@ -32,6 +32,13 @@ that text to that recipient. If it cannot, you open it in your own app and mark 
 agent changes an approved message, you have to approve it again.
 
 Removed or replaced blocks move to **Earlier version**, with their comments.
+
+**Done with a block:** swipe a text block or a question to the left (or tick it in the margin, on a
+computer) when you are finished with it. A question is skipped and closed in one go. The block
+leaves the page and is listed at the end as "N done", with **Reopen** beside it. The agent is told
+when your next reply goes, and does not write to the block again. Your close goes with your next
+Send, so it takes effect then. You cannot close a task for you, a message to approve, or work in
+progress.
 
 **Length:** short parts stay short. A question or decision is one line, and the one-line work status
 stays under 140 characters; the server refuses a longer one. A long text block is saved with a
@@ -66,7 +73,7 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
 
 - Tap a file to read it full screen. Close it and you are back where you were.
 - Comment on Markdown as on the page. Code, pictures and PDF are read only.
-- A changed file is marked **Updated** and shows what changed. It does not notify you.
+- A changed file has a bar in its margin. Tap the bar to see what changed. It does not notify you.
 - If the agent's worktree is removed, you see the file from the main checkout, with a note.
 - If the file is deleted or grows past 1 MB, you still see the last copy.
 

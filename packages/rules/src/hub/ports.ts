@@ -24,6 +24,9 @@ export type Page = Thread & {
   revision?: number
   // Hashes of Decisions that have left the page (decisions.ts).
   shownDecisions?: string[]
+  // Blocks the user closed (Done), by id, with the time the close was sent. A closed block stays on
+  // the page for reopening; the agent does not write to it.
+  closed?: Record<string, string>
   // The user brought it back by hand: tidying leaves it until the agent writes.
   kept?: boolean
   // The revisions counted since the title was set (title-hint.ts). Missing counts from the current one.

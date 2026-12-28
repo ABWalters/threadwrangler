@@ -12,6 +12,7 @@ import {
 import { createAnswerUploads } from "./answer-uploads.ts"
 import { type AttentionItem, attentionItems, undeliveredBlocks } from "./attention.ts"
 import { type ChangesSnapshot, createChanges } from "./changes.ts"
+import type { CloseChange } from "./closing.ts"
 import { commentKey, type Place } from "./comments.ts"
 import { createDeadline } from "./deadline.ts"
 import { countsOf } from "./draft-batch.ts"
@@ -91,7 +92,15 @@ export type PageComposer = Pick<
 type Refused = Pick<Extract<PageCommand, { type: "rejected" }>, "items" | "errors">
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
-const PAGE_DRAFTS = ["answers", "done", "left", "messages", "comments"] as const
+const PAGE_DRAFTS = [
+  "answers",
+  "done",
+  "closes",
+  "closeSkips",
+  "left",
+  "messages",
+  "comments",
+] as const
 
 export function createPage(options: {
   thread: string
@@ -443,6 +452,10 @@ export function createPage(options: {
     },
     toggleDone(block: BlockView) {
       drafts.setDone(block.id, !drafts.getSnapshot().done.includes(block.id), fingerprint(block))
+    },
+    // Done with a block, or back to it: a draft that goes with the next send. See closing.ts.
+    closeBlock(block: BlockView, change: CloseChange | null) {
+      drafts.closeBlock(block, change)
     },
     toggleLeave(block: BlockView, step: string) {
       drafts.toggleLeave(block.id, step)

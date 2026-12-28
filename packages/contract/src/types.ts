@@ -105,6 +105,10 @@ export type BatchItem =
       fingerprint?: string
     }
   | { kind: "done"; block: string; fingerprint?: string }
+  // The user is done with a block: it leaves the page and the agent writes to it no more. Rides
+  // with another item of the same send; never wakes the agent by itself. `reopen` undoes it.
+  | { kind: "close"; block: string }
+  | { kind: "reopen"; block: string }
   // What the user decided on a <Message>. `edit` is their changed text (approve and sent only);
   // `text` is the note that goes with a rejection.
   | {
@@ -369,6 +373,8 @@ export type BlockView = {
   skipped?: boolean
   // The free text the user wrote with the last answer, when they wrote any.
   text?: string
+  // Set when the user closed the block (Done): the time it was closed, as the hub took it.
+  closed?: string
   questions?: QuestionState[]
   // The current fingerprint of the block's Ask or ActionRequired (a group has one per question).
   fingerprint?: string

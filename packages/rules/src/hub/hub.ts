@@ -742,6 +742,7 @@ export class Hub {
         .map((b) => b.at)
         .sort(),
       text: (block) => this.readBlock(page.id, block),
+      closed: new Set(Object.keys(page.closed ?? {})),
     }
   }
 
@@ -840,6 +841,7 @@ export class Hub {
     }
     this.store.removeBlock(page.id, ref.id)
     page.blocks = page.blocks.filter((b) => b.id !== ref.id)
+    delete page.closed?.[ref.id]
   }
 
   // The agent wrote to the page, so the Decisions on the blocks it did not write leave it too.
@@ -1454,9 +1456,29 @@ export class Hub {
     }
   }
 
+  // A send's closes and reopens take effect once it is no longer held, so Undo before then leaves
+  // the page as it was. Not an agent write: it does not acknowledge a send.
+  private applyCloses(thread: string, batch: Batch): void {
+    const page = this.page(thread)
+    const closed = { ...page.closed }
+    let touched = false
+    for (const r of batch.responses) {
+      if ((r.kind !== "close" && r.kind !== "reopen") || !r.block) continue
+      if (!page.blocks.some((b) => b.id === r.block)) continue
+      if (r.kind === "close") closed[r.block] = batch.at
+      else delete closed[r.block]
+      touched = true
+    }
+    if (!touched) return
+    page.closed = closed
+    this.store.writePage(page)
+    this.changed(thread)
+  }
+
   private async deliverOnce(thread: string, batchId: string): Promise<void> {
     const batch = this.store.readBatches(thread).find((b) => b.id === batchId)
     if (batch?.state !== "held" && batch?.state !== "undelivered") return
+    if (batch.state === "held") this.applyCloses(thread, batch)
     const writes = this.writes.get(thread) ?? 0
     const owner = await this.currentOwner(this.page(thread))
     const page = this.page(thread)
@@ -2161,6 +2183,11 @@ export class Hub {
     mdx: string,
     opts: { internal?: boolean; gone?: (key: string) => boolean } = {},
   ): Prepared {
+    if (this.page(id).closed?.[block]) {
+      throw new HubError(
+        `block "${block}" is closed: the user is done with it, so it takes no new text. Write a new block id.`,
+      )
+    }
     // An inline <Html> body is stored as an asset, so only the rewritten element is checked here.
     const inline = isBlockId(block)
       ? inlineHtml((body) => this.store.htmlAsset(id, body), mdx)
@@ -2246,6 +2273,7 @@ export class Hub {
     const gone = new Set(refs.map((r) => r.id))
     for (const id of gone) this.store.removeBlock(page.id, id)
     page.blocks = page.blocks.filter((b) => !gone.has(b.id))
+    for (const id of gone) delete page.closed?.[id]
   }
 
   private importAssets(id: string, mdx: string, described: Described): string {
@@ -2276,16 +2304,22 @@ export class Hub {
     const { interactive, steps } = describeBlock(block, mdx, { internal: true })
     const ref = page.blocks.find((b) => b.id === block)
     const comments = new Set(ref ? commentsOf(ref, events).map((t) => t.id) : [])
-    return { interactive, steps, comments }
+    const closable =
+      !!ref &&
+      ref.kind !== "WorkInProgress" &&
+      (interactive === null || interactive.type === "ask" || interactive.type === "asks")
+    return { interactive, steps, comments, closable, closed: !!page.closed?.[block] }
   }
 
   private blockView(page: Page, ref: BlockRef, events: HubEvent[]): BlockView {
-    return blockView(
+    const view = blockView(
       ref,
       this.readBlock(page.id, ref.id),
       liveEvents(this.placesOf(page), events),
       events,
     )
+    const closed = page.closed?.[ref.id]
+    return closed ? { ...view, closed } : view
   }
 
   // Why a thread has its status and whether it would be nudged. Reads only.
@@ -2449,7 +2483,7 @@ function summaryOf(archive: Archive): ArchiveSummary {
 }
 
 function toThread(page: Page): Thread {
-  const { blocks: _blocks, revision: _revision, kept: _kept, ...thread } = page
+  const { blocks: _blocks, revision: _revision, kept: _kept, closed: _closed, ...thread } = page
   const { shownDecisions: _shown, ...rest } = thread
   return rest
 }
@@ -2467,6 +2501,7 @@ function responseOf(thread: string, batch: string, at: Date, item: CheckedItem):
   if (item.kind === "reply") return { ...base, block: null, text: item.text, ...images }
   if (item.kind === "done") return { ...base, block: item.block, fingerprint: item.fingerprint }
   if (item.kind === "leave") return { ...base, block: item.block, step: item.step }
+  if (item.kind === "close" || item.kind === "reopen") return { ...base, block: item.block }
   if (item.kind === "message")
     return {
       ...base,

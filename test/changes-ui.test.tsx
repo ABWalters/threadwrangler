@@ -110,10 +110,14 @@ describe("changes on the page", () => {
     hub.removeBlock("fair", "parking")
     await open()
 
-    expect(text()).toContain("Updated")
+    expect(doc().querySelector(".change-bar")).not.toBeNull()
     expect(text()).toContain("Removed")
     expect(text()).toContain("2 changes")
-    await click("Show changes")
+    // The margin bar opens the change in place; its label says what it does.
+    doc()
+      .querySelector(".change-bar")
+      ?.dispatchEvent(new dom.win.MouseEvent("click", { bubbles: true }) as never)
+    await settle()
     expect(doc().querySelector("del")?.textContent).toBe("nine")
     expect(doc().querySelector("ins")?.textContent).toBe("ten")
 

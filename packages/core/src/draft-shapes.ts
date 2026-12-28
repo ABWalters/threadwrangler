@@ -38,6 +38,11 @@ export type Stored = {
   messages: Record<string, MessageDraft>
   answers: Record<string, AnswerDraft>
   done: string[]
+  // Blocks the user closed or reopened, not yet sent. One draft per block: the later choice wins.
+  closes: Record<string, "close" | "reopen">
+  // The answer keys ("block/question") that a close drafted as skips, by block. A reopen or a
+  // changed question takes back only these: a skip the user made by hand stays.
+  closeSkips: Record<string, string[]>
   // Plan steps left out, as "block/step" keys.
   left: string[]
   comments: CommentDraft[]
@@ -52,6 +57,8 @@ export type Stored = {
 export type Counts = {
   answers: number
   done: number
+  // Closed or reopened blocks. They ride with a send but are not one: see carried() in reply-bar.
+  closes: number
   left: number
   comments: number
   approvals: number

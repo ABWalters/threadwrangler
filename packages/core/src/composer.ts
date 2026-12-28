@@ -13,6 +13,7 @@ export function sendLabel(c: Counts): string {
   if (c.skips) parts.push(`${c.skips} ${c.skips === 1 ? "skip" : "skips"}`)
   if (c.marked) parts.push(`${c.marked} marked sent`)
   if (c.done) parts.push(`${c.done} done`)
+  if (c.closes) parts.push(`${c.closes} ${c.closes === 1 ? "closed block" : "closed blocks"}`)
   if (c.left) parts.push(`${c.left} left out`)
   if (c.comments) parts.push(`${c.comments} ${c.comments === 1 ? "comment" : "comments"}`)
   if (c.reply) parts.push("reply")

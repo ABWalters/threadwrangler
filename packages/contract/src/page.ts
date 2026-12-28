@@ -17,6 +17,7 @@ export type PageState = {
   counts: {
     answers: number
     done: number
+    closes: number
     left: number
     comments: number
     approvals: number
@@ -51,6 +52,8 @@ export type PageState = {
 export type PageDrafts = {
   answers?: Record<string, { choice: string[]; text: string; images?: string[] }>
   done?: string[]
+  // Blocks the user closed (or reopened) and not yet sent: "close" or "reopen" by block id.
+  closes?: Record<string, "close" | "reopen">
   left?: string[]
   comments?: {
     id: string
@@ -139,6 +142,7 @@ const values =
 const DRAFTS = shape({
   answers: maybe(values(shape({ choice: list(string), text: string }))),
   done: maybe(list(string)),
+  closes: maybe(values(string)),
   left: maybe(list(string)),
   comments: maybe(list(shape({ id: string, block: string, text: string, at: string }))),
   seen: maybe(values(string)),
@@ -152,6 +156,7 @@ const STATE = shape({
   counts: shape({
     answers: number,
     done: number,
+    closes: number,
     left: number,
     comments: number,
     approvals: number,

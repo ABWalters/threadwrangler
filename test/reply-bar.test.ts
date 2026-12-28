@@ -5,6 +5,7 @@ import { composerExpanded, composerModel, replyBar } from "@threadwrangler/core"
 const NONE = {
   answers: 0,
   done: 0,
+  closes: 0,
   left: 0,
   comments: 0,
   approvals: 0,

@@ -24,6 +24,8 @@ export type PageText = {
   // When the user sent, oldest first.
   sends: string[]
   text: (block: string) => string
+  // Blocks the user closed: they are done with them, so their changes are not news.
+  closed?: ReadonlySet<string>
 }
 
 const round = (sends: string[], at: string) => sends.filter((sent) => sent <= at).length
@@ -34,7 +36,7 @@ function unreadOf(page: PageText, record: ReadRecord): Unread[] {
   const live = new Set(page.blocks.map((b) => b.id))
   const changed = page.blocks.flatMap((ref): Unread[] => {
     const last = record.blocks[ref.id]
-    if (ref.kind === "WorkInProgress") return []
+    if (ref.kind === "WorkInProgress" || page.closed?.has(ref.id)) return []
     if (!last) return [{ id: ref.id, kind: ref.started ? "updated" : "new", version: ref.version }]
     if (last.version === ref.version || last.mdx === page.text(ref.id)) return []
     return [{ id: ref.id, kind: "updated", version: ref.version }]

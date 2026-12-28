@@ -87,6 +87,7 @@ describe("a send that only waits for an agent to subscribe", () => {
         skips: 0,
         marked: 0,
         done: 0,
+        closes: 0,
         left: 0,
         comments: 0,
         reply: false,
