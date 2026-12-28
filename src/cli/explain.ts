@@ -2,7 +2,7 @@
 // what happened to it. Reads the data root only. It prints ids, kinds and times, never page
 // contents or what the user wrote.
 import { existsSync } from "node:fs"
-import { type DeskPort, type Explanation, Hub } from "@threadwrangler/rules"
+import { type Desk, type Explanation, Hub } from "@threadwrangler/rules"
 import { loadConfig } from "../server/create.ts"
 import { SettingsStore } from "../settings/store.ts"
 import { readDeliveries } from "../store/delivery-log.ts"
@@ -25,7 +25,7 @@ export function explain(
     model: "",
   })
   const noWake = async () => ({ delivered: false, reason: "explain never wakes" })
-  const hub = new Hub(new ReadOnlyStore(config.root), noWake, () => ({}) as DeskPort, {
+  const hub = new Hub(new ReadOnlyStore(config.root), noWake, () => ({}) as Desk, {
     staleMinutes: config.staleMinutes,
     chosen: () => settings.get(),
     now: options.now,

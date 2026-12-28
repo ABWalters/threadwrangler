@@ -2,12 +2,12 @@
 // rules, the data, MCP and the live stream live together. Only the Worker can reach it, and it has
 // checked the caller and picked the account. An alarm ends holds and snoozes that a timer lost to eviction would have.
 import { DurableObject } from "cloudflare:workers"
-import { BatchError, type DeskPort, Hub, HubError } from "@threadwrangler/rules"
+import { BatchError, Desk, Hub, HubError } from "@threadwrangler/rules"
 import { endStreamOn } from "../http/limits.ts"
 import { createHubMcp } from "../mcp/server.ts"
 import { copyHub, countRows, readRows } from "../storage/copy-hub.ts"
 import { sendBudget } from "../storage/send-budget.ts"
-import { sqliteListeners, sqliteStore } from "../storage/sqlite-store.ts"
+import { sqliteListeners, sqliteRequests, sqliteStore } from "../storage/sqlite-store.ts"
 import type { Env } from "./env.ts"
 import { oldHub } from "./hubs.ts"
 import { workerLog } from "./log.ts"
@@ -17,17 +17,6 @@ import { changeStream } from "./stream.ts"
 
 export const PRINCIPAL_HEADER = "x-hub-principal"
 
-// There is no OpenCode server to start a thread in, so the desk is empty.
-const NO_DESK: DeskPort = {
-  seen: () => {},
-  check: (request) => {
-    throw new HubError(`no request "${request}"`, 404)
-  },
-  start: () => {},
-  views: async () => [],
-  flushHeld: async () => {},
-}
-
 export class HubObject extends DurableObject<Env> {
   private readonly store = sqliteStore(this.ctx.storage.sql, (write) =>
     this.ctx.storage.transactionSync(write),
@@ -36,7 +25,8 @@ export class HubObject extends DurableObject<Env> {
   private readonly hub = new Hub(
     this.store,
     async () => ({ delivered: false, reason: "a hosted server cannot wake a session" }),
-    () => NO_DESK,
+    // There is no OpenCode server here: only machines that listen can start a thread.
+    (deps) => new Desk({ ...deps, store: sqliteRequests(this.ctx.storage.sql, this.store) }),
     {
       holdMs: this.env.HOLD_MS ? Number(this.env.HOLD_MS) : undefined,
       wakeFallback: false,

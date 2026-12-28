@@ -8,6 +8,8 @@ import {
   type ListenerBook,
   type Page,
   type ReadRecord,
+  type RequestRecord,
+  type RequestStore,
   storeHtml,
   storeNamed,
   storeUpload,
@@ -24,6 +26,8 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS events_by_thread ON events (thread)",
   `CREATE TABLE IF NOT EXISTS hub_batches (thread TEXT NOT NULL, id TEXT NOT NULL,
     json TEXT NOT NULL, PRIMARY KEY (thread, id))`,
+  "CREATE TABLE IF NOT EXISTS requests (id TEXT PRIMARY KEY, json TEXT NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS inbox_names (name TEXT PRIMARY KEY, seen_at INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS reads (thread TEXT PRIMARY KEY, json TEXT NOT NULL)",
   // A row holds at most 2 MB, so a larger file is split.
   `CREATE TABLE IF NOT EXISTS asset_parts (thread TEXT NOT NULL, name TEXT NOT NULL,
@@ -192,6 +196,35 @@ export function sqliteStore(
 export const LISTENER_TTL_MS = 60_000
 
 // The `answers` subscriptions, kept across evictions.
+// Pictures sent with a request are kept beside the threads' own, under a name no thread can have.
+const UPLOADS = "_uploads"
+
+export function sqliteRequests(sql: SqlStorage, store: HubStore): RequestStore {
+  return {
+    all: () =>
+      [...sql.exec<{ json: string }>("SELECT json FROM requests")].map(
+        (row) => JSON.parse(row.json) as RequestRecord,
+      ),
+    write(record) {
+      sql.exec(
+        "INSERT OR REPLACE INTO requests (id, json) VALUES (?, ?)",
+        record.id,
+        JSON.stringify(record),
+      )
+    },
+    inboxNames: () => [
+      ...sql.exec<{ name: string; seenAt: number }>(
+        "SELECT name, seen_at AS seenAt FROM inbox_names",
+      ),
+    ],
+    saveInboxName(name, seenAt) {
+      sql.exec("INSERT OR REPLACE INTO inbox_names (name, seen_at) VALUES (?, ?)", name, seenAt)
+    },
+    putUpload: (name, base64) => store.uploadAsset(UPLOADS, name, base64),
+    uploadPath: (name) => store.asset(UPLOADS, name),
+  }
+}
+
 export function sqliteListeners(sql: SqlStorage) {
   const all = () =>
     [

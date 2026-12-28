@@ -175,8 +175,18 @@ the web page back.
 The app also connects to a hosted server. A build that names an official server opens on **Sign in**;
 **Use my own server** takes an address instead. You sign in on the server's own page with an emailed
 code. Each phone or other device signs in separately, and a sign-in stays while you use it, up to 90
-days from when you made it. A hosted server has no Start a thread, dictation, picture attachments, notifications, settings
-or web page view yet.
+days from when you made it. On a hosted server, Start a thread sends only to machines that listen.
+It has no dictation, notifications, settings or web page view yet.
+
+## Start a thread from Home
+
+Write a message on Home and pick who gets it. An agent then opens a thread for it. You can undo
+for a few seconds.
+
+- On your own server you can pick any recent session.
+- You can also pick a machine that listens, under **New chat**. It starts a fresh chat for your
+  message. To set one up, ask an agent on that machine to "listen for new messages as homelab".
+- A machine that is offline stays in the list. Your message waits and arrives when it is back.
 
 ## Several servers in the iOS app
 

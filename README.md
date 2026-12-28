@@ -238,24 +238,28 @@ comment on a page, plus any free reply, submitted at once. A batch is all or not
 
 ## Answers as events
 
-The server does not have to call into an agent. It serves one MCP event, `answers` (SEP-3415, an
-experimental SDK extension; protocol revision 2026-07-28, which `/mcp` serves next to 2025-11-25).
-An agent subscribes with `{ thread, session? }` by poll (`events/poll`) or push
-(`events/stream`) and is told, with ids only, that a batch is ready: `{ thread, batch, count }`.
-`batch` is the batch number in the thread and is the cursor. The agent reads the answers with
-`get_responses`, which also records the pickup.
+The server does not have to call into an agent. It serves two MCP events (SEP-3415, an
+experimental SDK extension; protocol revision 2026-07-28, which `/mcp` serves next to 2025-11-25),
+by poll (`events/poll`) or push (`events/stream`).
+
+`answers` tells an agent, with ids only, that a batch is ready: `{ thread, batch, count }`. A chat
+subscribes once with `{ session }` and hears every thread it owns or works on; a client without a
+session id subscribes per thread with `{ thread }`. The agent reads the answers with
+`get_responses`, which also records the pickup. `inbox` is for new messages; see "Start a thread
+from Home".
 
 - **Visibility.** A batch is visible to subscribers and to `get_responses` only after its hold.
   An undone batch never is, and batch numbers go on after it.
-- **Routing.** Per batch, after the hold, exactly one subscription is chosen: the fresh lease
-  holder if it subscribed, else the owner, else any subscriber. Sessions match exactly, so a
-  holder is never served through the owner's subscription. The choice sticks until the agent
-  reads the batch. If that subscription ends first, the batch is routed again. With no
-  subscriber the batch waits as undelivered with the reason "no agent is listening"; the page
-  says so, and the next subscription takes it.
-- **Cursors.** A new subscription starts at now, but still hears of batches waiting for it. A
-  cursor resumes after that batch number. When the client asks for no events older than
-  `maxAgeMs`, stale batches become one fresh event naming the newest.
+- **Routing.** Per batch, after the hold, exactly one subscription is chosen: the session of the
+  fresh lease holder if it subscribed, else the owner's, else the thread's own `{ thread }`
+  subscription, else the session that last held the thread. The choice sticks until the agent
+  reads the batch. If that subscription ends first, the batch is routed again. With no subscriber
+  the batch waits as undelivered with the reason "no agent is listening"; the page says so, and the
+  next subscription takes it.
+- **Cursors.** A new subscription starts at now, but still hears of batches waiting for it. The
+  cursor is a delivery number that only goes up, so one cursor covers all of a session's threads.
+  When the client asks for no events older than `maxAgeMs`, a thread's stale batches become one
+  fresh event naming the newest.
 - **Reopening.** Finishing a thread keeps its subscriptions. A reply to a finished thread sets it
   `active` (the agent's turn) and is routed like any other; the event carries `text` and each
   response `reopened: true`. Undo finishes it again.
@@ -293,17 +297,24 @@ button reads "Nudged 00:12" and is disabled. Nudges show in the page's Updates (
 
 ## Start a thread from Home, and dictation
 
-- `GET /api/sessions` lists the sessions the server knows (owners and holders of threads, recipients,
-  any session that called): title and folder from the local OpenCode server (cached), last seen from
-  the last server call, and `online`, `gone` or `unknown`. `lastUsed` is the last recipient. A gone
-  session stays in the list and cannot be chosen.
-- `POST /api/requests` `{ id?, to, text, subject? }` (`id` is `req_` and a ULID; the same id again
-  returns the stored request) holds a message for `THREADWRANGLER_HOLD_MS` (undo with
-  `DELETE /api/requests/:id`), then wakes the session: "Please start a thread based on this
-  message", with a request id. The session calls `create_thread` with `request`; the new
-  thread carries that id and Home's waiting card turns into it. States: held, waiting,
-  undelivered, started. `POST /api/requests/:id/retry` (optional `{ to }`) sends it again, to
-  another session if asked. Requests are stored under `<root>/_requests/`.
+- `GET /api/sessions` lists who a message can go to. First the names machines listen under (`id`
+  `inbox:<name>`, `inbox: true`), `online` if heard from in the last 2 minutes, else `unknown`;
+  a name not heard from for 30 days leaves. Then, on a local server, the sessions it knows (owners
+  and holders of threads, recipients, any session that called): title and folder from the local
+  OpenCode server (cached), last seen from the last server call, and `online`, `gone` or `unknown`.
+  `lastUsed` is the last recipient. A gone session stays in the list and cannot be chosen.
+- `POST /api/requests` `{ id?, to, text, subject?, images? }` (`id` is `req_` and a ULID; the same
+  id again returns the stored request) holds a message for `THREADWRANGLER_HOLD_MS` (undo with
+  `DELETE /api/requests/:id`). A session is then woken: "Please start a thread based on this
+  message", with a request id. It calls `create_thread` with `request`; the new thread carries that
+  id and Home's waiting card turns into it. States: held, waiting, undelivered, started.
+  `POST /api/requests/:id/retry` (optional `{ to }`) sends it again, to another recipient if asked.
+  Requests are stored under `<root>/_requests/`, or in the hosted server's database.
+- A message to a listening machine stays `waiting` until a chat creates its thread. The `inbox`
+  event, subscribed with `{ name }`, gives it out as `{ request, title, prompt }`. Until the thread
+  exists it is given out again after 1, 5, 15 and then every 60 minutes, because a client moves its
+  cursor even when handling an event failed. The listener (`help` topic `inbox`) starts a new chat
+  once and prompts that same chat on later deliveries. Nothing is given out while nobody listens.
 - `POST /api/transcribe` `{ audio (base64), mime, seconds }` returns `{ text }`: at most 5 minutes and
   4 MB, webm, mp4, m4a, ogg, wav or mp3, one at a time, about 90 minutes of audio a day (in memory),
   nothing stored. It uses OpenAI `gpt-transcribe` with the key from `THREADWRANGLER_OPENAI_API_KEY`, else

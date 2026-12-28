@@ -7,19 +7,23 @@ description: "The answers event: the fields that say a batch of answers is ready
 
 ## Arguments
 
-### thread
-
-The thread whose answers you want.
-
 ### session
 
-Your own session id, when you have one: answers for you are routed by it.
+Your own session id, when you have one. One subscription then covers all your threads.
+
+### thread
+
+Only when you have no session id: the thread whose answers you want.
 
 ## Payload
 
+### thread
+
+The thread the batch is on.
+
 ### batch
 
-The batch number: the cursor.
+The batch number on that thread.
 
 ### count
 

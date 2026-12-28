@@ -125,7 +125,7 @@ export function StartForm({ onPick, server }: { onPick: () => void; server?: str
         />
       ) : (
         <View style={bar.row}>
-          {!hub.hosted && <AddPicture count={state.images.length} add={addPicture} />}
+          <AddPicture count={state.images.length} add={addPicture} />
           <View style={styles.grow} />
           {!hub.hosted && <Mic into={into} mic={voice.mic} />}
           <Button label="Start" disabled={!state.canStart} onPress={() => void submit()} />

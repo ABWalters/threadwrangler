@@ -1,77 +1,41 @@
-// "Start a thread" requests: a message from Home to a chosen session, held for a few seconds
-// (undo), then sent with the direct waker. The session answers by calling create_thread with
-// the request id, which links the new thread to the request. Kept under <root>/_requests/ (a
-// directory without a page, so the thread listing skips it).
-import { mkdirSync, readdirSync, readFileSync } from "node:fs"
-import { join } from "node:path"
-import type { RequestState } from "@threadwrangler/contract"
-import { eventId, HubError, notFound } from "@threadwrangler/rules"
-import { writeAtomic } from "../store/store.ts"
-import type { WakeResult, Waker } from "./wake.ts"
+// "Start a thread" requests: a message from Home, held for a few seconds (undo), then sent: a
+// chat is woken directly, a listening machine is told by the `inbox` event (inbox.ts). The chat
+// that takes it answers by calling create_thread with the request id, which links the new thread.
+
+import { HubError, notFound } from "../errors.ts"
+import { eventId } from "../hub/ids.ts"
+import type { RequestChange, WakeResult, Waker } from "../hub/ports.ts"
+import { isInbox } from "./inbox.ts"
+import type { RequestRecord, RequestStore } from "./ports.ts"
 
 export const MAX_REQUEST_TEXT = 8000
 export const MAX_SUBJECT = 120
 
-export type RequestRecord = {
-  id: string
-  at: string
-  holdUntil: string
-  state: RequestState
-  to: string
-  subject: string
-  text: string
-  // Upload names of pictures attached to the request (read with get_asset).
-  images?: string[]
-  wake: WakeResult | null
-  sentAt?: string
-  // The thread the session created for this request.
-  thread?: string
+export type RequestsOptions = {
+  store: RequestStore
+  wake?: Waker
+  holdMs: () => number
+  graceMs: number
+  emit: (change: RequestChange) => void
+  now: () => Date
 }
 
-export type RequestChange = { id: string; state: RequestState; thread?: string }
-
 export class Requests {
-  private readonly dir: string
   private readonly holds = new Map<string, ReturnType<typeof setTimeout>>()
   private readonly sending = new Set<Promise<void>>()
   private last = 0
 
-  constructor(
-    root: string,
-    private readonly wake: Waker,
-    private readonly holdMs: () => number,
-    private readonly graceMs: () => number,
-    private readonly emit: (change: RequestChange) => void,
-    private readonly now: () => Date = () => new Date(),
-  ) {
-    this.dir = join(root, "_requests")
-    mkdirSync(this.dir, { recursive: true })
-  }
+  constructor(private readonly options: RequestsOptions) {}
 
   all(): RequestRecord[] {
-    const found: RequestRecord[] = []
-    let names: string[] = []
-    try {
-      names = readdirSync(this.dir)
-    } catch {
-      // The directory is gone (the data root was removed): there are no requests.
-    }
-    for (const name of names) {
-      if (!name.endsWith(".json")) continue
-      try {
-        found.push(JSON.parse(readFileSync(join(this.dir, name), "utf8")) as RequestRecord)
-      } catch {
-        console.error(`threadwrangler: skipping an unreadable request ${name}`)
-      }
-    }
-    return found.sort((a, b) => a.at.localeCompare(b.at))
+    return this.options.store.all().sort((a, b) => a.at.localeCompare(b.at))
   }
 
   get(id: string): RequestRecord | undefined {
     return this.all().find((r) => r.id === id)
   }
 
-  // The session the user last sent a request to, for the To default.
+  // The recipient the user last sent a request to, for the To default.
   lastRecipient(): string | null {
     return (
       this.all()
@@ -80,8 +44,8 @@ export class Requests {
     )
   }
 
-  // Stores the request and holds the wake for holdMs. The caller has checked `to`. With `id`, one
-  // the viewer made: the same id again gets the request already stored.
+  // Stores the request and holds it for holdMs. The caller has checked `to`. With `id`, one the
+  // viewer made: the same id again gets the request already stored.
   submit(input: {
     id?: string
     to: string
@@ -99,12 +63,13 @@ export class Requests {
     if (subject.length > MAX_SUBJECT) {
       throw new HubError(`the subject is longer than ${MAX_SUBJECT} characters`)
     }
-    this.last = Math.max(this.now().getTime(), this.last + 1)
+    const { store, now, holdMs, emit } = this.options
+    this.last = Math.max(now().getTime(), this.last + 1)
     const at = new Date(this.last)
     const record: RequestRecord = {
       id: input.id ?? `req_${eventId(at)}`,
       at: at.toISOString(),
-      holdUntil: new Date(at.getTime() + this.holdMs()).toISOString(),
+      holdUntil: new Date(at.getTime() + holdMs()).toISOString(),
       state: "held",
       to: input.to,
       subject,
@@ -112,8 +77,8 @@ export class Requests {
       ...(images.length > 0 ? { images } : {}),
       wake: null,
     }
-    this.write(record)
-    this.emit({ id: record.id, state: "held" })
+    store.write(record)
+    emit({ id: record.id, state: "held" })
     this.hold(record.id)
     return record
   }
@@ -130,17 +95,18 @@ export class Requests {
   undo(id: string): void {
     const record = this.need(id)
     if (record.state === "undone") return
-    const over = this.now().getTime() - this.graceMs() >= Date.parse(record.holdUntil)
+    const { now, graceMs, store, emit } = this.options
+    const over = now().getTime() - graceMs >= Date.parse(record.holdUntil)
     if (record.state !== "held" || over) {
       throw new HubError(`request "${id}" was already sent; it can no longer be undone`, 409)
     }
     this.cancel(id)
-    this.write({ ...record, state: "undone" })
-    this.emit({ id, state: "undone" })
+    store.write({ ...record, state: "undone" })
+    emit({ id, state: "undone" })
   }
 
   // Sends a request that was not delivered, or has waited with no thread, again now. `to`
-  // moves it to another session (the caller has checked it).
+  // moves it to another recipient (the caller has checked it).
   retry(id: string, to?: string): Promise<void> {
     const record = this.need(id)
     if (record.state !== "undelivered" && record.state !== "waiting") {
@@ -149,14 +115,15 @@ export class Requests {
         409,
       )
     }
-    if (to) this.write({ ...record, to })
+    const { delivery: _delivery, attempts: _attempts, emittedAt: _emittedAt, ...rest } = record
+    this.options.store.write({ ...rest, to: to ?? record.to })
     return this.send(id)
   }
 
   // The request an agent names in create_thread. Throws when it cannot start a thread.
   check(id: string): RequestRecord {
     const record = this.get(id)
-    if (!record) throw new HubError(`no request "${id}"; pass the request id from the message`)
+    if (!record) throw new HubError(`no request "${id}"; pass the request id from the message`, 404)
     if (record.state === "started") {
       throw new HubError(
         `request "${id}" already started thread "${record.thread}"; use that thread`,
@@ -172,8 +139,26 @@ export class Requests {
   start(id: string, thread: string): void {
     const record = this.need(id)
     this.cancel(id)
-    this.write({ ...record, state: "started", thread })
-    this.emit({ id, state: "started", thread })
+    this.options.store.write({ ...record, state: "started", thread })
+    this.options.emit({ id, state: "started", thread })
+  }
+
+  // When the next hold ends, for a runtime whose timers can be lost.
+  nextDue(): number | undefined {
+    const due = this.all()
+      .filter((r) => r.state === "held")
+      .map((r) => Date.parse(r.holdUntil) + this.options.graceMs)
+    return due.length ? Math.min(...due) : undefined
+  }
+
+  // Sends every request whose hold is over.
+  async runDue(): Promise<void> {
+    const cutoff = this.options.now().getTime() - this.options.graceMs
+    for (const record of this.all()) {
+      if (record.state === "held" && Date.parse(record.holdUntil) <= cutoff) {
+        await this.send(record.id)
+      }
+    }
   }
 
   // Sends every request still held when the process stopped, and waits for the wakes.
@@ -185,9 +170,10 @@ export class Requests {
   }
 
   private hold(id: string): void {
+    const delay = Math.max(0, this.options.holdMs() + this.options.graceMs)
     this.holds.set(
       id,
-      setTimeout(() => void this.send(id), Math.max(0, this.holdMs() + this.graceMs())),
+      setTimeout(() => void this.send(id), delay),
     )
   }
 
@@ -199,18 +185,26 @@ export class Requests {
 
   private send(id: string): Promise<void> {
     this.cancel(id)
-    const run = this.deliver(id).catch((error) => console.error(error))
-    this.sending.add(run)
-    void run.finally(() => this.sending.delete(run))
-    return run
+    const sent = this.deliver(id).finally(() => this.sending.delete(sent))
+    this.sending.add(sent)
+    return sent
   }
 
   private async deliver(id: string): Promise<void> {
     const record = this.get(id)
     if (!record || !["held", "undelivered", "waiting"].includes(record.state)) return
+    const { store, emit, now, wake: waker } = this.options
+    // A machine's message waits for its listener to ask; there is nothing to wake.
+    if (isInbox(record.to)) {
+      store.write({ ...record, state: "waiting", wake: null })
+      emit({ id, state: "waiting" })
+      return
+    }
     let wake: WakeResult
     try {
-      wake = await this.wake(record.to, requestPrompt(record))
+      wake = waker
+        ? await waker(record.to, requestPrompt(record))
+        : { delivered: false, reason: "this server cannot wake a session" }
     } catch (error) {
       wake = { delivered: false, reason: (error as Error).message }
     }
@@ -218,13 +212,13 @@ export class Requests {
     const fresh = this.get(id)
     if (!fresh || fresh.state === "started" || fresh.state === "undone") return
     const state = wake.delivered ? "waiting" : "undelivered"
-    this.write({
+    store.write({
       ...fresh,
       state,
       wake,
-      ...(wake.delivered ? { sentAt: this.now().toISOString() } : {}),
+      ...(wake.delivered ? { sentAt: now().toISOString() } : {}),
     })
-    this.emit({ id, state })
+    emit({ id, state })
   }
 
   private need(id: string): RequestRecord {
@@ -232,13 +226,9 @@ export class Requests {
     if (!record) throw notFound(`request "${id}"`)
     return record
   }
-
-  private write(record: RequestRecord): void {
-    writeAtomic(join(this.dir, `${record.id}.json`), `${JSON.stringify(record, null, 2)}\n`)
-  }
 }
 
-// What the session receives. The first line is the ask; the rest is how to answer it.
+// What the chat receives. The first line is the ask; the rest is how to answer it.
 export function requestPrompt(record: RequestRecord): string {
   const lines = [
     "Please start a thread based on this message:",

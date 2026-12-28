@@ -222,8 +222,10 @@ export type BatchState = "held" | "sent" | "undelivered" | "undone"
 export type Batch = {
   id: string
   thread: string
-  // The batch number within its thread, from 1. It is the cursor of the `answers` event.
+  // The batch number within its thread, from 1.
   seq: number
+  // Given each time the batch is routed to a subscription; the cursor of the `answers` event.
+  delivery?: number
   at: string
   holdUntil: string
   state: BatchState
@@ -235,7 +237,7 @@ export type Batch = {
   sentAt?: string
   // When the agent first wrote to the page after the wake. Set once, on a sent batch only.
   ackedAt?: string
-  // The subscription the batch was routed to: a session id, or "" for a subscription with none.
+  // The subscription the batch was routed to: a session id, or "" for its thread's subscription.
   // Set once, when the hold ends and a listener is found; it stays until the batch is picked up.
   listener?: string
   // When the agent read the batch with get_responses.
@@ -499,6 +501,8 @@ export type KnownSession = {
   lastSeen: string | null
   status: SessionStatus
   threads: number
+  // A name a machine listens under: the message starts a new chat there, now or when it is back.
+  inbox?: true
 }
 // The session a page belongs to (its owner's main chat). Null in PageResponse when it has none.
 export type PageSession = Pick<KnownSession, "id" | "title" | "project" | "status">

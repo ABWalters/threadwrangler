@@ -7,7 +7,7 @@ description: "The create_thread tool: its description and parameters, as an agen
 
 ## Description
 
-Create a thread owned by this session. Use a short title. Returns the page URL to give the user, and how to subscribe to the "answers" event that tells you when the user has answered.
+Create a thread owned by this session. Use a short title. Returns the page URL to give the user, and how to subscribe to the "answers" event (once per chat) that tells you when the user has answered.
 
 ## Parameters
 

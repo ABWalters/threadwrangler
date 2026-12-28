@@ -27,5 +27,5 @@ mode gives it storage, a waker and a transport.
 - Phase 3: push, settings, voice, pictures and `<Html>` (small files in the Durable Object; larger
   ones need R2, which the owner must approve), tidying.
 
-Not planned: waking OpenCode sessions directly, so no Start a workstream. Hosted agents hear
+Not planned: waking OpenCode sessions directly, so Start a thread reaches only listening machines. Hosted agents hear
 through `answers` or a webhook.

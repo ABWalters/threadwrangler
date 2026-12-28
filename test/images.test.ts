@@ -1,10 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test"
 import { createServer, type Server } from "node:http"
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
-import { BatchError } from "@threadwrangler/rules"
+import { BatchError, requestPrompt } from "@threadwrangler/rules"
 import { createHandler } from "../src/http/app.ts"
 import { allowedHosts } from "../src/http/security.ts"
-import { requestPrompt } from "../src/hub/requests.ts"
 import { tempHub } from "./support.ts"
 
 // Pictures on what the user sends: a reply, a comment, an answer or a new request. The viewer uploads

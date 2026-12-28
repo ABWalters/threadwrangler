@@ -5,23 +5,26 @@
 import { guide } from "@threadwrangler/guidance"
 import { ANSWERS } from "./events.ts"
 
-// The arguments of the subscription: the thread, and the caller's own session id when the hub
-// knows it (OpenCode sends it with every call).
+// The arguments of the subscription: the caller's own session id when the hub knows it (OpenCode
+// sends it with every call), else the thread.
 export function listenArguments(thread: string, session: string | null) {
-  return { thread, ...(session ? { session } : {}) }
+  return session ? { session } : { thread }
 }
 
-// The steps for each client, with <thread> left for the caller to fill in.
+// The steps for each client, with <args> left for the caller to fill in.
 export const LISTEN_STEPS = guide("hints/listen-steps").section("Text", { event: ANSWERS })
 
 const WHY = guide("hints/listen-steps").section("Why")
 
 // What create_thread returns, so the agent that just made a thread knows how to hear it.
-export function listenHint(thread: string, session: string | null) {
+// `subscribed`: the session's subscription is already there and covers this thread.
+export function listenHint(thread: string, session: string | null, subscribed: boolean) {
+  if (subscribed) return { subscribed, how: guide("hints/listen-steps").section("Subscribed") }
+  const args = listenArguments(thread, session)
   return {
     event: ANSWERS,
-    arguments: listenArguments(thread, session),
+    arguments: args,
     why: WHY,
-    how: LISTEN_STEPS.replaceAll("<thread>", thread),
+    how: LISTEN_STEPS.replaceAll("<args>", JSON.stringify(args)),
   }
 }

@@ -36,8 +36,8 @@ test("a reply held across a restart is delivered to the agent that asks again", 
   await pastTheHold()
   await runDurableObjectAlarm(await hubFor())
   const read = await inHub(async (hub) => {
-    await hub.listen("sub-1", "restart", "ses_a")
-    return hub.answersAfter("restart", "ses_a", "0")
+    await hub.listen("sub-1", { thread: "", session: "ses_a" })
+    return hub.answersAfter({ thread: "", session: "ses_a" }, "0")
   })
   expect(read.events.map((e) => e.data.batch)).toEqual([1])
 })
@@ -107,7 +107,7 @@ test("the live stream says what changed", async () => {
 test("a repeated send delivers once", async () => {
   await make("twice")
   const { go } = await signIn()
-  await inHub((hub) => hub.listen("sub-2", "twice", ""))
+  await inHub((hub) => hub.listen("sub-2", { thread: "twice", session: "" }))
   const send = async (text: string) => go("/api/threads/twice/batches", post(reply(text, ULID)))
   const first = (await (await send("once")).json()) as { batch: string }
   const again = (await (await send("once")).json()) as { batch: string }
@@ -115,29 +115,35 @@ test("a repeated send delivers once", async () => {
   expect((await send("other")).status).toBe(409)
   await pastTheHold()
   await runDurableObjectAlarm(await hubFor())
-  const read = () => inHub((hub) => hub.answersAfter("twice", "", "0"))
-  expect((await read()).events.map((e) => e.eventId)).toEqual(["twice:1"])
-  expect((await read()).events.map((e) => e.eventId)).toEqual(["twice:1"])
+  const read = () => inHub((hub) => hub.answersAfter({ thread: "twice", session: "" }, "0"))
+  const ids = (await read()).events.map((e) => e.eventId)
+  expect(ids).toHaveLength(1)
+  expect((await read()).events.map((e) => e.eventId)).toEqual(ids)
 })
 
 test("a subscription that stops asking passes its reply to another", async () => {
   await make("moved", "ses_a")
   await inHub(async (hub) => {
-    await hub.listen("sub-a", "moved", "ses_a")
-    await hub.listen("sub-b", "moved", "ses_b")
+    await hub.listen("sub-a", { thread: "", session: "ses_a" })
+    await hub.listen("sub-b", { thread: "", session: "ses_b" })
     hub.submitBatch("moved", reply("kept").items)
   })
   await pastTheHold()
-  const before = await inHub((hub) => hub.answersAfter("moved", "ses_b", "0"))
+  await runDurableObjectAlarm(await hubFor())
+  // Another session takes the thread up after the reply was routed.
+  await inHub((hub) => hub.renewLease("moved", "ses_b"))
+  const before = await inHub((hub) => hub.answersAfter({ thread: "", session: "ses_b" }, "0"))
   expect(before.events).toEqual([])
   await runInDurableObject(await hubFor(), (_instance, state) => {
-    state.storage.sql.exec("UPDATE listeners SET seen_at = 0 WHERE id = 'sub-a'")
+    state.storage.sql.exec("UPDATE listeners SET seen_at = 0 WHERE session = 'ses_a'")
   })
   // Any request notices the lapse.
   const { go } = await signIn()
   await go("/api/home")
-  const after = await inHub((hub) => hub.answersAfter("moved", "ses_b", before.cursor))
-  expect(after.events.map((e) => e.data.count)).toEqual([1])
+  const after = await inHub((hub) =>
+    hub.answersAfter({ thread: "", session: "ses_b" }, before.cursor),
+  )
+  expect(after.events.map((e) => e.data.thread)).toContain("moved")
 })
 
 test("a reply to a finished thread reopens it and waits for the agent that listens", async () => {
@@ -151,8 +157,8 @@ test("a reply to a finished thread reopens it and waits for the agent that liste
   await pastTheHold()
   await runDurableObjectAlarm(await hubFor())
   const read = await inHub(async (hub) => {
-    await hub.listen("sub-done", "done", "ses_a")
-    return hub.answersAfter("done", "ses_a", "0")
+    await hub.listen("sub-done", { thread: "", session: "ses_a" })
+    return hub.answersAfter({ thread: "", session: "ses_a" }, "0")
   })
-  expect(read.events[0]?.data.text).toContain("reopened")
+  expect(read.events.find((e) => e.data.thread === "done")?.data.text).toContain("reopened")
 })

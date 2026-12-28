@@ -7,6 +7,7 @@ import helpCode from "../text/help/code.md" with { type: "text" }
 import helpDiagrams from "../text/help/diagrams.md" with { type: "text" }
 import helpFiles from "../text/help/files.md" with { type: "text" }
 import helpImages from "../text/help/images.md" with { type: "text" }
+import helpInbox from "../text/help/inbox.md" with { type: "text" }
 import helpLimits from "../text/help/limits.md" with { type: "text" }
 import helpListening from "../text/help/listening.md" with { type: "text" }
 import helpMarkdown from "../text/help/markdown.md" with { type: "text" }
@@ -19,6 +20,7 @@ import helpSvg from "../text/help/svg.md" with { type: "text" }
 import helpWork from "../text/help/work.md" with { type: "text" }
 import answersEvent from "../text/hints/answers-event.md" with { type: "text" }
 import archived from "../text/hints/archived.md" with { type: "text" }
+import inboxEvent from "../text/hints/inbox-event.md" with { type: "text" }
 import listenSteps from "../text/hints/listen-steps.md" with { type: "text" }
 import milestones from "../text/hints/milestones.md" with { type: "text" }
 import nudge from "../text/hints/nudge.md" with { type: "text" }
@@ -68,8 +70,10 @@ export const FILES = {
   "hints/archived": archived,
   "hints/wake": wake,
   "hints/answers-event": answersEvent,
+  "hints/inbox-event": inboxEvent,
   "help/start": helpStart,
   "help/work": helpWork,
+  "help/inbox": helpInbox,
   "help/listening": helpListening,
   "help/nudges": helpNudges,
   "help/limits": helpLimits,
