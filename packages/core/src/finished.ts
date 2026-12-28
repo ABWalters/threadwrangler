@@ -21,6 +21,12 @@ export function duration(ms: number): string {
   return hours % 24 === 0 ? `${days} d` : `${days} d ${hours % 24} h`
 }
 
+// "2 h 14 min" from creation to the finish, or null when the clock gives no sensible span.
+export function finishedTook(thread: Thread, events: HubEvent[]): string | null {
+  const took = new Date(finishedAt(thread, events)).getTime() - new Date(thread.createdAt).getTime()
+  return took > 0 ? duration(took) : null
+}
+
 // "22:59", or "Mon 14 Dec, 22:59" when it was not today.
 export function whenLabel(iso: string, now: Date): string {
   const at = new Date(iso)
@@ -28,11 +34,4 @@ export function whenLabel(iso: string, now: Date): string {
   if (at.toDateString() === now.toDateString()) return time
   const day = at.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })
   return `${day}, ${time}`
-}
-
-// "22:59 · took 2 h 14 min". The duration is left out when the clock gives no sensible one.
-export function finishedLine(createdAt: string, at: string, now: Date): string {
-  const took = new Date(at).getTime() - new Date(createdAt).getTime()
-  const when = whenLabel(at, now)
-  return took > 0 ? `${when} · took ${duration(took)}` : when
 }

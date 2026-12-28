@@ -23,7 +23,7 @@ per finish; reduced motion shows it whole. The colour is `--tone-done-bar`. The 
 - **B3, a loose tick**, larger, without the ring.
 - **B4, one stroke:** the underline turns up into a tick.
 
-**Mark chosen:** open.
+**Mark chosen:** B1. Built on the web and the iPhone; the Sent card on the iPhone draws the same underline.
 
 | Web | iPhone |
 | --- | --- |

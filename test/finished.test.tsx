@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, mock, test } from "bun:test"
 import { Window } from "happy-dom"
 
-// A finished page: the Finished card is the one status, the page is folded away, and nothing on it
-// can be replied to or commented on.
+// A finished page: the Finished card says it once, the page is folded under the card, and nothing on
+// it can be replied to or commented on.
 const win = new Window({ url: "http://hub.test/thread/ws" })
 Object.assign(globalThis, {
   window: win,
@@ -23,13 +23,12 @@ Object.assign(globalThis, {
 
 let Page: typeof import("../src/ui/Page.tsx").Page
 let render: typeof import("solid-js/web").render
-let finishedLine: typeof import("@threadwrangler/core").finishedLine
 let duration: typeof import("@threadwrangler/core").duration
 
 beforeAll(async () => {
   Page = (await import("../src/ui/Page.tsx")).Page
   render = (await import("solid-js/web")).render
-  ;({ finishedLine, duration } = await import("@threadwrangler/core"))
+  ;({ duration } = await import("@threadwrangler/core"))
 })
 
 const realFetch = globalThis.fetch
@@ -121,15 +120,16 @@ async function open(state: string) {
 }
 
 describe("a finished page", () => {
-  test("the bar says Finished once; the header carries the summary and the time", async () => {
+  test("the Finished card says it once, with the result and how long it took", async () => {
     const { host, dispose } = await open("finished")
     const text = host.textContent ?? ""
-    expect(host.querySelector("[data-finished-card]")).toBeNull()
-    // The status is in the bar only: no second "Finished" headline on the page.
     expect(host.querySelector("header")?.textContent).toContain("Finished")
-    expect(host.querySelector(".thread-sheet")?.textContent).not.toContain("Finished")
-    expect(text).toContain("Plan table rebuilt")
-    expect(text).toContain("took 2 h 14 min")
+    const card = host.querySelector("[data-finished-card]")
+    expect(card?.textContent).toContain("Finished.")
+    expect(card?.textContent).toContain("Plan table rebuilt")
+    expect(card?.textContent).toContain("Took 2 h 14 min.")
+    // "Finished." appears once on the page: the card, not a second headline.
+    expect(text.split("Finished.").length - 1).toBe(1)
     for (const gone of ["updated", "Mark all seen", "You sent", "the agent replied", "Waiting"]) {
       expect(text).not.toContain(gone)
     }
@@ -174,13 +174,5 @@ describe("the Finished card's words", () => {
     expect(duration(134 * 60_000)).toBe("2 h 14 min")
     expect(duration(3 * 3_600_000)).toBe("3 h")
     expect(duration(30 * 3_600_000)).toBe("1 d 6 h")
-  })
-
-  test("the line gives the time and the duration, and no duration for a bad clock", () => {
-    const now = new Date("2026-12-21T23:00:00")
-    expect(finishedLine("2026-12-21T20:46:00", "2026-12-21T23:00:00", now)).toContain(
-      "took 2 h 14 min",
-    )
-    expect(finishedLine("2026-12-21T23:00:00", "2026-12-21T22:00:00", now)).not.toContain("took")
   })
 })

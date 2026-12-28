@@ -5,11 +5,12 @@ import {
   agentWords,
   foldSegments,
   keptLine,
+  markHeld,
   sentDay,
   sentLine,
   sentLines,
+  takeStamp,
 } from "@threadwrangler/core"
-import { markHeld, takeStamp } from "../src/ui/sent.ts"
 
 const MIN = 60_000
 const at = Date.parse("2026-12-21T20:00:00Z")

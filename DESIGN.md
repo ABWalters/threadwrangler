@@ -442,20 +442,25 @@ only once the bar is in use, as in the web viewer. Buttons stay at the bottom as
   approving starts the agent steps and turns "You" steps into ActionRequired items.
 - **ActionRequired:** the same row anatomy on a white card; the state shows on the check circle;
   "Mark done" ink pill.
-- **Finish summary:** on a page, a hero card at the top and the page's only status. A faint done-tone
-  wash, a ring and a check drawn in once (ring, then check, then one faint halo; once per tab
-  session for each finish, reduced motion shows it whole), serif "Finished.", the one-line summary
-  (shown here, not under the title), and "22:59 · took 2 h 14 min" in muted caption. A finished
-  page is read only and has no other status text: no status pill, Needs-you sliver, Activity change marks, "Mark all seen",
-  Earlier-version link, Sent receipt, reply composer or gutter "+". The bottom bar holds only the
-  next-thread prompt (or "All clear").
+- **Finished block:** on a finished page, one card at the top, the page's only status (design B1,
+  `docs/design/2026-12-28-finished`). A hairline border, no fill, and a ring with a tick drawn in
+  once. Serif "Finished." with a green hand-drawn underline in `--tone-done-bar`, then "Took 2 h 14
+  min." in muted words. The one-line summary sits in full width below. The last row, "Show the page ·
+  N blocks" with a chevron, opens the folded blocks in place; it replaces the pill and its rule. The
+  header line gives the time it finished ("22:59"). The underline is the Sent stamp's pen (2 px,
+  round ends, 600 ms ease-out after 120 ms); it draws once per finish in a tab, and reduced motion
+  shows it whole. A finished page is read only and has no other status text: no status pill,
+  Needs-you sliver, Activity change marks, "Mark all seen", Earlier-version link, Sent receipt, reply
+  composer or gutter "+". The bottom bar holds only the next-thread prompt (or "All clear"). Leaving
+  a finished page you have read archives it, and the notice names it: "Archived: <title>", with Undo.
 - **Sent:** the finish summary card's sibling, at the top of a page. Serif "Sent." with the wait in muted
   words ("With the agent for 12 min."), then what was sent, one line each, and "Delivered to the
   session". While held it reads the same, with "Sent at 10:45" below (Undo is in the snackbar). A send that could not
   be delivered shows an alert, "Not delivered", the items kept and "Try again". The card stays
   until the agent first writes after the send; then it is one receipt line. The cobalt stamp under
   "Sent." is drawn once in that page; reload shows the word plain. It is
-  decoration, never a link. Reduced motion shows the stamp whole.
+  decoration, never a link. Reduced motion shows the stamp whole. The iPhone's Sent card draws the same
+  stamp, on the first held send it sees.
 - **Nudge:** a quiet pill, `min-h-11`, hairline border (`border-strong`), no fill: "Idle 2 h · Nudge".
   It sits under the summary on a stale Home card and beside the status pill on a stale page, never
   in the bottom bar. After a tap it reads "Nudged 00:12" in muted text and is disabled until the
@@ -463,8 +468,8 @@ only once the bar is in use, as in the web viewer. Buttons stay at the bottom as
   Try again". A finished page has none.
 - **Fold:** while a send waits, and on a Finished page, the blocks sit under the card, behind one
   rule and a "Show the page as you sent it · N blocks" pill (the Updates "Show N
-  earlier" pill; "Show the page · N blocks" when Finished, with every block folded and the
-  Earlier-version link inside). Collapsed, they are inert. A block that needs you (an open Ask or action) never folds. A failed
+  earlier" pill). On a Finished page the blocks open from the Finished block's last row instead,
+  with every block folded and the Earlier-version link inside. Collapsed, they are inert. A block that needs you (an open Ask or action) never folds. A failed
   send does not fold the page. A jump from the Needs-you sliver opens the fold. The agent's first write ends the fold.
   A closed fold paints nothing: no heading, gutter mark or change mark of the folded blocks shows
   over the pill or the time.
