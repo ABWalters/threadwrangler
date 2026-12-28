@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en-GB">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinned chats</title>
+<style>
+@font-face{font-family:N;font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2)}
+@font-face{font-family:H;font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#1d1a17;font:400 17px/27px H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1240px;margin:0 auto;padding:64px 32px 96px}
+h1,h2,h3{font-family:N,serif;font-weight:500;margin:0;text-wrap:balance}
+h1{font-size:48px;line-height:1.08;letter-spacing:-.018em}h2{font-size:30px;line-height:38px}h3{font-size:21px;line-height:28px}
+p{margin:12px 0 0;max-width:700px}section{margin-top:80px}
+figure{margin:32px 0 0;min-width:0}figcaption{color:#62656d;font-size:15px;line-height:23px;margin-top:12px;max-width:640px}
+img{display:block;width:100%;height:auto}.d img{border:1px solid #e4e4e7;border-radius:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}.ph{display:grid;grid-template-columns:repeat(4,1fr);gap:0 28px}
+.b{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:40px;align-items:start}
+dl{display:grid;grid-template-columns:190px minmax(0,700px);gap:16px 32px;margin:24px 0 0}dt{font-weight:600}dd{margin:0}
+.t{overflow-x:auto;margin-top:24px}table{border-collapse:collapse;width:100%;min-width:760px;font-size:16px;line-height:24px}
+th,td{text-align:left;vertical-align:top;padding:12px 24px 12px 0;border-top:1px solid #e4e4e7}th{font-weight:600}thead th{border:0;color:#62656d;font-size:14px}tbody th{width:230px}
+ol{max-width:700px;padding-left:22px;margin:16px 0 0}li{margin:10px 0}
+@media(max-width:860px){main{padding:36px 16px 72px}h1{font-size:36px}section{margin-top:60px}.two,.b{grid-template-columns:minmax(0,1fr)}.ph{grid-template-columns:1fr 1fr;gap:0 14px}.b .p{max-width:270px}dl{grid-template-columns:1fr;gap:4px}dd{margin-bottom:14px}}
+</style>
+<main>
+<h1>Pinned chats</h1>
+<p>Pin a chat, and its threads come first wherever you work through threads. A small grey pin is the only mark. Nothing else on the page changes.</p>
+<p><b>Recommended: A.</b> The list stays one list, and pinned threads rise to the top of it. B puts them under the chat’s name instead. All chats and threads here are invented.</p>
+
+<section><h2>A. One list, pinned threads first</h2>
+<figure class="d"><img src="shots/a-desk-list.webp" alt="Desk with the list open. Three threads from Trail map app are at the top, each with a small grey pin in the margin."><figcaption>Trail map app is pinned. Its three threads lead the list, and the pin sits in the margin, so the titles still line up.</figcaption></figure>
+<div class="two">
+<figure class="d"><img src="shots/a-desk-pin.webp" alt="The page menu with Pin Trail map app as its first row, above Snooze and Archive."><figcaption>Pin from a thread: the ⋯ menu names the chat, so it is clear that you pin the chat and not only this thread. The list behind it shows today’s order.</figcaption></figure>
+<figure class="d"><img src="shots/a-desk-filter.webp" alt="The session filter under the Home title. A pinned chat shows a filled pin; the row under the pointer offers an outline pin."><figcaption>Pin from the list of chats under the Home title. A pinned chat shows a filled pin. Other rows offer one on hover or keyboard focus.</figcaption></figure>
+</div>
+<figure class="d"><img src="shots/a-desk-home.webp" alt="Desk Home with three pinned threads first."><figcaption>Home on the desk. Today keeps its time order. In the closed strip on the left, the pinned threads are the top marks, with no extra colour.</figcaption></figure>
+</section>
+
+<section><h2>A on iPhone</h2>
+<div class="ph">
+<figure><img src="shots/a-phone-you.webp" alt="iPhone Home, You tab. Pinned threads first, with a small pin beside the time."><figcaption>You: the pin sits beside the time.</figcaption></figure>
+<figure><img src="shots/a-phone-agent.webp" alt="iPhone Home, Agent tab. An idle pinned thread is above newer unpinned ones."><figcaption>Agent: an idle pinned thread stays above newer unpinned ones, so you see it.</figcaption></figure>
+<figure><img src="shots/a-phone-pin.webp" alt="The thread menu with Pin Trail map app."><figcaption>The thread’s ⋯ menu. Holding a card on Home offers the same row.</figcaption></figure>
+<figure><img src="shots/a-phone-filter.webp" alt="The session filter sheet with a pin on each row."><figcaption>The filter sheet. Tap the pin to pin, or the rest of the row to filter.</figcaption></figure>
+</div></section>
+
+<section><h2>B. A group for each pinned chat</h2>
+<p>Each pinned chat gets a heading with its name. You can see at once why those threads are first, and the rows need no pin. It costs a row for each chat, and with three pinned chats Home starts to look like a set of folders. The order is by chat, so an older thread in the first chat comes before a new one in the second.</p>
+<div class="b"><figure class="d"><img src="shots/b-desk-list.webp" alt="Desk list with a Trail map app heading above its three threads."></figure><figure class="p"><img src="shots/b-phone-you.webp" alt="iPhone Home with a Trail map app heading, then Everything else."></figure></div>
+</section>
+
+<section><h2>How it works</h2>
+<dl>
+<dt>Word</dt><dd>Pin. It says what happens: the chat stays at the top. “Priority” suggests levels and tells the agent something. “Flag” suggests a reminder.</dd>
+<dt>Order</dt><dd>Each group in a list is split in two, pinned then the rest. Inside each half, today’s order stays. Several pinned chats share one half, newest thread first, so there is no order of pins to look after.</dd>
+<dt>Groups come first</dt><dd>A pin never moves a thread to another group. A pinned thread that is with the agent stays below the ones that need you.</dd>
+<dt>Snoozed</dt><dd>Snooze wins. The thread leaves the list and comes back at its time, in the pinned half.</dd>
+<dt>Idle</dt><dd>It stays in the pinned half with the same Nudge button. Idle does not move it.</dd>
+<dt>Finished</dt><dd>It goes to Finished, where unread pinned ones come first. A finished thread does not hold a place above one that needs you.</dd>
+<dt>Storage</dt><dd>On the server, for each chat. Web, iPhone and iPad then agree. With two servers, each keeps its own pins, and Home merges the two pinned halves.</dd>
+<dt>A chat ends</dt><dd>Its pin stays while it has a thread that is not archived, because you may still owe an answer. After that, the pin goes.</dd>
+<dt>Another chat takes over</dt><dd>The thread keeps its place while it still belongs to the pinned chat. If it moves to another chat, it follows that chat’s pin. The pin itself never jumps to a new chat.</dd>
+<dt>No chat</dt><dd>A thread that belongs to no chat has no Pin row.</dd>
+<dt>Agents</dt><dd>Only you can pin. An agent cannot move its own threads up.</dd>
+</dl></section>
+
+<section><h2>Every ordered place</h2>
+<div class="t"><table><thead><tr><th>Place</th><th>Order today</th><th>With a pin</th></tr></thead><tbody>
+<tr><th>Home, You</th><td>Asked for and not opened yet, then start requests, then needs you, newest first</td><td>Pinned first in each of these groups</td></tr>
+<tr><th>Home, Agent (With agent)</th><td>Newest first</td><td>Pinned first</td></tr>
+<tr><th>Desk list and closed strip</th><td>Same as Home</td><td>Same as Home</td></tr>
+<tr><th>Next and Previous</th><td>Waiting threads in Home order, then unread finished</td><td>Pinned first in each part</td></tr>
+<tr><th>Open next after Send, Snooze or Archive</th><td>The next in the list</td><td>Follows the new list order</td></tr>
+<tr><th>Finished</th><td>Newest first</td><td>Pinned first while unread, then newest first</td></tr>
+<tr><th>Session filter</th><td>By name</td><td>Pinned chats first, then by name. A filter still hides pinned chats that you did not pick</td></tr>
+<tr><th>To picker</th><td>Recent, then by project</td><td>Pinned chats first in Recent</td></tr>
+<tr><th>Coming back</th><td>Soonest first</td><td>No change: the time is the point</td></tr>
+<tr><th>Archived</th><td>Newest first</td><td>No change</td></tr>
+<tr><th>Today and Activity</th><td>By time</td><td>No change: they are a record</td></tr>
+<tr><th>Also in this chat</th><td>Home order</td><td>No change: it is all one chat</td></tr>
+<tr><th>Notifications</th><td>One at a time, limited in number</td><td>No change: quiet hours and limits still apply</td></tr>
+<tr><th>iOS widgets</th><td>There are none</td><td>Use Home order if one is added</td></tr>
+</tbody></table></div></section>
+
+<section><h2>For you to choose</h2><ol>
+<li><b>A or B?</b> A is recommended: it adds no rows.</li>
+<li><b>Chats only, or single threads too?</b> Chats only is recommended. Both would need two pin rows in each menu.</li>
+<li><b>Should a pinned chat get through quiet hours?</b> No is recommended. A pin is about order, not interruption.</li>
+</ol></section>
+</main>
+</html>
