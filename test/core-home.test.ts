@@ -8,6 +8,7 @@ import {
   deriveHome,
   type Ports,
   parseRoute,
+  titleWords,
 } from "@threadwrangler/core"
 
 // Home as any client drives it: a fake hub behind the real transport, and fake ports. No DOM.
@@ -104,7 +105,7 @@ describe("Home in the core", () => {
     const home = await open(client([asking("seeds"), entry("frost"), done]))
     const state = home.getSnapshot()
     expect(state.counts).toEqual({ needs: 1, moving: 1 })
-    expect(state.brief).toBe("1 thing needs you.")
+    expect(state.title).toBe("1 thread needs you")
     expect(state.shown.map((e) => e.thread.id)).toEqual(["seeds"])
     expect(state.finished.map((e) => e.thread.id)).toEqual(["done"])
     expect(home.getSnapshot()).toBe(state)
@@ -122,10 +123,33 @@ describe("Home in the core", () => {
       { tab: "needs", awayView: null },
     )
     expect(state.counts.needs).toBe(1)
-    expect(state.brief).toBe("1 thing needs you.")
+    expect(state.title).toBe("1 thread needs you")
     expect(state.shown.map((e) => e.thread.id)).toEqual(["seeds"])
     expect(state.finished.map((e) => e.thread.id)).toEqual(["done"])
     expect(state.empty).toBe(false)
+  })
+
+  test("the title counts threads that need the user, on every tab and under a filter", () => {
+    const response = (home: HomeEntry[]) =>
+      ({
+        home,
+        sessions: [
+          { id: "ses_a", title: "Garden" },
+          { id: "ses_b", title: "Studio" },
+        ],
+        requests: [],
+        away: [],
+      }) as unknown as HomeResponse
+    const other = (id: string) => asking(id, "ses_b")
+    const threads = [asking("seeds"), asking("bulbs"), other("frames"), entry("frost")]
+    const all = deriveHome(response(threads), [], { tab: "needs", awayView: null })
+    expect(all.title).toBe("3 threads need you")
+    const moving = deriveHome(response(threads), [], { tab: "moving", awayView: null })
+    expect(moving.title).toBe("3 threads need you")
+    const garden = deriveHome(response(threads), ["ses_a"], { tab: "needs", awayView: null })
+    expect(garden.title).toBe("2 threads need you")
+    const none = deriveHome(response([entry("frost")]), [], { tab: "needs", awayView: null })
+    expect(none.title).toBe("Nothing needs you")
   })
 
   test("the Snoozed and Archived lists show no finished threads", () => {
@@ -228,4 +252,49 @@ test("Home reads again when a reply is about to count as unread", async () => {
   const before = reads()
   await new Promise((done) => setTimeout(done, 1100))
   expect(reads()).toBeGreaterThan(before)
+})
+
+describe("Home's title words", () => {
+  const open = {
+    loading: false,
+    offline: false,
+    readAt: 1,
+    title: "2 threads need you",
+    awayView: null,
+    awayCount: 0,
+    snoozedUntil: null,
+  } as const
+
+  test("the title while Home is open, and Loading or Offline before a reading", () => {
+    expect(titleWords(open)).toEqual({ title: "2 threads need you", note: "" })
+    expect(titleWords({ ...open, loading: true })).toEqual({ title: "Loading…", note: "" })
+    expect(titleWords({ ...open, offline: true, readAt: null })).toEqual({
+      title: "Offline.",
+      note: "",
+    })
+    // Offline after a reading keeps the last title.
+    expect(titleWords({ ...open, offline: true })).toEqual({
+      title: "2 threads need you",
+      note: "",
+    })
+  })
+
+  test("Snoozed and Archived name their own list", () => {
+    expect(titleWords({ ...open, awayView: "archived", awayCount: 14 })).toEqual({
+      title: "14 archived.",
+      note: "Nothing is deleted.",
+    })
+    expect(titleWords({ ...open, awayView: "snoozed", awayCount: 0 })).toEqual({
+      title: "Nothing snoozed.",
+      note: "",
+    })
+    const soon = titleWords({
+      ...open,
+      awayView: "snoozed",
+      awayCount: 2,
+      snoozedUntil: "2026-12-29T07:00:00.000Z",
+    })
+    expect(soon.title).toBe("2 snoozed.")
+    expect(soon.note.startsWith("Next back ")).toBe(true)
+  })
 })

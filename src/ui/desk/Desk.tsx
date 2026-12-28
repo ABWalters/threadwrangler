@@ -113,12 +113,7 @@ function Home(props: {
 function Today(props: { state: HomeSnapshot }) {
   return (
     <>
-      <h1 class="font-serif text-display font-semibold tracking-tight">
-        {props.state.brief}{" "}
-        <span class="font-medium text-muted-foreground">
-          {props.state.counts.moving} with agent.
-        </span>
-      </h1>
+      <h1 class="font-serif text-display font-semibold tracking-tight">Today</h1>
       <div class="mt-8">
         <Feed items={props.state.feed} show={30} />
       </div>

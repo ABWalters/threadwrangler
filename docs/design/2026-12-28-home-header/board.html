@@ -1,0 +1,76 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Home header, four ways</title>
+<link rel="stylesheet" href="ui.css"><style>
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,1400px);margin:auto;padding:56px 32px 96px}
+h1,.s>h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0;text-wrap:balance}
+h1{font-size:46px;line-height:1.08}.s>h2{font-size:32px;line-height:1.15}
+.s>h2 span{font:600 13px/1 H;background:var(--pri);color:#fff;border-radius:99px;padding:6px 12px;margin-left:8px;vertical-align:6px;letter-spacing:0;white-space:nowrap}
+.intro,.s>p{max-width:740px}.intro p{margin:16px 0 0}.s{margin-top:80px}.s>p{margin:10px 0 0;color:var(--mut)}
+.strip{display:flex;gap:28px;margin:24px -32px 0;padding:0 32px 14px;overflow-x:auto;align-items:flex-start}
+.cuts{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;gap:28px;flex:none}
+figure{margin:0;flex:none}figcaption{font-size:15px;line-height:1.42;color:var(--mut);margin-top:12px;max-width:380px}figcaption b{display:block;color:var(--ink);font-weight:600}
+.cuts figcaption{min-height:44px}
+.tw{overflow-x:auto;margin-top:24px}table{border-collapse:collapse;width:100%;min-width:820px;font-size:15.5px;line-height:1.45}
+th{text-align:left;font-weight:600;padding:10px 20px 10px 0;border-bottom:1px solid var(--ink)}td{vertical-align:top;padding:12px 20px 12px 0;border-bottom:1px solid var(--bd)}td:first-child{font-weight:600;white-space:nowrap}
+.k{max-width:740px;margin:16px 0 0;padding-left:22px}.k li{margin:10px 0}
+@media(max-width:860px){main{padding:32px 16px 72px}h1{font-size:36px}.s{margin-top:60px}.strip{margin-inline:-16px;padding-inline:16px;gap:18px}.cuts{grid-template-rows:auto;gap:18px}.phone{zoom:.86}.pad{zoom:.6}figcaption{max-width:340px}}
+</style>
+<main>
+<div class="intro"><h1>Home header, four ways</h1>
+<p>Today Home spends a row on buttons, then two lines on “16 need you. 3 with agent.”, and one more line when a filter is on. All four directions say “4 threads need you” and make the filter part of the title. The bell and the menu stay where they are.</p>
+<p><b>Recommended: A.</b> It fits everything into the button row, and turning a filter on does not move the list. Take B instead if you want the title to stay large. All threads and servers here are invented.</p></div>
+<section class="s"><h2>Side by side</h2><div class="tw"><table>
+<tr><th></th><th>Space above the first card</th><th>With a filter on</th><th>The filter opens as</th><th>To clear it</th><th>Main cost</th></tr>
+<tr><td>Today</td><td><span data-top="today-home"></span> pt</td><td><span data-top="today-filtered"></span> pt</td><td>Sheet</td><td>1 tap</td><td>Two lines of title, three with a filter</td></tr>
+<tr><td>A. Title</td><td><span data-top="a-home"></span> pt</td><td><span data-top="a-filtered"></span> pt</td><td>Menu under the title</td><td>2 taps</td><td>Smaller title: 24 pt, was 36</td></tr>
+<tr><td>B. Sentence</td><td><span data-top="b-home"></span> pt</td><td><span data-top="b-filtered"></span> pt</td><td>Sheet</td><td>1 tap</td><td>Always two lines</td></tr>
+<tr><td>C. Scopes</td><td><span data-top="c-home"></span> pt</td><td><span data-top="c-filtered"></span> pt</td><td>Nothing opens</td><td>1 tap</td><td>A second row of controls</td></tr>
+<tr><td>D. Pill</td><td><span data-top="d-home"></span> pt</td><td><span data-top="d-filtered"></span> pt</td><td>The pill grows</td><td>1 tap</td><td>No serif headline; most custom work</td></tr>
+</table></div></section>
+<section class="s" id="now"><h2>Today, for comparison</h2><div class="strip"><figure id="today-home"><figcaption><b>At rest</b>A two-digit count wraps.</figcaption></figure>
+<figure id="today-filtered"><figcaption><b>Filter on</b>The filter’s name takes one more line.</figcaption></figure>
+</div></section>
+<section class="s" id="A"><h2>A. The title is the filter <span>Recommended</span></h2><p>The title moves up into the bar row, beside the bell and the menu. The small chevron says it opens. Tap it and pick what to show; a filter then adds a second line inside the same row, so the cards never move.</p><div class="strip"><figure id="a-home"><figcaption><b>At rest</b>One row above the cards. It stays there as you scroll.</figcaption></figure>
+<figure id="a-open"><figcaption><b>Filter open</b>A system menu. Ticks apply at once and it stays open, so you can pick several. Servers come first, then the sessions that need you. “All sessions” opens today’s full sheet.</figcaption></figure>
+<div class="cuts"><figure id="a-filtered"><figcaption><b>One choice on</b>“Everything” in the menu clears it.</figcaption></figure>
+<figure id="a-several"><figcaption><b>Several choices</b>Names on one line, cut at the end.</figcaption></figure>
+<figure id="a-zero"><figcaption><b>Nothing needs you</b>No card, no badge.</figcaption></figure>
+<figure id="a-zero-filtered"><figcaption><b>Nothing in this filter</b>It says what waits outside, with a way back.</figcaption></figure>
+<figure id="a-large"><figcaption><b>128, on a 375 pt phone</b>The longest title shrinks slightly to fit.</figcaption></figure>
+<figure id="a-scrolled"><figcaption><b>Scrolled</b>Cards fade out under the title.</figcaption></figure>
+</div></div></section>
+<section class="s" id="Aw"><h2>A on iPad</h2><p>The list’s column is too narrow for the title beside three buttons, so it stays on its own line there. The filter button goes. The page beside it opens on “Today” and no longer repeats the count.</p><div class="strip"><figure id="a-ipad"><figcaption><b>At rest</b></figcaption></figure>
+<figure id="a-ipad-open"><figcaption><b>Filter open</b>The same menu, under the title.</figcaption></figure>
+</div></section>
+<section class="s" id="B"><h2>B. The sentence</h2><p>The title says the whole thing: how many, and where. The grey half is the filter, so a filtered list reads as a sentence. It has the most character and is the easiest to understand, but it always takes two lines.</p><div class="strip"><figure id="b-home"><figcaption><b>At rest</b>Tap “everywhere” to filter.</figcaption></figure>
+<figure id="b-open"><figcaption><b>Filter open</b>Today’s sheet, at the height of its content. Nothing new to build here.</figcaption></figure>
+<div class="cuts"><figure id="b-filtered"><figcaption><b>One choice on</b>The cross clears it in one tap.</figcaption></figure>
+<figure id="b-several"><figcaption><b>Several choices</b>The first name and a count.</figcaption></figure>
+<figure id="b-zero"><figcaption><b>Nothing needs you</b>The sentence still works.</figcaption></figure>
+<figure id="b-large"><figcaption><b>128 threads</b>Fits at 402 pt; it must shrink a little at 375.</figcaption></figure>
+</div></div></section>
+<section class="s" id="C"><h2>C. One-tap scopes</h2><p>Nothing opens. Each server or session with something waiting is a chip with its count; tap to add or remove it. It is the fastest if you switch often. It also puts a second row of controls on Home all the time, and long lists run off the side.</p><div class="strip"><figure id="c-home"><figcaption><b>At rest</b>The first chip opens the full sheet.</figcaption></figure>
+<div class="cuts"><figure id="c-filtered"><figcaption><b>One choice on</b>“All” clears it.</figcaption></figure>
+<figure id="c-several"><figcaption><b>A server and a session</b>Chips add up, as the filter does now.</figcaption></figure>
+<figure id="c-zero"><figcaption><b>Nothing needs you</b>Chips lose their counts.</figcaption></figure>
+<figure id="c-large"><figcaption><b>128 threads</b>Fewer chips fit as counts grow.</figcaption></figure>
+</div></div></section>
+<section class="s" id="D"><h2>D. The glass pill</h2><p>Today’s filter button grows to hold the title. It is the most “iOS 26” of the four and keeps the filter icon you know. But the title becomes a button in the interface font, and Home loses its serif headline.</p><div class="strip"><figure id="d-home"><figcaption><b>At rest</b>A floating control, like the bell and menu.</figcaption></figure>
+<figure id="d-open"><figcaption><b>Filter open</b>The pill itself grows into the filter and shrinks back.</figcaption></figure>
+<div class="cuts"><figure id="d-filtered"><figcaption><b>One choice on</b>Ink icon, the name, and a cross to clear.</figcaption></figure>
+<figure id="d-zero"><figcaption><b>Nothing needs you</b>Same pill.</figcaption></figure>
+<figure id="d-large"><figcaption><b>128 threads</b>Near the widest it can go.</figcaption></figure>
+<figure id="d-scrolled"><figcaption><b>Scrolled</b>Cards pass under the glass.</figcaption></figure>
+</div></div></section>
+<section class="s"><h2>The same in all four</h2><ul class="k">
+<li>One is “1 thread needs you”; none is “Nothing needs you”. Above 99 the bell says “99+”.</li>
+<li>With one server and no sessions there is nothing to filter, so the title is plain text.</li>
+<li>In Snoozed and Archived, the back button returns on the left and the title says “2 snoozed”.</li>
+<li>VoiceOver reads the title as a heading and a button: “4 threads need you. Showing Studio. Change the filter.”</li>
+<li>At larger text sizes the title in A shrinks to fit first, then moves to its own line under the bar.</li>
+</ul></section>
+<section class="s"><h2>To decide</h2><ul class="k">
+<li><b>Which one?</b> A, or B for a larger title.</li>
+<li><b>On the Agent tab,</b> should the title stay “4 threads need you”? I would keep it: the tab already shows its own count.</li>
+</ul></section>
+</main><script src="screens.js"></script></html>

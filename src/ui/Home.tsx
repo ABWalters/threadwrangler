@@ -1,5 +1,5 @@
-// Home: a brief headline, the threads behind pill tabs (You, Agent), and the
-// Today rail with the latest note of each thread. A view over the core's Home controller
+// Home: a title that says how many threads need you (its chevron is the session filter), the threads
+// behind pill tabs (You, Agent), and the Today rail with the latest note of each thread. A view over the core's Home controller
 // (packages/core/src/home.ts): what Home shows and does is decided there.
 
 import type { HomeEntry, KnownSession, Stale, ThreadState } from "@threadwrangler/contract"
@@ -21,7 +21,7 @@ import { RequestCard } from "./components/RequestCard.tsx"
 import { ShelfCard } from "./components/ShelfCard.tsx"
 import { ShelfIcon } from "./components/ShelfIcon.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
-import { clock, Feed } from "./components/Updates.tsx"
+import { Feed } from "./components/Updates.tsx"
 import { Icon, Status } from "./components/ui.tsx"
 import { pageHref } from "./panel.ts"
 import { storage } from "./platform.ts"
@@ -76,7 +76,32 @@ export function Home(props: { session?: KnownSession }) {
             </p>
           </Show>
           <Show when={(only || !away()) && !nothing()}>
-            <Brief text={state().brief} moving={state().counts.moving} />
+            {/* The title is the session filter; the tabs sit under it, then what is new. */}
+            <Show
+              when={only}
+              fallback={
+                <SessionFilter
+                  title={state().title}
+                  sessions={state().sessions}
+                  selected={state().picked}
+                  onChange={chooseSessions}
+                >
+                  <div class="mt-5">
+                    <Tabs active={state().tab} counts={state().counts} onChoose={choose} />
+                  </div>
+                </SessionFilter>
+              }
+            >
+              <Brief text={state().title} />
+              <div class="mt-5">
+                <Tabs
+                  active={away() ? null : state().tab}
+                  counts={state().counts}
+                  onChoose={choose}
+                  snoozed={{ count: state().snoozed.length, on: away() === "snoozed" }}
+                />
+              </div>
+            </Show>
             <Show when={state().fresh.length > 0}>
               <div class="mt-5 flex flex-col gap-2.5">
                 <For each={state().fresh}>
@@ -95,28 +120,6 @@ export function Home(props: { session?: KnownSession }) {
                 </div>
               )}
             </For>
-            <Show
-              when={only}
-              fallback={
-                <SessionFilter
-                  sessions={state().sessions}
-                  selected={state().picked}
-                  onChange={chooseSessions}
-                  count={state().count}
-                >
-                  <Tabs active={state().tab} counts={state().counts} onChoose={choose} />
-                </SessionFilter>
-              }
-            >
-              <div class="mt-5">
-                <Tabs
-                  active={away() ? null : state().tab}
-                  counts={state().counts}
-                  onChoose={choose}
-                  snoozed={{ count: state().snoozed.length, on: away() === "snoozed" }}
-                />
-              </div>
-            </Show>
             <Show
               when={away()}
               fallback={<Cards state={state()} onChoose={choose} reread={reread} />}
@@ -181,12 +184,12 @@ function Ended() {
   )
 }
 
-function Brief(props: { text: string; moving: number }) {
+// The title alone, where there is no filter to open (the side panel's one session).
+function Brief(props: { text: string }) {
   return (
     <div class="pt-6">
-      <h1 class="font-serif text-display font-semibold tracking-tight text-foreground">
-        {props.text}{" "}
-        <span class="font-medium text-muted-foreground">{props.moving} with agent.</span>
+      <h1 class="font-serif text-heading font-semibold tracking-tight text-foreground">
+        {props.text}
       </h1>
     </div>
   )

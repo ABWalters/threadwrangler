@@ -122,6 +122,10 @@ sending a message to a known agent session. On a wide screen the list stays besi
 with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
 the next).
 
+The title says how many threads need you: "2 threads need you", "1 thread needs you" or "Nothing
+needs you". It says the same on both tabs. Its chevron opens the filter. While a filter is on, a line
+under the title names what it shows.
+
 Home has two tabs. **You** holds the threads that need you, and **Agent** holds the ones an agent
 is working on. Finished threads sit at the bottom of You, under a "Finished" heading. They do not
 count toward the number of things that need you.
@@ -211,8 +215,8 @@ reads "Garden shed".
   covers. A session under a ticked server is shown as included. The filter holds for Home, Activity,
   the queue and its Next until you clear it, also after a restart. A thread opened from a
   notification or link outside it still opens.
-- While filtered, Home and the thread page name the filter and offer **Clear** (on iPad, beside the
-  list, or on the page when the list is hidden).
+- While filtered, Home's title names the filter, and its chevron opens it. The thread page names the
+  filter and offers **Clear** (on iPad, beside the list, or on the page when the list is hidden).
 - A new thread goes to the server of the session you choose.
 - An offline server keeps showing what it showed last, and Next steps over it. A signed-out server's
   threads are hidden until you sign in; what you had typed stays on the device.

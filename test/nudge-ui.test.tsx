@@ -118,7 +118,7 @@ async function home(entries: HomeEntry[], onNudge?: (body: unknown) => Response,
   const host = document.createElement("div")
   document.body.appendChild(host)
   const dispose = render(() => <Home />, host)
-  await until(() => host.textContent?.includes(" with agent.") ?? false)
+  await until(() => /threads? needs? you|Nothing needs you/.test(host.textContent ?? ""))
   await until(() => host.textContent?.includes("Home composer") ?? false)
   return { host, calls, dispose }
 }

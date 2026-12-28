@@ -3,7 +3,6 @@
 import { entryKey, type ServerEntry, threadKey, withStarting } from "@threadwrangler/core"
 import { useMemo } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import { FilterStrip } from "../ui/FilterStrip.tsx"
 import { useEach } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { HubScope, useServers, useServersHome } from "../ui/servers.tsx"
@@ -57,7 +56,6 @@ export function List({ open, onOpen }: Props) {
   return (
     <View style={styles.list}>
       <Banners />
-      <FilterStrip />
       {state.loading && <Loading />}
       {fresh.map((entry) => (
         <HubScope key={entryKey(entry)} server={entry.server}>

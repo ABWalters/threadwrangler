@@ -59,7 +59,7 @@ test("a row opens its page beside the list, and [ hides the list", async () => {
   const dispose = render(() => <Desk />, container)
   const row = () => container.querySelector<HTMLAnchorElement>('[data-row="frost"]')
   await until(() => !!row())
-  expect(container.textContent).toContain("2 need you.")
+  expect(container.textContent).toContain("2 threads need you")
 
   row()?.click()
   await until(() => row()?.getAttribute("aria-current") === "true")

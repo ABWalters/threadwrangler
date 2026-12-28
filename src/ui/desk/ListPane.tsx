@@ -63,12 +63,14 @@ export function ListPane(props: {
       </div>
       <div class="desk-tabs">
         <SessionFilter
+          title={props.state.title}
           sessions={props.state.sessions}
           selected={props.state.picked}
           onChange={props.chooseSessions}
-          count={props.state.count}
         >
-          <Tabs active={props.state.tab} counts={props.state.counts} onChoose={props.choose} />
+          <div class="mt-3">
+            <Tabs active={props.state.tab} counts={props.state.counts} onChoose={props.choose} />
+          </div>
         </SessionFilter>
       </div>
       <div ref={rows} class="desk-scroll px-2 pb-3">
