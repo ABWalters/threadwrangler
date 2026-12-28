@@ -5,11 +5,13 @@ import {
   type Comment,
   type CommentBox,
   type PageCommand,
+  partIcon,
   partKey,
   partWord,
 } from "@threadwrangler/contract"
 import { blockNotes } from "./block-notes.ts"
 import {
+  boxTarget,
   commentKey,
   commentPlace,
   commentTap,
@@ -19,7 +21,7 @@ import {
   typedIn,
 } from "./comments.ts"
 import type { DraftStore } from "./drafts.ts"
-import { partsOf } from "./parts.ts"
+import { blockLead, partsOf } from "./parts.ts"
 
 export function createPageComments(options: {
   drafts: DraftStore
@@ -61,6 +63,8 @@ export function createPageComments(options: {
   }
 
   // Tells the composer about the box when it is another one; the typing is the composer's.
+  // Every box names its target by words: the chosen words, or else the opening words of the piece
+  // or block. A reply names none (it is a comment's reply, not a target of its own).
   const tell = () => {
     const c = compose()
     const key = c ? commentKey(c) : null
@@ -68,16 +72,19 @@ export function createPageComments(options: {
     sent = key
     if (!c || !key) return options.box(null)
     const part = partAt(c.block, c.anchor)
-    // A whole piece's words are already marked: only chosen words are quoted in the box.
-    const quote = c.replyTo || c.quote === part?.lead ? undefined : c.quote
-    const kind = part ? partWord(part.kind) : c.anchor ? "line" : "block"
+    const block = find(c.block)
+    const lead = block ? blockLead(block.tree) : undefined
+    const target = boxTarget(
+      c,
+      part ? { word: partWord(part.kind), icon: partIcon(part.kind), lead: part.lead } : null,
+      lead,
+    )
     options.box({
       key,
-      ...composeWords({ ...c, quote }, kind),
-      ...(quote ? { quote } : {}),
+      ...composeWords(c),
+      ...target,
       text: c.text,
       images: c.images ?? [],
-      arrow: 0.5,
     })
   }
 
@@ -144,6 +151,10 @@ export function createPageComments(options: {
       if (!c || command.key !== commentKey(c)) return true
       if (command.type === "comment.close") {
         drafts.cancelCompose()
+        return true
+      }
+      if (command.type === "comment.reveal") {
+        changed(c.block)
         return true
       }
       drafts.setComposeText(command.text)

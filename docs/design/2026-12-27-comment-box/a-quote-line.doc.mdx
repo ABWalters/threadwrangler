@@ -1,0 +1,52 @@
+---
+title: A, quote line
+board: ./a-quote-line.stories.tsx
+---
+
+# Quote line. _One card, one small line._
+
+The target’s own words replace “Comment on this paragraph”. Tap them to see the target. The cross shares their line, so it no longer needs a row.
+
+The screens work: type, tap the mic, add a picture, scroll, or tap something else in the page.
+
+<Carousel>
+
+<Frame id="empty">Empty.</Frame>
+
+<Frame id="typing">Typing.</Frame>
+
+<Frame id="lines">Several lines, on a list item.</Frame>
+
+<Frame id="picture">With a picture, on a picture.</Frame>
+
+<Frame id="recording">Recording, on a question. The keyboard goes away, as it does now.</Frame>
+
+<Frame id="editing">Editing a comment on a line of code.</Frame>
+
+<Frame id="away">Scrolled away from the target.</Frame>
+
+<Frame id="spoken">After Add on a recording. The comment waits on the page, as it does now.</Frame>
+
+</Carousel>
+
+<For>
+
+- You always see what you are commenting on, also after scrolling away or while recording.
+- It is 76 pt tall for one line of text, down from 109 pt.
+- Plus, words, mic and Add keep their order. Add appears once there is something to add.
+
+</For>
+
+<Against>
+
+- While the target is in sight, the line repeats its first words.
+
+</Against>
+
+## Every kind of target
+
+<Frame id="targets">Paragraph, short paragraph, heading, list item, code, picture, question, whole block, selected words.</Frame>
+
+## iPad mini
+
+<Frame id="mini">On a heading.</Frame>

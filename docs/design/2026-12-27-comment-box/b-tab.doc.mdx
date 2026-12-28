@@ -1,0 +1,50 @@
+---
+title: B, tab
+board: ./b-tab.stories.tsx
+---
+
+# Tab. _The target sits above the row._
+
+The row is the reply bar’s own row. A small tab above it holds the target’s words and the cross.
+
+The screens work: type, tap the mic, add a picture, scroll, or tap something else in the page.
+
+<Carousel>
+
+<Frame id="empty">Empty.</Frame>
+
+<Frame id="typing">Typing.</Frame>
+
+<Frame id="lines">Several lines, on a list item.</Frame>
+
+<Frame id="picture">With a picture, on a picture.</Frame>
+
+<Frame id="recording">Recording, on a question. The keyboard goes away, as it does now.</Frame>
+
+<Frame id="editing">Editing a comment on a line of code.</Frame>
+
+<Frame id="away">Scrolled away from the target.</Frame>
+
+</Carousel>
+
+<For>
+
+- The writing row looks the same for a reply and a comment.
+- A short target makes a short tab, so more of the page shows beside it.
+
+</For>
+
+<Against>
+
+- Two floating shapes instead of one, with page text between and beside them.
+- It is 90 pt tall, the least saved of the four.
+
+</Against>
+
+## Every kind of target
+
+<Frame id="targets">Paragraph, short paragraph, heading, list item, code, picture, question, whole block, selected words.</Frame>
+
+## iPad mini
+
+<Frame id="mini">On a heading.</Frame>

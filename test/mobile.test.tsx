@@ -390,7 +390,7 @@ describe("commenting on touch", () => {
     fire(doc().body, new dom.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
     await tick()
     expect(popover()?.querySelector("textarea")?.value).toBe("Check this")
-    byText("[data-popover] button", "Add comment")?.click()
+    byText("[data-popover] button", "Add")?.click()
     await tick()
     expect(popover()).toBeNull()
     const drafts = () =>

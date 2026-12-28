@@ -82,7 +82,7 @@ test("the comment box keeps its words, copies them to the page, and Add closes i
     (command) => posted.push(command),
     () => {},
   )
-  const box = { key: "k", placeholder: "Comment…", action: "Add comment", images: [], arrow: 0.5 }
+  const box = { key: "k", placeholder: "Comment…", action: "Add", kind: "block", images: [] }
   const show = (text: string) =>
     reply.receive({ v: 1, id: "1", type: "comment.box", payload: { box: { ...box, text } } })
   show("")

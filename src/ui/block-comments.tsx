@@ -2,10 +2,12 @@
 // comments, and the popover over them. What a tap does is the core's (comments.ts).
 
 import type { BlockView, Comment, TreeNode } from "@threadwrangler/contract"
-import { partKey, partWord } from "@threadwrangler/contract"
+import { partIcon, partKey, partWord } from "@threadwrangler/contract"
 import {
   type BlockPart,
+  blockLead,
   blockNotes,
+  boxTarget,
   commentedAnchors,
   type Place,
   typedIn,
@@ -205,19 +207,29 @@ export function createBlockComments(
     },
   }
 
-  // A whole piece's words are already highlighted: only chosen words are quoted in the box.
-  const picked = () => {
+  // What the box names: the piece's kind and words, or else the block's opening words (core rule).
+  const target = () => {
     const c = compose()
-    const whole = [...parts().values()].some((p) => p.lead === c?.quote)
-    return c?.replyTo || whole ? undefined : c?.quote
+    const piece = c?.anchor ? [...parts().values()].find((p) => p.anchor === c.anchor) : undefined
+    return boxTarget(
+      { quote: c?.quote, replyTo: c?.replyTo },
+      piece ? { word: partWord(piece.kind), icon: partIcon(piece.kind), lead: piece.lead } : null,
+      blockLead(props.block.tree),
+    )
+  }
+  // A tap on the box's words brings the piece it is on into view.
+  const reveal = () => {
+    const anchor = compose()?.anchor
+    const piece = [...frame.content().querySelectorAll("[data-part]")].find(
+      (el) => el.getAttribute("data-part") === anchor,
+    )
+    ;(piece ?? frame.content()).scrollIntoView({ block: "center", behavior: "smooth" })
   }
   const boxFor = () => (
     <div class="px-3 py-2">
       <ComposeBox
-        quote={picked()}
-        anchor={compose()?.replyTo ? undefined : compose()?.anchor}
+        target={target()}
         replyTo={compose()?.replyTo}
-        kind={partKind()}
         text={compose()?.text ?? ""}
         onText={(t) => props.drafts.setComposeText(t)}
         images={compose()?.images ?? []}
@@ -226,14 +238,10 @@ export function createBlockComments(
         editing={compose()?.editing !== undefined}
         onCancel={() => props.drafts.cancelCompose()}
         onAdd={() => props.drafts.addComment()}
+        onReveal={reveal}
       />
     </div>
   )
-  const partKind = () => {
-    const anchor = shown()?.anchor
-    const part = [...parts().values()].find((p) => p.anchor === anchor)
-    return part ? partWord(part.kind) : "block"
-  }
   const pendingCard = (c: CommentDraft) => (
     <Show when={compose()?.editing !== c.id}>
       <PendingComment

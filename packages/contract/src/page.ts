@@ -1,6 +1,7 @@
 // The page and a shell that owns the composer. The shell holds the reply, its pictures and the
 // sender; the page holds answers, ticks and comments. Nothing typed into the composer crosses
 // until it is sent.
+import type { BoxIcon } from "./anchor.ts"
 import type { SentSend } from "./types.ts"
 
 // What the page says about itself, for the shell's composer.
@@ -63,16 +64,19 @@ export type PageDrafts = {
   seen?: Record<string, string>
 }
 
-// The comment box the page asks a shell to draw. `key` names what is commented on; `arrow` is
-// where that sits, from 0 (left edge of the page) to 1.
+// The comment box the page asks a shell to draw. `key` names what is commented on. `quote` is the
+// target's own words, cut to one line by the shell (the opening words of a piece or block, or the
+// chosen words); `kind` is what the target is, in words ("list item", "block"). A reply has no quote.
 export type CommentBox = {
   key: string
   placeholder: string
   action: string
+  kind: string
+  // The icon for the kind; absent for a reply, which names no target.
+  icon?: BoxIcon
   quote?: string
   text: string
   images: string[]
-  arrow: number
 }
 
 export type PageCommand =
@@ -83,6 +87,8 @@ export type PageCommand =
   | { type: "comment.text"; key: string; text: string; images: string[] }
   | { type: "comment.add"; key: string; text: string; images: string[] }
   | { type: "comment.close"; key: string }
+  // A tap on the box's quote: the page goes to what the comment is on.
+  | { type: "comment.reveal"; key: string }
   // A choice in the shell's own menu over selected text.
   | { type: "selection"; action: "comment" | "quote" }
   // Each is answered by a "page.result" with the same seq.
@@ -173,10 +179,11 @@ const BOX = shape({
   key: string,
   placeholder: string,
   action: string,
+  kind: string,
+  icon: maybe(string),
   quote: maybe(string),
   text: string,
   images: list(string),
-  arrow: number,
 })
 
 export const parseCommentBox = (value: unknown): { box: CommentBox | null } | null =>
@@ -196,6 +203,7 @@ const COMMANDS: Record<PageCommand["type"], Check> = {
   "comment.text": shape({ key: string, text: string, images: list(string) }),
   "comment.add": shape({ key: string, text: string, images: list(string) }),
   "comment.close": shape({ key: string }),
+  "comment.reveal": shape({ key: string }),
   selection: (v) => record(v) && (v.action === "comment" || v.action === "quote"),
   take: shape({ seq: number }),
   clear: shape({ seq: number, drafts: DRAFTS }),

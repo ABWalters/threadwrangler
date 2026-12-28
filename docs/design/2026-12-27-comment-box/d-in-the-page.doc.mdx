@@ -1,0 +1,49 @@
+---
+title: D, in the page
+board: ./d-in-the-page.stories.tsx
+---
+
+# In the page. _Write where it will stay._
+
+You write in the pending comment itself, under its target. Only the tools sit on the keyboard.
+
+The screens work: type, tap the mic, add a picture, scroll, or tap something else in the page.
+
+<Carousel>
+
+<Frame id="empty">Empty.</Frame>
+
+<Frame id="typing">Typing.</Frame>
+
+<Frame id="lines">Several lines, on a list item.</Frame>
+
+<Frame id="picture">With a picture, on a picture.</Frame>
+
+<Frame id="recording">Recording, on a question. The keyboard goes away, as it does now.</Frame>
+
+<Frame id="editing">Editing a comment on a line of code.</Frame>
+
+<Frame id="away">Scrolled away from the target.</Frame>
+
+<Frame id="targets">On a whole block.</Frame>
+
+</Carousel>
+
+<For>
+
+- No quote is needed: the target is directly above your words.
+- Long comments get the full width of the page.
+
+</For>
+
+<Against>
+
+- The page moves as you type, and your words can scroll out of sight.
+- It moves the field from the app’s dock into the page, which is the largest change to build.
+- An earlier board chose the box on the keyboard over a field under the block.
+
+</Against>
+
+## iPad mini
+
+<Frame id="mini">On a heading.</Frame>

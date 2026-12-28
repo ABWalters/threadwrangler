@@ -55,8 +55,10 @@ test("a tap opens the composer's box, and what is added there is a pending comme
   const { reply, page } = await setup()
   page.comments.tap(BLOCK, FIRST?.anchor, FIRST?.lead)
   expect(reply.card.getSnapshot().box).toMatchObject({
-    placeholder: "Comment on this paragraph…",
-    action: "Add comment",
+    placeholder: "Comment…",
+    action: "Add",
+    kind: "paragraph",
+    quote: "First.",
   })
 
   reply.card.type("Why?")
@@ -90,6 +92,25 @@ test("a reply to an outdated comment stays under the block, where the comment sh
   const notes = blockNotes({ changed: null, comments: [comment] }, [], partsOf(BLOCK.tree).values())
   expect(notes.placeOf({ anchor: comment.anchor, replyTo: "t" })).toBeNull()
   expect(notes.placeOf({ anchor: comment.anchor })).toBe("paragraph:1")
+})
+
+test("every box names its target by words: the block's first words, or the chosen ones", async () => {
+  const { reply, page } = await setup()
+  page.comments.tap(BLOCK, undefined, undefined)
+  expect(reply.card.getSnapshot().box).toMatchObject({ kind: "whole block", quote: "First." })
+
+  page.comments.start(BLOCK, "Second", FIRST?.anchor)
+  expect(reply.card.getSnapshot().box).toMatchObject({ kind: "selected words", quote: "Second" })
+})
+
+test("a box's line goes to the block it is on, and the box stays open", async () => {
+  const { reply, page } = await setup()
+  page.comments.tap(BLOCK, FIRST?.anchor, FIRST?.lead)
+  const before = page.getSnapshot().jump
+  reply.card.reveal()
+  expect(page.getSnapshot().jump?.block).toBe("b")
+  expect(page.getSnapshot().jump?.n).toBe((before?.n ?? 0) + 1)
+  expect(reply.card.getSnapshot().box).not.toBeNull()
 })
 
 test("words picked on the page are quoted in the reply", async () => {
