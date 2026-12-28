@@ -27,7 +27,6 @@ export function Wide() {
   const servers = useServers()
   const state = useServersHome()
   const open = useStore(servers.selection)
-  useLeave(open?.server ?? null, open?.id ?? null)
   const insets = useSafeAreaInsets()
   const [side, setSide] = useState(true)
   const [loads, setLoads] = useState(0)
@@ -54,6 +53,7 @@ export function Wide() {
   const hub = open ? servers.entry(open.server)?.hub : undefined
   const listed = [...state.all, ...state.away].find((e) => entryKey(e) === key)?.thread
   const thread = head?.thread ?? listed
+  useLeave(open?.server ?? null, open?.id ?? null, thread?.title ?? "")
   const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
 
   return (

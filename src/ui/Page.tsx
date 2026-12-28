@@ -15,6 +15,7 @@ import {
   createQueue,
   FILTER_KEY,
   finishedAt,
+  finishedTook,
   isClosed,
   isRun,
   nextPending,
@@ -67,6 +68,7 @@ import { ActivityDot } from "./components/ActivityDot.tsx"
 import { ChangesPill } from "./components/ChangesPill.tsx"
 import { DoneList } from "./components/DoneList.tsx"
 import { FilterStrip } from "./components/FilterStrip.tsx"
+import { FinishCard } from "./components/FinishCard.tsx"
 import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
 import { NeedsYouSliver } from "./components/NeedsYouSliver.tsx"
@@ -109,7 +111,7 @@ import "./shelf.css"
 import { enterPage, leavePage } from "./shelf.ts"
 import { notify } from "./snackbar.ts"
 import { createPageUi } from "./target.ts"
-import { knownTitle } from "./titles.ts"
+import { knownTitle, rememberTitle } from "./titles.ts"
 import { keyboardInset } from "./viewport.ts"
 
 export function Page(props: { id: string }) {
@@ -148,6 +150,11 @@ export function Page(props: { id: string }) {
   )
   const { page, opening } = controller
   const view = createMemo(() => (controller.snapshot().view ?? undefined) as View | undefined)
+  // The title is kept for this tab, so the notice on leaving can name the thread.
+  createEffect(() => {
+    const title = view()?.thread.title
+    if (title) rememberTitle(opened, title)
+  })
   const refetch = () => page.refresh()
   const address = createFileAddress()
   // The controller reads the file the address names, and marks it read when the reader leaves it.
@@ -448,6 +455,9 @@ export function Page(props: { id: string }) {
               const at = first ? (first.sentAt ?? first.at) : v().thread.updatedAt
               return clock(at)
             }
+            // Blocks under the Finished card: all of them, folded until the card's last row opens them.
+            const folded = () =>
+              segments().reduce((n, run) => n + (run.fold ? run.blocks.length : 0), 0)
             const removedLine = (after: string | null) => (
               <Show when={!finished() && removedAfter(after).length > 0}>
                 <RemovedLine
@@ -535,7 +545,7 @@ export function Page(props: { id: string }) {
                         note={v().notes[0]}
                         stale={v().stale}
                         finishedAt={finished() ? finishedAt(v().thread, v().events) : null}
-                        words={!pendingPhase()}
+                        words={!pendingPhase() && !finished()}
                         onPast={setPast}
                       />
                       <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
@@ -588,6 +598,16 @@ export function Page(props: { id: string }) {
                         <Show when={!finished() && phase() === "receipt" && receipt()}>
                           {(send) => <SentReceipt send={send()} />}
                         </Show>
+                        <Show when={finished()}>
+                          <FinishCard
+                            stampKey={`${v().thread.id}@${finishedAt(v().thread, v().events)}`}
+                            took={finishedTook(v().thread, v().events)}
+                            result={v().thread.summary || null}
+                            count={folded()}
+                            open={open()}
+                            onToggle={() => setOpen(!open())}
+                          />
+                        </Show>
                         {removedLine(null)}
                         {/* By position: a re-read makes new runs, and the blocks must stay. */}
                         <Index each={segments()}>
@@ -597,18 +617,17 @@ export function Page(props: { id: string }) {
                               fallback={stacked(() => run().blocks)}
                             >
                               <div class="flex flex-col">
-                                <FoldRow
-                                  open={open()}
-                                  count={run().blocks.length}
-                                  label={
-                                    !finished() && pendingPhase()
-                                      ? "the page as you sent it"
-                                      : "the page"
-                                  }
-                                  when={finished() ? undefined : foldWhen()}
-                                  quiet={working() && !pendingPhase()}
-                                  onToggle={() => setOpen(!open())}
-                                />
+                                {/* A finished page opens its blocks from the FinishCard's last row. */}
+                                <Show when={!finished()}>
+                                  <FoldRow
+                                    open={open()}
+                                    count={run().blocks.length}
+                                    label={pendingPhase() ? "the page as you sent it" : "the page"}
+                                    when={foldWhen()}
+                                    quiet={working() && !pendingPhase()}
+                                    onToggle={() => setOpen(!open())}
+                                  />
+                                </Show>
                                 <FoldBody open={open()}>
                                   <div class="flex flex-col gap-8">
                                     {stacked(() => run().blocks)}

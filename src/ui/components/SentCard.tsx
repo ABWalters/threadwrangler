@@ -10,6 +10,7 @@ import {
   clock,
   items,
   keptLine,
+  markHeld,
   type Retrying,
   retryLabel,
   retryOutcome,
@@ -18,7 +19,6 @@ import {
   sentLines,
 } from "@threadwrangler/core"
 import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js"
-import { markHeld } from "../sent.ts"
 import { Pictures } from "./Pictures.tsx"
 import { SentGlyph, SentWord } from "./SentGlyph.tsx"
 import { Button, Card, Icon } from "./ui.tsx"

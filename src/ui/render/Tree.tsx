@@ -19,7 +19,6 @@ import { CodeBlock, type LineComments } from "../components/CodeBlock.tsx"
 import { Decision, Decisions } from "../components/Decision.tsx"
 import { Diagram } from "../components/Diagram.tsx"
 import { DiffAsset, DiffBlock } from "../components/DiffBlock.tsx"
-import { Finished } from "../components/Finished.tsx"
 import { HtmlFrame } from "../components/HtmlFrame.tsx"
 import { Image, imageSrc } from "../components/Image.tsx"
 import { MessageCard } from "../components/Message.tsx"
@@ -410,9 +409,8 @@ function Plain(props: { node: TreeNode; ctx: Ctx; chevron?: JSX.Element }): JSX.
           <Match when={props.node.name === "Decisions"}>
             <Decisions node={props.node} />
           </Match>
-          <Match when={props.node.name === "Finished"}>
-            <Finished />
-          </Match>
+          {/* The page's own FinishCard says it. */}
+          <Match when={props.node.name === "Finished"}>{null}</Match>
           <Match when={props.node.name === "Ask" && props.ctx.block.interactive?.type === "ask"}>
             <AskBlock
               block={props.ctx.block}

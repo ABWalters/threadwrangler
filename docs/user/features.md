@@ -38,6 +38,11 @@ page folds under "Show the page". A question still shows above that row. A threa
 has a small spinner in the Agent list; a thread waiting on you does not. If the work may have
 stopped, the box says so and the page is not folded.
 
+**Finished pages:** a finished page starts with a Finished block: its time, how long the work took and
+the one-line summary. The blocks stay folded; "Show the page" opens them. A finished page is read only.
+When you leave a finished page you have read, it is archived, and the notice says "Archived: <title>"
+with **Undo**.
+
 **Done with a block:** swipe a text block or a question to the left (or tick it in the margin, on a
 computer) when you are finished with it. A question is skipped and closed in one go. The block
 leaves the page and is listed at the end as "N done", with **Reopen** beside it. The agent is told

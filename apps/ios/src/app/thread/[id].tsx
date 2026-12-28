@@ -96,7 +96,7 @@ function Page({ id }: { id: string }) {
   const listed = [...state.all, ...state.away].find((e) => e.thread.id === id)?.thread
   const thread = head?.thread ?? listed
 
-  useLeave(server, !wide && valid ? id : null)
+  useLeave(server, !wide && valid ? id : null, thread?.title ?? "")
 
   useEffect(() => {
     if (thread) seeBack(thread, hub.ports.storage)

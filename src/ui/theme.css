@@ -859,6 +859,41 @@ body {
   animation: sent-stamp-draw 600ms ease-out 120ms both;
 }
 
+/* The Finished underline: the same pen in the done tone, drawn once per finish in a tab (FinishCard).
+   Same 2 px stroke, round ends and timing as the Sent stamp; reduced motion shows it whole. */
+@keyframes finish-stamp-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.finish-stamp {
+  position: absolute;
+  left: -2px;
+  bottom: -6px;
+  width: 84px;
+  height: 10px;
+  overflow: visible;
+  pointer-events: none;
+}
+.finish-stamp path {
+  fill: none;
+  stroke: var(--tone-done-bar);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+}
+.finish-stamp.play path {
+  animation: finish-stamp-draw 600ms ease-out 120ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .finish-stamp.play path {
+    animation: none;
+  }
+}
+
 /* The fold under a Sent or Finished card: the blocks ease open. Closed, the fold takes no room. */
 .fold-body {
   display: grid;

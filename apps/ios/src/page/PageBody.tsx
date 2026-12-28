@@ -4,6 +4,7 @@
 import { onlyNoListener, onlyUnread, sentPhase } from "@threadwrangler/contract"
 import {
   finishedAt,
+  finishedTook,
   headerServer,
   isClosed,
   isRun,
@@ -27,6 +28,7 @@ import { CloseSwipe, swipeToClose } from "./CloseSwipe.tsx"
 import { usePage } from "./context.ts"
 import { DoneList } from "./DoneList.tsx"
 import { FileRows } from "./FileRows.tsx"
+import { FinishCard } from "./FinishCard.tsx"
 import { MarkedBlock } from "./Marked.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
@@ -165,7 +167,7 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
           note={view.notes[0]}
           stale={view.stale}
           finishedAt={finished ? finishedAt(thread, view.events) : null}
-          words={!phase || phase === "receipt"}
+          words={(!phase || phase === "receipt") && !finished}
           server={headerServer(
             servers.entries.map((e) => ({
               origin: e.server.origin,
@@ -202,27 +204,43 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
             {!finished && phase === "receipt" && receipt && <Receipt send={receipt} />}
           </View>
         )}
+        {finished && (
+          <View style={styles.finish}>
+            <FinishCard
+              stampKey={`${thread.id}@${finishedAt(thread, view.events)}`}
+              took={finishedTook(thread, view.events)}
+              result={thread.summary || null}
+              count={segments.reduce((n, run) => n + (run.fold ? run.blocks.length : 0), 0)}
+              open={open}
+              onToggle={() => setOpen(!open)}
+            />
+          </View>
+        )}
         {/* A removed block at the top has no block to sit under. */}
         <View onLayout={(e) => onPlace("", e.nativeEvent.layout.y)}>{removedAfter(null)}</View>
         {/* Every block is a child of one list, so its place is measured from the same top. */}
-        {segments.map((run) =>
-          run.fold && (waiting || finished || working) && !open ? (
-            <Pressable
-              key={run.blocks[0]?.id}
-              accessibilityRole="button"
-              onPress={() => setOpen(true)}
-              style={working && !waiting && !finished ? styles.quietFold : styles.fold}
-            >
-              <T style={[type.small, type.muted]}>
-                {working && !waiting && !finished
-                  ? "Show the page"
-                  : `Show ${finished ? "the page" : "the page as you sent it"} · ${run.blocks.length} ${run.blocks.length === 1 ? "block" : "blocks"}`}
-              </T>
-            </Pressable>
-          ) : (
-            draw(run.blocks)
-          ),
-        )}
+        {segments.map((run) => {
+          // A finished page's folded blocks open from the FinishCard's last row.
+          if (run.fold && finished && !open) return null
+          if (run.fold && (waiting || working) && !open) {
+            const quiet = working && !waiting
+            return (
+              <Pressable
+                key={run.blocks[0]?.id}
+                accessibilityRole="button"
+                onPress={() => setOpen(true)}
+                style={quiet ? styles.quietFold : styles.fold}
+              >
+                <T style={[type.small, type.muted]}>
+                  {quiet
+                    ? "Show the page"
+                    : `Show the page as you sent it · ${run.blocks.length} ${run.blocks.length === 1 ? "block" : "blocks"}`}
+                </T>
+              </Pressable>
+            )
+          }
+          return draw(run.blocks)
+        })}
         {closed.length > 0 && (
           <DoneList blocks={closed} onReopen={(block) => page.closeBlock(block, "reopen")} />
         )}
@@ -262,6 +280,7 @@ const styles = StyleSheet.create({
     ...sheetShadow,
   },
   summary: { marginTop: 8 },
+  finish: { marginBottom: 8 },
   block: { marginTop: 24 },
   cards: { marginBottom: 4 },
   first: { marginTop: 16 },
