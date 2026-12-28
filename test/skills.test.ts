@@ -12,8 +12,8 @@ const SESSION = "ses_cleanup"
 const OTHER = "ses_worker"
 
 describe("the skill files", () => {
-  test("there are the two skills, each short and with a name that matches its folder", () => {
-    expect(SKILL_NAMES).toEqual(["thread-cleanup", "threads"])
+  test("there are the three skills, each short and with a name that matches its folder", () => {
+    expect(SKILL_NAMES).toEqual(["move-to-threads", "thread-cleanup", "threads"])
     for (const name of SKILL_NAMES) {
       const skill = readSkill(name)
       expect(skill.description.length).toBeGreaterThan(40)
@@ -89,6 +89,7 @@ describe("served over the stateless MCP endpoint", () => {
     for (let round = 0; round < 2; round++) {
       const { skills: listed } = await skills.list()
       expect(listed.map((s) => s.uri).sort()).toEqual([
+        "skill://move-to-threads/SKILL.md",
         "skill://thread-cleanup/SKILL.md",
         "skill://threads/SKILL.md",
       ])

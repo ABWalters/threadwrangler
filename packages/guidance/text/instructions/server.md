@@ -16,6 +16,6 @@ Subscribe to the "answers" event when you open a thread, then read answers with 
 
 Work of several steps: give the thread a goal and milestones, and tick them with notify.
 
-Skills: "threads" (skill://threads/SKILL.md), "thread-cleanup" (skill://thread-cleanup/SKILL.md), or the prompts of the same names.
+Skills: "threads" (skill://threads/SKILL.md), "move-to-threads" (skill://move-to-threads/SKILL.md), "thread-cleanup" (skill://thread-cleanup/SKILL.md), or the prompts of the same names.
 
 {{routing}}

@@ -8,7 +8,7 @@ tasks: "start or split a thread, keep a page current, list components"
 
 ## Rules
 
-The full workflow is the `threads` skill (`skill://threads/SKILL.md`), or the MCP prompt of that name. To tidy threads, use `thread-cleanup`.
+The full workflow is the `threads` skill (`skill://threads/SKILL.md`), or the MCP prompt of that name. To tidy threads, use `thread-cleanup`. To move a chat's open topics, actions and questions onto threads, use `move-to-threads`.
 
 - Start a new thread when the request needs its own title, has a different "done", touches another product, repo or area, starts with "also", "separately" or "can we", or needs its own plan, PR or decision. Stay on the thread for the same goal. When you split, create the thread, answer there, and leave one line here linking it. Unsure? Split.
 - The title names the goal. Rename it (`rename_thread`) when the work drifts from it. Finish it (`finish_thread`) when the goal is reached; that is refused while a `WorkInProgress` block is on the page.
