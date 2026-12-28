@@ -20,7 +20,9 @@ test("a message reaches the listening machine and its chat starts the thread", {
 
   const image =
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-  const upload = await owner("/api/uploads", post({ name: "dot.png", base64: image }))
+  // As large as a photo: more than other API calls may send.
+  const photo = btoa(atob(image) + "\0".repeat(300_000))
+  const upload = await owner("/api/uploads", post({ name: "dot.png", base64: photo }))
   const { asset } = (await upload.json()) as { asset: string }
   const message = { to: "inbox:homelab", text: "Check the backups", images: [asset] }
   const sent = await owner("/api/requests", post(message))

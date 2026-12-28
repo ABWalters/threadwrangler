@@ -1,5 +1,7 @@
 // Wiring only: builds the adapters from the environment and picks one per path.
+
 import { waitUntil } from "cloudflare:workers"
+import { UPLOAD_LIMIT } from "@threadwrangler/rules"
 import { APP_DOCUMENT, appClientDocument, installOf, signInReturn } from "../auth/app-client.ts"
 import { type Auth, createAuth } from "../auth/auth.ts"
 import { cloudflareSender } from "../auth/cloudflare-sender.ts"
@@ -48,11 +50,15 @@ async function authFor(env: Env): Promise<Auth> {
 }
 
 // The paths there are, the methods each takes and the largest body it reads.
+// The routes that take a picture.
+const PICTURES = /^\/api\/(uploads|threads\/[^/]+\/assets)$/
+
 const ROUTES_SERVED: [RegExp, string[], number][] = [
   [/^\/api\/auth\//, ["GET", "POST"], 16 * 1024],
   [/^\/\.well-known\//, ["GET"], 0],
   [/^\/mcp$/, ["GET", "POST", "DELETE"], 1024 * 1024],
   [/^\/api\/import\/(thread|asset)$/, ["POST"], IMPORT_LIMIT],
+  [PICTURES, ["POST"], UPLOAD_LIMIT],
   [/^\/api\//, ["GET", "POST", "DELETE"], 64 * 1024],
   [/^\/events$/, ["GET"], 0],
   [/^\/admin\/copy-old-hub$/, ["POST"], 0],
@@ -142,7 +148,11 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path.startsWith("/api/")) {
     const account = (incoming: Request) => sessionAccount(auth, env, incoming)
     const hub = (checked: Request, id: string) => toHub(checked, id)
-    const limit = path.startsWith(IMPORT_PREFIX) ? IMPORT_LIMIT : undefined
+    const limit = path.startsWith(IMPORT_PREFIX)
+      ? IMPORT_LIMIT
+      : PICTURES.test(path)
+        ? UPLOAD_LIMIT
+        : undefined
     return createApi({ hub, account, origin: env.PUBLIC_ORIGIN, limit }).fetch(request)
   }
   if (path.startsWith("/fonts/")) return font(path)
