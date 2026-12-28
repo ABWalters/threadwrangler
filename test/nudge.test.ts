@@ -172,11 +172,11 @@ describe("nudging", () => {
 
   test("a subscribed agent hears it as an answers event of kind nudge, and answers still follow", async () => {
     const { hub, woken, advance } = nudgeHub()
-    await hub.listen("sub-1", "bill", "main")
-    const first = await hub.answersAfter("bill", "main", null)
+    await hub.listen("sub-1", { thread: "", session: "main" })
+    const first = await hub.answersAfter({ thread: "", session: "main" }, null)
     advance(60)
     await hub.nudge("bill")
-    const read = await hub.answersAfter("bill", "main", first.cursor)
+    const read = await hub.answersAfter({ thread: "", session: "main" }, first.cursor)
     expect(woken).toEqual([])
     expect(read.events).toHaveLength(1)
     expect(read.events[0]?.data).toMatchObject({ kind: "nudge", count: 0, thread: "bill" })
@@ -185,7 +185,7 @@ describe("nudging", () => {
     hub.putBlock("bill", "q", ask)
     submitSeen(hub, "bill", [{ kind: "reply", text: "Hi" }])
     await hub.flushHeld()
-    const next = await hub.answersAfter("bill", "main", read.cursor)
+    const next = await hub.answersAfter({ thread: "", session: "main" }, read.cursor)
     expect(next.events).toHaveLength(1)
     expect(next.events[0]?.data).toMatchObject({ count: 1 })
     expect(next.events[0]?.data.kind).toBeUndefined()
@@ -204,8 +204,8 @@ describe("nudging", () => {
 
   test("a nudge cut short by a stop is settled on start and does not block later answers", async () => {
     const { hub, advance } = nudgeHub()
-    await hub.listen("sub-1", "bill", "main")
-    const first = await hub.answersAfter("bill", "main", null)
+    await hub.listen("sub-1", { thread: "", session: "main" })
+    const first = await hub.answersAfter({ thread: "", session: "main" }, null)
     advance(60)
     const id = newBatchId()
     const store = (hub as unknown as { store: Store }).store
@@ -227,7 +227,7 @@ describe("nudging", () => {
     hub.putBlock("bill", "q", ask)
     submitSeen(hub, "bill", [{ kind: "reply", text: "Hi" }])
     await hub.flushHeld()
-    const next = await hub.answersAfter("bill", "main", first.cursor)
+    const next = await hub.answersAfter({ thread: "", session: "main" }, first.cursor)
     expect(next.events).toHaveLength(1)
   })
 })

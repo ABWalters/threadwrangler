@@ -32,7 +32,7 @@ test("a send is logged from stored to answered, with ids and reasons only", asyn
   const { hub, root, file, steps } = local({ delivered: false, reason: `refused ${CANARY}` })
   hub.submitBatch("log", reply)
   await hub.flushHeld()
-  await hub.listen("sub_1", "log", "ses_owner")
+  await hub.listen("sub_1", { thread: "", session: "ses_owner" })
   hub.responses({ thread: "log", pickup: true })
   hub.setState("log", "active", `done ${CANARY}`)
   await hub.unlisten("sub_1")
@@ -52,10 +52,10 @@ test("a send is logged from stored to answered, with ids and reasons only", asyn
 
 test("a subscription lost before the agent read says so", async () => {
   const { hub, steps } = local({ delivered: false })
-  await hub.listen("sub_1", "log", "ses_owner")
+  await hub.listen("sub_1", { thread: "", session: "ses_owner" })
   hub.submitBatch("log", reply)
   await hub.flushHeld()
-  await hub.listen("sub_1", "log", "ses_owner")
+  await hub.listen("sub_1", { thread: "", session: "ses_owner" })
   await hub.unlisten("sub_1", "listener_lost")
 
   expect(steps()).toContain("listener_lost")

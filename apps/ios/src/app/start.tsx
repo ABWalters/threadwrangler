@@ -18,10 +18,7 @@ export default function Start() {
   const params = useLocalSearchParams<{ retry?: string; server?: string }>()
   const { retry } = params
   const servers = useServers()
-  const can = useMemo(
-    () => servers.entries.filter((e) => e.signedIn && !e.hub.hosted),
-    [servers.entries],
-  )
+  const can = useMemo(() => servers.entries.filter((e) => e.signedIn), [servers.entries])
   const [origin, setOrigin] = useState(() => {
     const wanted = params.server ?? deviceStorage.get(LAST)
     return (can.find((e) => e.server.origin === wanted) ?? can[0])?.server.origin
@@ -48,9 +45,6 @@ export default function Start() {
             origin: e.server.origin,
             sessions: starts[can.indexOf(e)]?.sessions ?? [],
           }))}
-          without={
-            retry ? [] : servers.entries.filter((e) => e.hub.hosted).map((e) => e.server.origin)
-          }
           onPick={async (server, s) => {
             const hub = can.find((e) => e.server.origin === server)?.hub
             if (!hub) return

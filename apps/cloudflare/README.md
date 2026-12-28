@@ -2,8 +2,9 @@
 
 The hosted version of the server. It runs the same rules as the local one
 (`packages/rules`), so you answer, comment, undo, snooze and follow a page live the same way. An
-agent is told through the `answers` event and reads with `get_responses`. Start a thread,
-dictation, settings and push are only in the local server
+agent is told through the `answers` event and reads with `get_responses`. Start a thread sends to
+chats that listen on their `answers` subscription; it cannot wake a session. Dictation, settings and push
+are only in the local server
 ([plan](../../docs/plans/2026-12-23-hosted-parity.md)).
 
 ## What is here

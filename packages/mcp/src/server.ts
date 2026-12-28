@@ -177,7 +177,9 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       const owners = await hub.ownerFor(sessionOf(ctx))
       const thread = checked(() => hub.create({ ...args, ...owners }))
       lease(ctx, thread.id)
-      const listen = listenHint(thread.id, sessionOf(ctx))
+      const session = sessionOf(ctx)
+      const subscribed = !!session && hub.listenerIds({ thread: "", session }).length > 0
+      const listen = listenHint(thread.id, session, subscribed)
       return textResult(JSON.stringify({ ...thread, page: pageUrl(thread.id), listen }, null, 2))
     },
   )

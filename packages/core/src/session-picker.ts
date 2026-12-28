@@ -15,6 +15,14 @@ export function agoText(iso: string | null, now: number): string {
   return `seen ${Math.floor(age / DAY)} d ago`
 }
 
+// What the picker says of a recipient before "seen …".
+export function statusText(s: KnownSession): string {
+  if (s.status === "gone") return "ended"
+  if (s.status === "online") return "online"
+  // A listening chat takes the message when it is back.
+  return s.listening ? "offline" : "status unknown"
+}
+
 export const selectable = (s: KnownSession) => s.status !== "gone"
 
 export type Group = { name: string; sessions: KnownSession[] }

@@ -41,11 +41,12 @@ export function createHubMcp(hub: Hub, options: HubMcpOptions) {
     listen: watched(hub.listen.bind(hub)),
     unlisten: watched(hub.unlisten.bind(hub)),
     listenerIds: watched(hub.listenerIds.bind(hub)),
+    desk: { heard: watched(hub.desk.heard.bind(hub.desk)) },
     subscribe: hub.subscribe.bind(hub),
     note: hub.note.bind(hub),
-    answersAfter: watched(((thread, session, cursor, opts) => {
-      options.heard(thread, session)
-      return hub.answersAfter(thread, session, cursor, opts)
+    answersAfter: watched(((scope, cursor, opts) => {
+      options.heard(scope.thread, scope.session)
+      return hub.answersAfter(scope, cursor, opts)
     }) as Hub["answersAfter"]),
   }
   const events = createEvents(source, options.timing, (ctx) => ctx.http?.authInfo?.clientId ?? null)

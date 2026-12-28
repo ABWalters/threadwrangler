@@ -40,19 +40,23 @@ function fixture(options: { wakeFallback?: boolean } = {}) {
   // Submits a batch and lets its hold run out.
   const send = async () => {
     const batch = submitSeen(hub, "route", [comment])
-    advance(HOLD + 1)
-    await hub.flushHeld()
+    advance(HOLD + 100)
+    await hub.runDue()
     return batch
   }
+  const of = (session: string) => ({ thread: "", session })
   const read = (session: string, cursor: string | null = "0", opts = {}) =>
-    hub.answersAfter("route", session, cursor, opts)
-  return { hub, woken, advance, send, read }
+    hub.answersAfter(of(session), cursor, opts)
+  const listen = (id: string, session: string) => hub.listen(id, of(session))
+  const batches = async (session: string, cursor = "0") =>
+    (await read(session, cursor)).events.map((e) => e.data.batch)
+  return { hub, woken, advance, send, read, listen, batches, of }
 }
 
 describe("hold visibility", () => {
   test("a held batch is not visible until its hold passes, and an undone one never is", async () => {
-    const { hub, advance, read } = fixture()
-    await hub.listen("s1", "route", "owner")
+    const { hub, advance, read, listen } = fixture()
+    await listen("s1", "owner")
     const undone = submitSeen(hub, "route", [comment])
     expect((await read("owner")).events).toEqual([])
     hub.undoBatch(undone.id)
@@ -69,106 +73,117 @@ describe("hold visibility", () => {
   })
 })
 
-describe("routing picks exactly one listener", () => {
-  test("the fresh holder wins over the owner, and the owner's subscription does not hear it", async () => {
-    const { hub, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
-    await hub.listen("b", "route", "worker")
-    hub.renewLease("route", "worker")
-    await send()
-    expect((await read("worker")).events).toHaveLength(1)
-    expect((await read("owner")).events).toHaveLength(0)
+describe("one subscription per session", () => {
+  test("it hears every thread the session owns, with one cursor", async () => {
+    const { hub, advance, read, listen } = fixture()
+    hub.create({ title: "Other", id: "other", owner: "owner" })
+    hub.putBlock("other", "decide", ask)
+    await listen("a", "owner")
+    const start = await read("owner", null)
+    for (const thread of ["other", "route"]) {
+      submitSeen(hub, thread, [comment])
+      advance(HOLD + 1)
+    }
+    const seen = await read("owner", start.cursor)
+    expect(seen.events.map((e) => e.data.thread)).toEqual(["other", "route"])
+    expect((await read("owner", seen.cursor)).events).toEqual([])
   })
 
-  test("a holder that did not subscribe is not served through the owner's subscription by name", async () => {
-    const { hub, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
-    hub.renewLease("route", "worker")
+  test("a session that neither owns nor worked on the thread is not told", async () => {
+    const { send, listen, batches } = fixture({ wakeFallback: false })
+    await listen("a", "stranger")
     await send()
-    // The owner hears it as the owner, the next choice; a session that never subscribed hears nothing.
-    expect((await read("owner")).events).toHaveLength(1)
-    expect((await read("worker")).events).toHaveLength(0)
+    expect(await batches("stranger")).toEqual([])
   })
 
-  test("an expired lease goes to the owner; with neither, to any listener", async () => {
-    const { hub, advance, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
-    await hub.listen("b", "route", "worker")
+  test("a session that worked on the thread still hears after its lease lapsed", async () => {
+    const { hub, advance, send, listen, batches } = fixture({ wakeFallback: false })
     hub.renewLease("route", "worker")
     advance(LEASE + 1)
+    await listen("b", "worker")
     await send()
-    expect((await read("owner")).events).toHaveLength(1)
-    expect((await read("worker")).events).toHaveLength(0)
-
-    await hub.unlisten("a")
-    await send()
-    // They wait again under new numbers, so a subscription that read past 1 and 2 still hears them.
-    expect((await read("worker")).events).toHaveLength(2)
+    expect(await batches("worker")).toEqual([1])
   })
 
-  test("a batch rerouted after its listener left is announced to a subscription that read past it", async () => {
-    const { hub, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
-    await hub.listen("b", "route", "other")
+  test("a subscription to the thread itself serves a client with no session id", async () => {
+    const { hub, send } = fixture({ wakeFallback: false })
+    const scope = { thread: "route", session: "" }
+    await hub.listen("a", scope)
     await send()
-    const seen = await read("other")
-    expect(seen.events).toEqual([])
-    await hub.unlisten("a")
-    const after = await read("other", seen.cursor)
-    expect(after.events).toHaveLength(1)
+    expect((await hub.answersAfter(scope, "0")).events).toHaveLength(1)
+  })
+})
+
+describe("routing picks exactly one listener", () => {
+  test("the fresh holder wins over the owner", async () => {
+    const { hub, send, listen, batches } = fixture()
+    await listen("a", "owner")
+    await listen("b", "worker")
+    hub.renewLease("route", "worker")
+    await send()
+    expect(await batches("worker")).toEqual([1])
+    expect(await batches("owner")).toEqual([])
   })
 
-  test("a peek read leaves the batch unread, so it is still announced and rerouted", async () => {
-    const { hub, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
+  test("a batch rerouted after its listener left is ahead of a cursor that read past it", async () => {
+    const { hub, send, read, listen } = fixture()
+    await listen("a", "owner")
+    await listen("b", "worker")
+    hub.renewLease("route", "worker")
+    await send()
+    const seen = await read("owner")
+    await hub.unlisten("b")
+    expect((await read("owner", seen.cursor)).events).toHaveLength(1)
+  })
+
+  test("a peek read leaves the batch unread, so it is still announced", async () => {
+    const { hub, send, listen, batches } = fixture()
+    await listen("a", "owner")
     await send()
     hub.responses({ thread: "route", pickup: false })
-    expect((await read("owner")).events).toHaveLength(1)
+    expect(await batches("owner")).toEqual([1])
   })
 
-  test("the choice sticks: a holder that appears later does not take a batch already routed", async () => {
-    const { hub, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
+  test("the choice sticks: a holder that appears later does not take a routed batch", async () => {
+    const { hub, send, listen, batches } = fixture()
+    await listen("a", "owner")
     await send()
-    await hub.listen("b", "route", "worker")
+    await listen("b", "worker")
     hub.renewLease("route", "worker")
-    expect((await read("worker")).events).toHaveLength(0)
-    expect((await read("owner")).events).toHaveLength(1)
+    expect(await batches("worker")).toEqual([])
+    expect(await batches("owner")).toEqual([1])
   })
 
   test("with no listener the batch waits, says so, and goes to the next subscriber", async () => {
-    const { hub, woken, send, read } = fixture({ wakeFallback: false })
+    const { hub, woken, send, listen, batches } = fixture({ wakeFallback: false })
     const batch = await send()
     expect(woken).toEqual([])
-    const sends = hub.view("route").sends
-    expect(sends.find((s) => s.id === batch.id)).toMatchObject({
+    expect(hub.view("route").sends.find((s) => s.id === batch.id)).toMatchObject({
       state: "undelivered",
       noListener: true,
     })
-
-    await hub.listen("late", "route", "someone")
+    await listen("late", "owner")
     expect(hub.view("route").sends[0]).toMatchObject({ state: "sent", noListener: false })
-    expect((await read("someone")).events).toHaveLength(1)
+    expect(await batches("owner")).toEqual([1])
   })
 
   test("the direct wake is only a fallback for a batch nobody listens for", async () => {
-    const { hub, woken, send } = fixture()
+    const { woken, send, listen } = fixture()
     await send()
     expect(woken).toEqual(["owner"])
-    await hub.listen("a", "route", "owner")
+    await listen("a", "owner")
     await send()
     expect(woken).toEqual(["owner"])
   })
 })
 
 describe("cursors and pickup", () => {
-  test("a new subscription starts at now; a cursor resumes after the last batch seen", async () => {
-    const { hub, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
+  test("a new subscription starts at what waits; a cursor resumes after what was seen", async () => {
+    const { send, read, listen } = fixture()
+    await listen("a", "owner")
     await send()
-    expect((await read("owner", null)).cursor).toBe("0")
-    await hub.listen("b", "route", "owner")
-    const first = await read("owner", "0")
+    const start = await read("owner", null)
+    const first = await read("owner", start.cursor)
     expect(first.events.map((e) => e.data.batch)).toEqual([1])
     await send()
     const second = await read("owner", first.cursor)
@@ -177,18 +192,18 @@ describe("cursors and pickup", () => {
   })
 
   test("a page is limited by maxEvents and says when more wait", async () => {
-    const { hub, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
+    const { send, read, listen } = fixture()
+    await listen("a", "owner")
     await send()
     await send()
     const page = await read("owner", "0", { maxEvents: 1 })
-    expect(page).toMatchObject({ cursor: "1", hasMore: true })
+    expect(page.hasMore).toBe(true)
     expect((await read("owner", page.cursor)).events.map((e) => e.data.batch)).toEqual([2])
   })
 
   test("a batch older than maxAgeMs becomes one fresh event that counts them", async () => {
-    const { hub, advance, send, read } = fixture()
-    await hub.listen("a", "route", "owner")
+    const { hub, advance, send, read, listen } = fixture()
+    await listen("a", "owner")
     await send()
     await send()
     advance(10 * 60_000)
@@ -196,22 +211,22 @@ describe("cursors and pickup", () => {
     expect(events).toHaveLength(1)
     expect(events[0]?.data).toEqual({ thread: "route", batch: 2, count: 2 })
     const latest = hub.view("route").sends.at(-1)
-    expect(events[0]?.timestamp > (latest?.holdUntil ?? latest?.at ?? "")).toBe(true)
+    expect((events[0]?.timestamp ?? "") > (latest?.holdUntil ?? latest?.at ?? "")).toBe(true)
   })
 
-  test("get_responses records pickup: the event is not told again, and a batch nobody read goes back", async () => {
-    const { hub, send, read } = fixture({ wakeFallback: false })
-    await hub.listen("a", "route", "owner")
+  test("pickup ends the event; a batch nobody read goes back when its listener leaves", async () => {
+    const { hub, send, listen, batches } = fixture({ wakeFallback: false })
+    await listen("a", "owner")
     await send()
     await send()
     hub.responses({ thread: "route", since: undefined })
-    expect((await read("owner", "0")).events).toEqual([])
+    expect(await batches("owner")).toEqual([])
 
     await send()
     await hub.unlisten("a")
     expect(hub.view("route").sends.at(-1)).toMatchObject({ state: "undelivered", noListener: true })
-    await hub.listen("b", "route", "other")
-    // It waits again under the next batch number.
-    expect((await read("other", "0")).events.map((e) => e.data.batch)).toEqual([4])
+    hub.renewLease("route", "other")
+    await listen("b", "other")
+    expect(await batches("other")).toEqual([3])
   })
 })

@@ -1,7 +1,7 @@
 // The To picker: search, the recent sessions, then every session by project (the core arranges
 // them). With several servers the recent ones are of all of them and the rest go by server.
 import type { KnownSession } from "@threadwrangler/contract"
-import { agoText, arrange, selectable } from "@threadwrangler/core"
+import { agoText, arrange, selectable, statusText } from "@threadwrangler/core"
 import { useState } from "react"
 import { Pressable, StyleSheet, TextInput, View } from "react-native"
 import { T } from "./kit.tsx"
@@ -12,8 +12,6 @@ type Server = { origin: string; sessions: KnownSession[] }
 
 type Props = {
   servers: Server[]
-  // Servers nothing can be started on from the app, by address.
-  without: string[]
   onPick: (server: string, session: KnownSession) => void
 }
 
@@ -56,7 +54,7 @@ function groupsOf(servers: Server[], query: string): Group[] {
   return [{ key: "recent", name: "Recent", items: recent }, ...each.map((e) => e.group)]
 }
 
-export function SessionList({ servers, without, onPick }: Props) {
+export function SessionList({ servers, onPick }: Props) {
   const [query, setQuery] = useState("")
   const groups = groupsOf(servers, query).filter((g) => g.items.length > 0)
   const none = servers.every((s) => s.sessions.length === 0)
@@ -93,7 +91,13 @@ export function SessionList({ servers, without, onPick }: Props) {
                   <ServerBadge server={server} size="meta" full />
                 )}
                 <T style={styles.meta}>
-                  {[where, s.status === "gone" ? "ended" : agoText(s.lastSeen, Date.now())]
+                  {[
+                    where,
+                    s.status === "gone" || (s.listening && s.status !== "online")
+                      ? statusText(s)
+                      : "",
+                    s.status === "gone" ? "" : agoText(s.lastSeen, Date.now()),
+                  ]
                     .filter(Boolean)
                     .join(" · ")}
                 </T>
@@ -105,18 +109,10 @@ export function SessionList({ servers, without, onPick }: Props) {
       {groups.length === 0 && (
         <T style={styles.meta}>
           {none
-            ? "The server has not met a session yet. Ask an agent to open a thread first."
+            ? "Nothing to send to yet. Ask an agent to open a thread first."
             : "No session matches."}
         </T>
       )}
-      {without.map((origin) => (
-        <View key={origin}>
-          <View style={styles.server}>
-            <ServerBadge server={origin} size="row" full />
-          </View>
-          <T style={styles.meta}>You cannot start threads here from the app yet.</T>
-        </View>
-      ))}
     </View>
   )
 }

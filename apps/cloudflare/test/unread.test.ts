@@ -10,8 +10,8 @@ const inHub = async <T>(work: (hub: Hub) => T | Promise<T>) =>
 
 test("a reply delivered and not read for 5 minutes is shown as such", async () => {
   await inHub(async (hub) => {
-    hub.create({ id: "unread", title: "Unread", owner: null })
-    await hub.listen("sub_unread", "unread", "ses_a")
+    hub.create({ id: "unread", title: "Unread", owner: "ses_a" })
+    await hub.listen("sub_unread", { thread: "", session: "ses_a" })
     hub.submitBatch("unread", [{ kind: "reply", text: "go" }])
   })
   await new Promise((done) => setTimeout(done, 300))

@@ -51,6 +51,9 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
     const body = (await hub.home()) satisfies HubApi["GET /api/home"]["response"]
     return { status: 200, body }
   }
+  if (head === "sessions" || head === "requests" || head === "uploads") {
+    return onDesk(hub, request)
+  }
   if (head === "threads" && id && length === 3 && SENDS.has(action as string)) {
     return onPage(hub, request, id, action as string)
   }
@@ -108,6 +111,49 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
   }
   if (action === "assets" && extra) return { asset: hub.assetPath(id, extra) }
   return null
+}
+
+// Home's "start a thread": who to send to, the messages and their pictures.
+async function onDesk(hub: Hub, request: ApiRequest): Promise<ApiReply | null> {
+  const [head, id, action] = request.parts
+  const length = request.parts.length
+  if (head === "sessions" && length <= 2) {
+    const wrong = method(request, "GET")
+    if (wrong) return wrong
+    if (length === 1) return { status: 200, body: await hub.desk.sessions() }
+    const found = await hub.desk.knownSession(id as string)
+    return found
+      ? { status: 200, body: found }
+      : { status: 404, body: { error: "unknown session" } }
+  }
+  if (head === "uploads") {
+    if (length === 2 && request.method === "GET") {
+      return { asset: hub.desk.uploadPath(id as string) }
+    }
+    if (length === 1 && request.method === "POST") {
+      const { name, base64 } = upload(await request.read(UPLOAD_LIMIT))
+      return { status: 201, body: { asset: hub.desk.putUpload(name, base64) } }
+    }
+    return { status: 405, body: { error: "use POST, or GET on an upload" } }
+  }
+  if (head !== "requests") return null
+  if (length === 1) {
+    const wrong = method(request, "POST")
+    if (wrong) return wrong
+    const sent = await hub.desk.submit(await request.read())
+    const holdMs = hub.holdLeft(sent.holdUntil)
+    return { status: 201, body: { request: sent.id, holdUntil: sent.holdUntil, holdMs } }
+  }
+  if (length === 2 && request.method === "DELETE") {
+    hub.desk.undo(id as string)
+    return { status: 204 }
+  }
+  if (length === 3 && action === "retry" && request.method === "POST") {
+    const { to } = await request.read()
+    await hub.desk.retry(id as string, to)
+    return { status: 202 }
+  }
+  return { status: 405, body: { error: "use POST, or DELETE on a request" } }
 }
 
 // /api/threads/<thread>/…: what the user sends from a page.

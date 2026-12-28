@@ -113,7 +113,7 @@ describe("answers events", () => {
     // The client moves its cursor past an event once the reader asks for the next one.
     await Promise.race([iterator.next(), Bun.sleep(1500)])
     const cursor = first.subscription.cursor ?? ""
-    expect(cursor).toBe("1")
+    expect(Number(cursor)).toBeGreaterThan(0)
     await first.subscription.cancel()
 
     submitSeen(hub, id, [{ kind: "comment", block: "decide", text: "two" }])
@@ -138,6 +138,26 @@ describe("answers events", () => {
       await subscription.cancel()
     })
   }
+})
+
+describe("one subscription for a session", () => {
+  test("hears each of the session's threads, and create_thread then asks for no other", async () => {
+    const { client, subscription } = await subscriber("push", { session: "ses_all" })
+    const iterator = subscription[Symbol.asyncIterator]()
+    for (const id of ["all-one", "all-two"]) {
+      const created = await client.callTool({
+        name: "create_thread",
+        arguments: { title: id, id },
+        _meta: { "ai.opencode/sessionID": "ses_all" },
+      })
+      const result = JSON.parse((created.content as { text: string }[])[0]?.text ?? "{}")
+      expect(result.listen.subscribed).toBe(true)
+      hub.putBlock(id, "decide", ask)
+      submitSeen(hub, id, [{ kind: "comment", block: "decide", text: "Why?" }])
+      expect((await iterator.next()).value?.data.thread).toBe(id)
+    }
+    await subscription.cancel()
+  })
 })
 
 describe("the guard lets event requests through", () => {
@@ -176,11 +196,24 @@ describe("telling the agent how to listen", () => {
     })
     const result = JSON.parse((created.content as { text: string }[])[0]?.text ?? "{}")
     expect(result.listen.event).toBe("answers")
-    expect(result.listen.arguments).toEqual({ thread: "hints", session: "ses_hint" })
+    expect(result.listen.arguments).toMatchObject({ session: "ses_hint" })
     expect(result.listen.how).toContain("tools.automation.create")
     expect(result.listen.how).toContain("McpEvents")
     expect(client.getInstructions()).toContain('"answers" event')
     const help = await client.callTool({ name: "help", arguments: { topics: ["listening"] } })
     expect((help.content as { text: string }[])[0]?.text).toContain("exactly one subscriber")
+  })
+})
+
+describe("a listening chat", () => {
+  test("is sent a new message over its answers subscription", async () => {
+    const args = { session: "ses_named", name: "Backups chat" }
+    const { subscription } = await subscriber("push", args)
+    const iterator = subscription[Symbol.asyncIterator]()
+    await Bun.sleep(300)
+    const request = await hub.desk.submit({ to: "ses_named", text: "Check the backups" })
+    const next = await iterator.next()
+    expect(next.value?.data).toMatchObject({ kind: "request", request: request.id })
+    await subscription.cancel()
   })
 })

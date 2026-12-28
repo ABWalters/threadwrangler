@@ -76,6 +76,7 @@ import { expectMinutes } from "@threadwrangler/pages/work"
 import { type CheckedBlock, checkBlock, nextRef, WriteRefused } from "@threadwrangler/pages/write"
 import { type AnswersRead, readAnswers } from "../answers.ts"
 import { archivedComments, commentAnswer, commentResolution } from "../comment-rules.ts"
+import type { Desk } from "../desk/desk.ts"
 import { BatchError, HubError, notFound } from "../errors.ts"
 import {
   batchFacts,
@@ -90,6 +91,7 @@ import { chooseListener } from "../routing.ts"
 import { ASSET_NAME } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
 import { type Leaving, leavingDecisions } from "./decisions.ts"
+import { Deliveries } from "./deliveries.ts"
 import { inlineHtml } from "./html.ts"
 import { eventId, isBlockId, isThreadId, slugify } from "./ids.ts"
 import { type Inventory, inventoryOf, type ListFilter, matches } from "./lifecycle.ts"
@@ -100,7 +102,6 @@ import { pictureSizes } from "./picture-sizes.ts"
 import { addsPlanWork, PLAN_HINT_TEXT } from "./plan-hint.ts"
 import type {
   DeskDeps,
-  DeskPort,
   FilePort,
   HubStore,
   Listener,
@@ -164,6 +165,8 @@ export type HubOptions = {
   staleMinutes?: number
   // Minutes between two nudges of one thread (default NUDGE_COOLDOWN_MINUTES).
   nudgeCooldownMinutes?: number
+  // How long after each delivery an unstarted message is given out again.
+  redeliverMs?: number[]
   // What the user set in Settings; it wins over holdMs and staleMinutes above.
   chosen?: () => Partial<Settings>
   // How long after the user archives the agent is told (default TELL_MS).
@@ -213,7 +216,7 @@ export type Explanation = {
   batches: Batch[]
 }
 
-export class Hub<D extends DeskPort = DeskPort> {
+export class Hub {
   private listeners = new Set<(change: Change) => void>()
   private holds = new Map<string, ReturnType<typeof setTimeout>>()
   private sends = new Set<Promise<void>>()
@@ -233,6 +236,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   private readonly nudgeCooldownMs: number
   // The live `answers` subscriptions, by the id the events layer gives each one.
   private readonly listening: ListenerBook
+  private readonly deliveries: Deliveries
   private readonly now: () => Date
   private readonly log: LogSink
   private lastStamp = 0
@@ -242,7 +246,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   // Sessions found to have ended. One that ended does not come back.
   private readonly ended = new Set<string>()
   // Home's "start a thread": the sessions to send to and the requests sent.
-  readonly desk: D
+  readonly desk: Desk
   // The user's Snooze and Archive.
   readonly shelf: Shelf
   // Archiving and nudging by itself.
@@ -253,7 +257,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   constructor(
     protected readonly store: HubStore,
     private readonly wake: Waker,
-    desk: (deps: DeskDeps) => D,
+    desk: (deps: DeskDeps) => Desk,
     options: HubOptions = {},
   ) {
     this.log =
@@ -273,6 +277,9 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.now = options.now ?? (() => new Date())
     this.roots = options.roots ?? (async (session) => session)
     this.sessionInfo = options.sessionInfo ?? (async () => undefined)
+    this.deliveries = new Deliveries(store, this.now, (thread, cause) =>
+      this.note({ event: "error", where: "open_batches", thread }, cause),
+    )
     this.probe = options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" }))
     this.shelf = new Shelf({
       store,
@@ -298,6 +305,8 @@ export class Hub<D extends DeskPort = DeskPort> {
       graceMs: this.graceMs,
       roots: this.roots,
       now: this.now,
+      live: (session) => this.listenerIds({ thread: "", session }).length > 0,
+      ticket: () => this.deliveries.next(),
       emit: (request) => {
         for (const listener of this.listeners) {
           listener({ thread: request.thread ?? "", home: true, request })
@@ -323,6 +332,7 @@ export class Hub<D extends DeskPort = DeskPort> {
   private saveBatch(batch: Batch): void {
     const was = this.store.readBatches(batch.thread).find((b) => b.id === batch.id)
     this.store.writeBatch(batch)
+    this.deliveries.saved(batch)
     for (const fact of batchFacts(was, batch)) this.note(fact)
   }
 
@@ -1370,14 +1380,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     }
   }
 
-  // Puts a batch back to waiting for a listener. It takes the next batch number: a subscription
-  // that already read past the old number (because the batch was routed to someone else) would
-  // otherwise never be told of it.
+  // Puts a batch back to waiting for a listener.
   private requeue(id: string, batch: Batch): void {
     const { listener: _listener, sentAt: _sentAt, ...rest } = batch
-    const seq = Math.max(0, ...this.store.readBatches(id).map((b) => b.seq)) + 1
     const wake = { delivered: false, reason: NO_LISTENER }
-    this.saveBatch({ ...rest, seq, state: "undelivered", wake })
+    this.saveBatch({ ...rest, state: "undelivered", wake })
   }
 
   // Makes the event log agree with the batch records: a stored batch's events are appended when
@@ -1481,7 +1488,8 @@ export class Hub<D extends DeskPort = DeskPort> {
     if (listener !== undefined) {
       const sentAt = this.stamp().toISOString()
       const wake = { delivered: true, via: "event" as const }
-      this.saveBatch({ ...batch, state: "sent", wake, listener, sentAt })
+      const delivery = this.deliveries.next()
+      this.saveBatch({ ...batch, state: "sent", wake, listener, sentAt, delivery })
       this.changed(thread, { id: batchId, state: "sent" })
       return
     }
@@ -1520,31 +1528,45 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.changed(thread, { id: batchId, state })
   }
 
-  // The sessions subscribed to a thread's answers, in the order they subscribed. "" is a
-  // subscription that named none.
+  // Who can be told of a thread's batches: the subscriptions of its holder and owner sessions,
+  // and "" when the thread itself is subscribed to.
   listenersOf(thread: string): string[] {
-    const sessions = [...this.listening.entries()]
-      .map(([, l]) => l)
-      .filter((l) => l.thread === thread)
-      .map((l) => l.session)
-    return [...new Set(sessions)]
+    const page = this.store.has(thread) ? this.store.readPage(thread) : undefined
+    const theirs = [page?.holder?.session, page?.owner]
+    const names = [...this.listening.entries()].flatMap(([, l]) => {
+      if (l.thread) return l.thread === thread ? [""] : []
+      return theirs.includes(l.session) ? [l.session] : []
+    })
+    return [...new Set(names)]
   }
 
-  // A subscription to a thread's answers began. Batches that were waiting for a listener go to
-  // one now. `id` is the subscription's id, `session` the one it named (none: "").
-  async listen(id: string, thread: string, session = ""): Promise<void> {
-    // A hub asks again for one that went quiet; only a new one is news.
+  // A subscription to answers began. Batches that were waiting for a listener go to one now.
+  // `id` is the subscription's id.
+  async listen(id: string, scope: Listener): Promise<void> {
+    const { thread, session } = scope
+    if (thread) this.page(thread)
     if (!this.listening.get(id)) {
       this.note({ event: "subscribed", thread, subscription: id, session })
     }
     this.listening.set(id, { thread, session })
-    this.changed(thread)
-    for (const batch of this.store.readBatches(thread)) {
-      if (batch.state === "undelivered" && !batch.nudge) await this.send(thread, batch.id)
+    if (thread) this.changed(thread)
+    await this.route(scope)
+  }
+
+  // Routes what is waiting and could go to this subscription.
+  private async route({ thread, session }: Listener): Promise<void> {
+    const due = this.holdCutoff()
+    for (const batch of this.deliveries.open()) {
+      if (batch.nudge || (thread && batch.thread !== thread)) continue
+      const ready =
+        (batch.state === "held" && batch.holdUntil <= due) || batch.state === "undelivered"
+      if (ready && this.listenersOf(batch.thread).includes(session)) {
+        await this.send(batch.thread, batch.id)
+      }
     }
   }
 
-  // A subscription ended. When it was the last one for its session, the batches routed to it that
+  // A subscription ended. When it was the last one of its scope, the batches routed to it that
   // the agent has not read go back to waiting, and are routed again to whoever else listens.
   async unlisten(
     id: string,
@@ -1552,48 +1574,46 @@ export class Hub<D extends DeskPort = DeskPort> {
   ): Promise<void> {
     const gone = this.listening.get(id)
     if (!gone) return
-    this.note({ event: why, thread: gone.thread, subscription: id, session: gone.session })
+    const { thread, session } = gone
+    this.note({ event: why, thread, subscription: id, session })
     this.listening.delete(id)
-    if (this.listenersOf(gone.thread).includes(gone.session)) return
-    if (!this.store.has(gone.thread)) return
-    for (const batch of this.store.readBatches(gone.thread)) {
-      if (batch.nudge || batch.state !== "sent" || batch.listener !== gone.session) continue
-      if (batch.pickedAt) continue
-      if (batch.ackedAt) continue
-      this.requeue(gone.thread, batch)
-      await this.send(gone.thread, batch.id)
+    if (this.listenerIds(gone).length > 0) return
+    for (const batch of this.deliveries.open()) {
+      if (batch.nudge || batch.state !== "sent" || batch.listener !== session) continue
+      if ((thread && batch.thread !== thread) || batch.ackedAt) continue
+      this.requeue(batch.thread, batch)
+      await this.send(batch.thread, batch.id)
     }
-    this.changed(gone.thread)
+    if (thread && this.store.has(thread)) this.changed(thread)
   }
 
-  // What the `answers` subscription of `session` on `thread` is told after `cursor`. Batches
-  // whose hold is over but which a timer has not routed yet are routed first.
+  // What an `answers` subscription is told after `cursor`. Batches whose hold is over but which
+  // a timer has not routed yet are routed first.
   async answersAfter(
-    thread: string,
-    session: string,
+    scope: Listener,
     cursor: string | null,
     opts: { maxEvents?: number; maxAgeMs?: number } = {},
   ): Promise<AnswersRead> {
-    this.page(thread)
-    const due = this.holdCutoff()
-    for (const batch of this.store.readBatches(thread)) {
-      if (batch.nudge) continue
-      const ready =
-        (batch.state === "held" && batch.holdUntil <= due) || batch.state === "undelivered"
-      if (ready && this.listenersOf(thread).length > 0) await this.send(thread, batch.id)
-    }
-    return readAnswers(this.store.readBatches(thread), {
-      thread,
-      listener: session,
+    if (scope.thread) this.page(scope.thread)
+    await this.route(scope)
+    // A new subscription (no cursor) is told of messages from its next read on.
+    const messages =
+      scope.session && cursor !== null ? await this.desk.deliveries(scope.session) : []
+    return readAnswers(this.deliveries.open(), {
+      messages,
+      scope,
       cursor,
       now: this.now(),
+      ticket: () => this.deliveries.next(),
       ...opts,
     })
   }
 
-  // The ids of the live answers subscriptions of a thread.
-  listenerIds(thread: string): string[] {
-    return [...this.listening.entries()].filter(([, l]) => l.thread === thread).map(([id]) => id)
+  // The ids of the live subscriptions of exactly this scope.
+  listenerIds({ thread, session }: Listener): string[] {
+    return [...this.listening.entries()]
+      .filter(([, l]) => l.thread === thread && l.session === session)
+      .map(([id]) => id)
   }
 
   // The agent read these batches with get_responses. A batch that had not been delivered counts as
@@ -1657,6 +1677,8 @@ export class Hub<D extends DeskPort = DeskPort> {
         ...held.map((b) => Date.parse(b.holdUntil) + this.graceMs),
       ]
     })
+    const request = this.desk.nextDue()
+    if (request !== undefined) due.push(request)
     return due.length ? Math.min(...due) : undefined
   }
 
@@ -1670,6 +1692,7 @@ export class Hub<D extends DeskPort = DeskPort> {
         await this.send(id, batch.id)
       }
     }
+    await this.desk.runDue()
   }
 
   // Sends an undelivered or unread batch again, now. Its items stay on the page. Any other batch
@@ -1693,12 +1716,11 @@ export class Hub<D extends DeskPort = DeskPort> {
     return this.send(batch.thread, batchId)
   }
 
-  // Routes a delivered batch afresh. It takes the next batch number, so a subscription that
+  // Routes a delivered batch afresh. It takes a new delivery number, so a subscription that
   // already read past the old one is told again.
   private resend(batch: Batch): Promise<void> {
     const { listener: _listener, sentAt: _sentAt, ...rest } = batch
-    const seq = Math.max(0, ...this.store.readBatches(batch.thread).map((b) => b.seq)) + 1
-    this.saveBatch({ ...rest, seq, state: "held", wake: null })
+    this.saveBatch({ ...rest, state: "held", wake: null })
     return this.send(batch.thread, batch.id)
   }
 
@@ -2038,7 +2060,7 @@ export class Hub<D extends DeskPort = DeskPort> {
     this.refreshFiles(this.page(id))
     const view = this.view(id)
     const { owner } = view.thread
-    const session = owner ? ((await this.desk.session?.(owner)) ?? null) : null
+    const session = owner ? ((await this.desk.session(owner)) ?? null) : null
     return { ...view, session, sizes: this.sizesOf(id, view.blocks) }
   }
 

@@ -55,7 +55,7 @@ For each thread, call `set_state`. Use `waiting` when the user must answer or ac
 accepts it only with an open `Ask` or `ActionRequired`. Use `blocked` when you cannot go on, and
 `active` otherwise. Keep the summary to one plain line.
 
-Subscribe to the `answers` event when you open or update a thread (`help` topic `listening`).
+Subscribe to the `answers` event once, if this chat has not yet (`help` topic `listening`).
 
 ## 5. Reply in chat
 
