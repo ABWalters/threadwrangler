@@ -1,15 +1,16 @@
 // Home on the desk: the threads sit on the sheet at reading size, with "With agent" and "Finished"
 // as closed lines under them. Today is in the right pane. The sidebar is a rail here, so the list
 // is never drawn twice.
-import type { HomeSnapshot } from "@threadwrangler/core"
+import { type HomeSnapshot, withStarting } from "@threadwrangler/core"
 import { For, Show } from "solid-js"
 import { ActivityDot } from "../components/ActivityDot.tsx"
-import { AwayList } from "../components/Away.tsx"
+import { AwayLinks, AwayList } from "../components/Away.tsx"
 import { RequestCard } from "../components/RequestCard.tsx"
 import { Snackbar } from "../components/Snackbar.tsx"
 import { Feed } from "../components/Updates.tsx"
 import { SessionFilter } from "../SessionFilter.tsx"
 import { StartPill } from "../StartPill.tsx"
+import { state as start } from "../startDraft.ts"
 import { ComingBack, DeskFold } from "./DeskFold.tsx"
 import { Row } from "./ListPane.tsx"
 
@@ -34,7 +35,7 @@ export function HomeThreads(props: {
               onChange={props.chooseSessions}
             />
             <div class="mt-6">
-              <For each={props.state.requests}>
+              <For each={withStarting(props.state.requests, start(), props.state.now)}>
                 {(request) => (
                   <div class="mb-2">
                     <RequestCard request={request} reread={props.reread} />
@@ -71,6 +72,12 @@ export function HomeThreads(props: {
             </Show>
             <div class="desk-start">
               <StartPill onSent={props.reread} />
+            </div>
+            <div class="desk-foot">
+              <AwayLinks entries={props.state.away} base="/" />
+              <a href="/settings" class="inline-flex min-h-11 items-center text-small text-link">
+                Settings
+              </a>
             </div>
           </>
         }

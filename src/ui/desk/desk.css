@@ -486,3 +486,11 @@ button.desk-item:hover {
     transition: none;
   }
 }
+
+.desk-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 24px;
+  font-size: var(--text-small);
+}
