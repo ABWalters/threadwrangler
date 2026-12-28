@@ -27,16 +27,18 @@ export function headingServer(
   return found ? { server: { origin, name: found.label.name } } : {}
 }
 
+// On a phone the line under the status is the title, once the page has scrolled past its own. The
+// session and the server sit in the page's header. The iPad's own bar has room for the owner.
 export function PageHeading(props: {
   head: PageHead
   width?: number
   wide?: boolean
   server?: { origin: string; name: string }
+  past?: boolean
+  title?: string
 }) {
   const { head, wide } = props
-  const session = (wide ? [head.owner] : [head.session, head.sessionState])
-    .filter(Boolean)
-    .join(" · ")
+  const under = wide ? head.owner : props.past ? (props.title ?? "") : ""
   return (
     <View
       accessible
@@ -54,16 +56,22 @@ export function PageHeading(props: {
           {wide && head.time ? `${head.status} · ${head.time}` : head.status}
         </T>
       </View>
-      <View style={[styles.under, wide && styles.grow]}>
-        {props.server && (
-          <View style={[styles.server, wide ? styles.serverWide : styles.serverNarrow]}>
-            <ServerBadge server={props.server.origin} size="bar" />
-          </View>
-        )}
-        <T numberOfLines={1} maxFontSizeMultiplier={SCALE} style={[styles.session, styles.grow]}>
-          {session}
-        </T>
-      </View>
+      {(wide || props.past) && (
+        <View style={[styles.under, wide && styles.grow]}>
+          {wide && props.server && (
+            <View style={[styles.server, styles.serverWide]}>
+              <ServerBadge server={props.server.origin} size="bar" />
+            </View>
+          )}
+          <T
+            numberOfLines={1}
+            maxFontSizeMultiplier={SCALE}
+            style={[wide ? styles.session : styles.title, styles.grow]}
+          >
+            {under}
+          </T>
+        </View>
+      )}
     </View>
   )
 }
@@ -81,9 +89,9 @@ const styles = StyleSheet.create({
   status: { fontFamily: font.bold, fontSize: pt(13), lineHeight: pt(17), flexShrink: 1 },
   needs: { color: color.agentInk },
   session: { fontSize: pt(12), lineHeight: pt(16), color: color.mutedForeground },
+  title: { fontFamily: font.bold, fontSize: pt(12), lineHeight: pt(16), color: color.foreground },
   grow: { flex: 1 },
   under: { flexDirection: "row", alignItems: "center", gap: 6 },
   server: { flexDirection: "row", flexShrink: 1 },
-  serverNarrow: { maxWidth: "62%" },
   serverWide: { maxWidth: 240 },
 })

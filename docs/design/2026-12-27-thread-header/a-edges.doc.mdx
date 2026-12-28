@@ -1,0 +1,74 @@
+---
+title: A, header set apart
+board: ./a-edges.stories.tsx
+---
+
+# Header set apart
+
+Five ways to break the header from the content in layout A. The content and type are the same in
+each. You can scroll each screen and tap to open it.
+
+<Carousel>
+
+<Frame id="rest-space" device="phone">1. Space. A 48 pt gap and nothing else. The lightest, and it adds nothing new. Once you scroll or open the header, the edge is hard to see.</Frame>
+
+<Frame id="rest-rule" device="phone">2. Rule. One thin line across the full width. It stays under the bar once you scroll. Uses the app’s own border colour. Clear but quiet.</Frame>
+
+<Frame id="rest-tint" device="phone">3. Tint. The bar and header sit on light grey. A clear break, even when opened. The grey is the app’s side panel colour, but the design rules say no section is tinted.</Frame>
+
+<Frame id="rest-sheet" device="phone">4. Sheet. The content is a white sheet with round corners on a grey header. The strongest break. It needs the tint, a new upward shadow, and looks like a sheet you could drag, which it is not.</Frame>
+
+<Frame id="rest-raised" device="phone">5. Raised header. The header is a white panel with round lower corners and a shadow. The page stays white. It needs a stronger shadow than the app’s own, and white on white is faint in sunlight.</Frame>
+
+</Carousel>
+
+<Recommendation title="2, rule">
+
+It gives a clear edge, keeps the page white and needs no new colour or shadow. Choose 3, tint, if
+you want a stronger break; the design rules then need an exception.
+
+</Recommendation>
+
+## Scrolled
+
+<Carousel>
+
+<Frame id="scrolled-space" device="phone">1. Space</Frame>
+
+<Frame id="scrolled-rule" device="phone">2. Rule</Frame>
+
+<Frame id="scrolled-tint" device="phone">3. Tint</Frame>
+
+<Frame id="scrolled-sheet" device="phone">4. Sheet</Frame>
+
+<Frame id="scrolled-raised" device="phone">5. Raised header</Frame>
+
+</Carousel>
+
+## Opened
+
+<Carousel>
+
+<Frame id="open-space" device="phone">1. Space</Frame>
+
+<Frame id="open-rule" device="phone">2. Rule</Frame>
+
+<Frame id="open-tint" device="phone">3. Tint</Frame>
+
+<Frame id="open-sheet" device="phone">4. Sheet</Frame>
+
+<Frame id="open-raised" device="phone">5. Raised header</Frame>
+
+</Carousel>
+
+## iPad mini
+
+<Frame id="ipad-space">1. Space</Frame>
+
+<Frame id="ipad-rule">2. Rule</Frame>
+
+<Frame id="ipad-tint">3. Tint</Frame>
+
+<Frame id="ipad-sheet">4. Sheet</Frame>
+
+<Frame id="ipad-raised">5. Raised header</Frame>

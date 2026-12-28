@@ -1,13 +1,14 @@
-// The page from its title down: the Sent or Finished card and the blocks. Blocks that need nothing
-// fold away while a send waits and on a finished page. The bar above says the status and session.
+// The page from its title down: a tinted top (the title, the words and the milestones line, see
+// ThreadHead) and a white sheet over it with the Sent card and the blocks. Blocks that need nothing
+// fold away while a send waits and on a finished page. The bar above says the status.
 import { onlyNoListener, onlyUnread, sentPhase } from "@threadwrangler/contract"
 import {
   finishedAt,
-  finishedLine,
   foldSegments,
+  headerServer,
   type PageSnapshot,
+  pageHead,
   pendingCount,
-  planView,
   unmentioned,
   workTitle,
 } from "@threadwrangler/core"
@@ -16,28 +17,37 @@ import { Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
-import { color } from "../ui/theme.ts"
+import { useServers } from "../ui/servers.tsx"
+import { color, sheetShadow } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 import { FileRows } from "./FileRows.tsx"
 import { MarkedBlock } from "./Marked.tsx"
-import { Goal, PlanList, PlanStrip } from "./Plan.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
 import { SpokenNote } from "./SpokenNote.tsx"
-import { StatusSay } from "./StatusSay.tsx"
+import { ThreadHead } from "./ThreadHead.tsx"
 import { type } from "./text.ts"
 import { WorkHead } from "./Work.tsx"
+
+// The page's content is inset by the screen's padding (NativeThread), which the top and the sheet
+// step out of to reach the edges.
+const INSET = 16
 
 type Props = {
   snapshot: PageSnapshot
   // Where a block starts, for a jump to it.
   onPlace: (id: string, y: number, parent?: string) => void
+  // The bottom of the tinted top, in the page's scroll space: past it the bar shows the title.
+  onTop?: (bottom: number) => void
+  // Where the sheet starts in the scroll content. Block places are measured inside it.
+  onSheet?: (y: number) => void
 }
 
-export function PageBody({ snapshot, onPlace }: Props) {
+export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
   const { view, blocks, sends, problems, jump } = snapshot
   const [open, setOpen] = useState(false)
-  const { page } = usePage()
+  const { page, origin } = usePage()
+  const servers = useServers()
   const spoken = useStore(useHub().reply(page.thread).notes).notes
   const newest = sends.at(-1)?.id
   // A new send folds the page again; a jump opens it.
@@ -49,7 +59,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
   if (!view) return null
   const { thread } = view
   const finished = thread.state === "finished"
-  const plan = finished ? planView(thread, { stale: null, needs: false }) : null
+  const head = pageHead(view, sends)
   const phase = sentPhase(sends)
   const waiting = phase === "hold" || phase === "waiting"
   const noListener = onlyNoListener(sends)
@@ -87,7 +97,7 @@ export function PageBody({ snapshot, onPlace }: Props) {
     while (blocks[i + n]?.work) n++
     return blocks[i]?.work && !blocks[i - 1]?.work ? n : 0
   }
-  const card = finished || !!(phase && (phase !== "receipt" || receipt))
+  const card = !!(phase && (phase !== "receipt" || receipt))
   // A block that opens with a heading brings the heading's own space with it.
   const top = (block: (typeof blocks)[number]) => {
     if (card || block !== blocks[0]) return null
@@ -121,92 +131,113 @@ export function PageBody({ snapshot, onPlace }: Props) {
     ))
   return (
     <>
-      <T accessibilityRole="header" style={type.title}>
-        {thread.title}
-      </T>
-      {!finished && <Goal goal={thread.goal} />}
-      {!finished && (!phase || phase === "receipt") && (
-        <StatusSay thread={thread} note={view.notes[0]} stale={view.stale} />
-      )}
-      {!finished && !view.stopped && view.stale && (
-        <NudgeButton
-          thread={thread.id}
+      <View
+        style={styles.top}
+        onLayout={(e) => onTop?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+      >
+        <ThreadHead
+          thread={thread}
+          head={head}
+          note={view.notes[0]}
           stale={view.stale}
-          nudge={view.nudges.at(-1) ?? null}
-          onDone={() => void page.refresh()}
+          finishedAt={finished ? finishedAt(thread, view.events) : null}
+          words={!phase || phase === "receipt"}
+          server={headerServer(
+            servers.entries.map((e) => ({
+              origin: e.server.origin,
+              name: e.server.name,
+              label: e.label.name,
+            })),
+            origin,
+          )}
         />
-      )}
-      {!finished && view.undelivered.length > 0 && (
-        <T style={[type.small, type.muted, styles.summary]}>
-          {onlyUnread(sends)
-            ? "No agent has read your items yet. They are kept here."
-            : noListener
-              ? "No agent is listening. Your items are kept here and arrive when one subscribes."
-              : "Not delivered: no session to wake. Your items are kept here."}
-        </T>
-      )}
-      {!finished && <PlanList thread={thread} turn={view.turn} stale={view.stale} />}
-      {card && (
-        <View style={styles.cards}>
-          {phase && phase !== "receipt" && (
-            <SentCard sends={sends} blocks={view.blocks} phase={phase} />
-          )}
-          {!finished && phase === "receipt" && receipt && <Receipt send={receipt} />}
-          {finished && (
-            <View style={styles.finished}>
-              <T style={type.title}>Finished.</T>
-              {!!thread.summary && <T style={type.body}>{thread.summary}</T>}
-              {plan && <PlanStrip plan={plan} />}
-              {!!plan?.leftOpen && <T style={[type.small, type.muted]}>{plan.leftOpen}</T>}
-              <T style={[type.small, type.muted]}>
-                {finishedLine(thread.createdAt, finishedAt(thread, view.events), new Date())}
-              </T>
-            </View>
-          )}
-        </View>
-      )}
-      {/* A removed block at the top has no block to sit under. */}
-      <View onLayout={(e) => onPlace("", e.nativeEvent.layout.y)}>{removedAfter(null)}</View>
-      {/* Every block is a child of one list, so its place is measured from the same top. */}
-      {segments.map((run) =>
-        run.fold && (waiting || finished) && !open ? (
-          <Pressable
-            key={run.blocks[0]?.id}
-            accessibilityRole="button"
-            onPress={() => setOpen(true)}
-            style={styles.fold}
-          >
-            <T style={[type.small, type.muted]}>
-              Show {finished ? "the page" : "the page as you sent it"} · {run.blocks.length}{" "}
-              {run.blocks.length === 1 ? "block" : "blocks"}
-            </T>
-          </Pressable>
-        ) : (
-          draw(run.blocks)
-        ),
-      )}
-      {stray.map((note) => (
-        <SpokenNote key={note.id} note={note} />
-      ))}
-      {otherFiles.length > 0 && (
-        <View style={styles.block}>
-          <T accessibilityRole="header" style={type.strong}>
-            Other files
+        {!finished && !view.stopped && view.stale && (
+          <NudgeButton
+            thread={thread.id}
+            stale={view.stale}
+            nudge={view.nudges.at(-1) ?? null}
+            onDone={() => void page.refresh()}
+          />
+        )}
+        {!finished && view.undelivered.length > 0 && (
+          <T style={[type.small, type.muted, styles.summary]}>
+            {onlyUnread(sends)
+              ? "No agent has read your items yet. They are kept here."
+              : noListener
+                ? "No agent is listening. Your items are kept here and arrive when one subscribes."
+                : "Not delivered: no session to wake. Your items are kept here."}
           </T>
-          <FileRows files={otherFiles} />
-        </View>
-      )}
+        )}
+      </View>
+      <View style={styles.sheet} onLayout={(e) => onSheet?.(e.nativeEvent.layout.y)}>
+        {card && (
+          <View style={styles.cards}>
+            {phase && phase !== "receipt" && (
+              <SentCard sends={sends} blocks={view.blocks} phase={phase} />
+            )}
+            {!finished && phase === "receipt" && receipt && <Receipt send={receipt} />}
+          </View>
+        )}
+        {/* A removed block at the top has no block to sit under. */}
+        <View onLayout={(e) => onPlace("", e.nativeEvent.layout.y)}>{removedAfter(null)}</View>
+        {/* Every block is a child of one list, so its place is measured from the same top. */}
+        {segments.map((run) =>
+          run.fold && (waiting || finished) && !open ? (
+            <Pressable
+              key={run.blocks[0]?.id}
+              accessibilityRole="button"
+              onPress={() => setOpen(true)}
+              style={styles.fold}
+            >
+              <T style={[type.small, type.muted]}>
+                Show {finished ? "the page" : "the page as you sent it"} · {run.blocks.length}{" "}
+                {run.blocks.length === 1 ? "block" : "blocks"}
+              </T>
+            </Pressable>
+          ) : (
+            draw(run.blocks)
+          ),
+        )}
+        {stray.map((note) => (
+          <SpokenNote key={note.id} note={note} />
+        ))}
+        {otherFiles.length > 0 && (
+          <View style={styles.block}>
+            <T accessibilityRole="header" style={type.strong}>
+              Other files
+            </T>
+            <FileRows files={otherFiles} />
+          </View>
+        )}
+      </View>
     </>
   )
 }
 
 const styles = StyleSheet.create({
+  top: {
+    marginHorizontal: -INSET,
+    marginTop: -INSET,
+    paddingHorizontal: INSET,
+    paddingTop: 16,
+    paddingBottom: 20,
+    backgroundColor: color.side,
+  },
+  sheet: {
+    marginHorizontal: -INSET,
+    paddingHorizontal: INSET,
+    paddingTop: 24,
+    paddingBottom: 8,
+    backgroundColor: color.background,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    ...sheetShadow,
+  },
   summary: { marginTop: 8 },
   block: { marginTop: 24 },
-  cards: { marginTop: 16, marginBottom: 4 },
+  cards: { marginBottom: 4 },
   first: { marginTop: 16 },
   firstHeading: { marginTop: 2 },
-  finished: { padding: 20, gap: 8, borderRadius: 18, backgroundColor: "#eef6f1" },
   fold: {
     alignSelf: "center",
     minHeight: 40,

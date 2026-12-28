@@ -114,7 +114,8 @@ function Page({ id }: { id: string }) {
         options={{
           title: "",
           headerBackButtonDisplayMode: "minimal",
-          headerStyle: { backgroundColor: color.background },
+          // The bar takes the tint of the thread page's top (see PageBody).
+          headerStyle: { backgroundColor: color.side },
           headerShown: !reading,
           gestureEnabled: !reading,
         }}
@@ -124,6 +125,8 @@ function Page({ id }: { id: string }) {
           <PageHeading
             head={head}
             width={width - insets.left - insets.right - BAR_REST}
+            past={head.past}
+            title={head.thread.title}
             {...headingServer(servers, server)}
           />
         </Stack.Title>
