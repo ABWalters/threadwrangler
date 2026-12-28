@@ -15,8 +15,10 @@ dictation, settings and push are only in the local server
   `put_asset` takes pictures up to about 750 KB; `file=` paths are refused (the server cannot read your
   disk). OAuth protected, with protected resource metadata and client ID metadata documents for the
   clients in `src/auth/clients.ts`. Dynamic client registration is off.
-- The iOS app signs in with OAuth (code and PKCE) as the client the server itself describes at
-  `/oauth/app-client.json`, and calls `/api/` and `/events` with its token.
+- The iOS app signs in with OAuth (code and PKCE) as its own client: each install has a random id
+  (kept in its keychain), and the server describes that client at `/oauth/app-client/<id>.json`.
+  The app calls `/api/` and `/events` with its token. See the
+  [decision record](../../docs/decisions/2026-12-28-device-sessions.md).
 - The sign-in and consent pages are in `src/ui/`; their fonts are served from `/fonts/`.
 - `/` and `/thread/<id>`: the shared viewer, built into Worker assets, with its API under `/api/`
   (the shared routes in `packages/rules/src/api.ts`) and its live stream on `/events`.
@@ -50,8 +52,15 @@ Stop using the local server for a thread once it has moved: the two are not kept
   consent, every token issue and refresh, and on every request.
 - Codes: 6 digits, 5 minutes, 3 tries, single use. Mail to the owner: 1 per minute, 5 per hour,
   20 per day, whoever asks. The form needs Turnstile.
-- Sessions last 14 days. Access tokens last 15 minutes, and an event stream ends with its token.
-  Refresh tokens rotate, lapse after 14 idle days and end 90 days after the sign-in.
+- A sign-in stays while it is used: a use of the browser session, or a refresh, moves its end on by
+  14 days, and it ends 90 days after the sign-in however often it is used. Access tokens last 15
+  minutes, and an event stream ends with its token. Refresh tokens rotate and lapse after 14 idle
+  days. A rotated token answers a repeat of the same request for 2 minutes, and the app retries a
+  failed refresh at once, so a lost reply does not sign the device out.
+- A refused refresh, and a sign-in that ends early, is logged with its reason (`refresh_refused`,
+  `signed_out`) and the kind of client. Logs hold no token and no address.
+- An install's client row is made only by an owner's signed-in session. A signed-out authorize goes to
+  sign-in first; a token, revoke or consent for an install with no row is refused.
 - The app's token has the scope `app` and the audience `<origin>/api`: it can do what you can in the
   viewer, and nothing on `/mcp`. Only the app's client can ask for it, and agent tokens are refused
   by the viewer's routes.

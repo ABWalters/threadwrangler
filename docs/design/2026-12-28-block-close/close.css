@@ -1,0 +1,69 @@
+/* The page of a thread, and what closes a block. Sizes from apps/ios/src/page/text.ts. */
+.nav.thr{gap:0;justify-content:space-between}.nav.thr .hd{flex:none;width:142px}
+.scr.pg{display:block;padding:8px 16px 0;overflow:hidden}
+.scr.pg:after{content:"";position:absolute;inset:auto 0 0;height:104px;background:linear-gradient(#fff0,#fff 45%)}
+.scr.pg.kb:after{display:none}
+.bk{position:relative;margin-top:24px}.bk.f{margin-top:4px}
+.bk .in{position:relative;background:#fff}
+.ui .bk h3{font:500 22px/28px N,serif;display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.bk h3 .t{flex:1}.bk h3 .cv{width:28px;height:28px;display:grid;place-items:center;color:var(--mut);flex:none}
+.bk p{line-height:23px;text-wrap:pretty}.bk p+p{margin-top:8px}.bk b{font-weight:600}
+.bk code{font:13px/18px J,monospace;background:var(--fill);padding:1px 4px;border-radius:4px}
+.warn{border-radius:12px;background:#faf0dd;padding:12px 14px 12px 20px;position:relative}
+.warn:before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:4px;border-radius:2px;background:#c08f42}
+.warn>b{display:block;margin-bottom:2px}.warn code{background:#fff9}
+.bk .ask{margin:0}
+/* Updated: the line in the margin (A), the dot in the margin (B), the dot after the title (C). */
+.edge{position:absolute;left:-12px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--ag)}.edge.pale{opacity:.35}
+.mk{position:absolute;left:-13px;top:9px;width:10px;height:10px;border-radius:50%;border:1.5px solid #a9abb2;background:#fff}
+.mk.up{background:var(--ag);border-color:var(--ag)}.mk.tk{border:0;background:none;color:var(--ink);left:-14px;top:8px;width:12px;height:12px}
+.mk.hit:after{content:"";position:absolute;inset:-18px;border-radius:50%;background:rgb(29 26 23/.1)}
+.warn~.mk{top:18px}
+.nd{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ag);margin-left:7px;vertical-align:3px}
+/* Comments: after the last word, so they take no line of their own. */
+.cc{display:inline-flex;align-items:center;gap:3px;margin-left:7px;color:var(--mut);font-size:12px;line-height:16px;vertical-align:-1px;white-space:nowrap}
+/* Today's line and pill. */
+.tl0{display:flex;align-items:center;gap:10px;min-height:28px;font-size:12px;line-height:16px;color:var(--mut)}
+.tl0 i{font-style:normal;font-weight:600;color:#fcfbf9;background:var(--ag);border-radius:99px;padding:0 8px}.tl0 b{color:var(--ink)}
+.cnt{display:flex;width:max-content;margin-left:auto;gap:5px;align-items:center;height:28px;padding:0 10px;border:1px solid var(--bd);border-radius:99px;font-size:12px;color:var(--mut)}
+.cost{outline:1px dashed #b8332c;outline-offset:1px;background:rgb(184 51 44/.06)}
+/* The swipe */
+.bk .act{position:absolute;right:0;top:0;bottom:0;width:88px;border-radius:14px;background:var(--pri);color:var(--onpri);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:600 13px/17px H;white-space:normal;text-align:center}
+.bk .act.g{padding:0 14px;background:var(--fill);color:var(--ink)}
+.bk.sw1 .in{transform:translateX(-100px)}
+.touch{position:absolute;width:44px;height:44px;border-radius:50%;background:rgb(29 26 23/.16);border:1.5px solid rgb(29 26 23/.28);z-index:8}
+.trail{position:absolute;height:44px;border-radius:22px;background:linear-gradient(270deg,rgb(29 26 23/0),rgb(29 26 23/.14));z-index:7}
+/* What stays */
+.done{margin-top:24px;border-top:1px solid var(--bd)}
+.done .h{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13px;line-height:18px;color:var(--mut)}
+.done .h b{color:var(--ink);font-weight:600}.done .h svg:last-child{margin-left:auto}
+.done .r{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--bd)}
+.done .r span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.done .r b{font-size:13px;font-weight:600}
+.dn1{position:relative;margin-top:16px;display:flex;align-items:center;min-height:28px;color:var(--mut);gap:8px}
+.dn1 span{flex:1}.dn1 .cv{flex:none;width:28px;display:grid;place-items:center}
+/* Over the page */
+.dk{position:absolute;inset:auto 12px 26px;height:50px;border:1px solid var(--bd);border-radius:25px;background:#fff;box-shadow:0 6px 24px rgb(0 0 0/.1);padding:0 5px 0 18px;display:flex;align-items:center;justify-content:space-between;color:var(--mut);z-index:3}
+.dk .b{color:var(--onpri)}
+.chg{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);z-index:3;display:flex;border:1px solid var(--bd);border-radius:99px;background:#fff;font-size:13px;height:40px;align-items:center;white-space:nowrap}
+.chg span{padding:0 14px;display:flex;gap:6px;align-items:center}
+.snk{position:absolute;inset:auto 16px 88px;z-index:4;height:46px;border-radius:23px;background:#1d1a17;color:#fcfbf9;display:flex;align-items:center;gap:10px;padding:0 18px;font-size:14px;box-shadow:0 6px 20px rgb(0 0 0/.2)}
+.snk b{margin-left:auto;font-weight:600}
+/* C: the comment card, and the list in the menu */
+.kbd{position:absolute;inset:auto 0 0;height:286px;background:#d5d7dd;z-index:6;padding:10px 4px;display:grid;gap:11px;align-content:start}
+.kbd div{display:flex;gap:6px;justify-content:center}
+.kbd i{font:400 20px/42px H;height:42px;width:32px;border-radius:6px;background:#fff;text-align:center;box-shadow:0 1px 0 #898c93}
+.kbd i.s{margin:0;width:190px;font-size:15px}.kbd i.m{width:84px;font-size:15px;background:#b4b8c1}
+.cmt{position:absolute;inset:auto 10px 296px;background:#fff;border:1px solid var(--bds);border-radius:20px;padding:6px 8px 8px 16px;z-index:6;box-shadow:0 8px 28px rgb(0 0 0/.14)}
+.cmt .top{display:flex;align-items:center;justify-content:space-between;height:44px;font-size:13px;color:var(--mut)}
+.cmt .ph{color:var(--mut);font-size:16px;height:40px;line-height:34px}.cmt .ft{margin:0;height:44px;gap:22px;color:var(--mut)}.cmt .ft .b{margin-left:auto}
+.cmt .fin{height:36px;padding:0 13px;border-radius:99px;border:1px solid var(--bds);color:var(--ink);font-weight:600;display:flex;align-items:center;gap:6px}
+.sel1{background:#e8ecfc;border-radius:8px;box-shadow:0 0 0 5px #e8ecfc}
+.mi{display:flex;align-items:center;gap:12px;min-height:50px;border-bottom:1px solid var(--bd)}.mi span{flex:1}.mi b{font-weight:600;font-size:13px}.mi em{font-style:normal;color:var(--mut)}
+/* iPad: 17/15 */
+.pane .col{display:block;max-width:660px;padding:8px 24px}.pane .bk{margin-top:28px}.pane .bk p,.pane .bk{font-size:17px;line-height:26px}
+.ui.pad .bk h3{font-size:25px;line-height:32px}.pane .bk code{font-size:15px}
+.pane .dk{max-width:612px;margin:auto;inset:auto 0 20px}
+.gt{position:absolute;right:-46px;top:0;width:32px;height:32px;border-radius:50%;background:var(--pri);color:var(--onpri);display:grid;place-items:center}
+.tip{position:absolute;right:-72px;top:46px;background:#1d1a17;color:#fff;font:500 13px/18px H;padding:6px 10px;border-radius:8px;white-space:nowrap;z-index:4}
+.tip kbd{font:12px J,monospace;opacity:.75;margin-left:8px}
+.cur{position:absolute;right:-48px;top:16px;z-index:5}

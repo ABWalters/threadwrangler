@@ -127,10 +127,16 @@ export async function agentToken() {
   })
 }
 
-// The same flow as the iOS app runs it.
-export const appToken = () =>
+// An install's id, as the app keeps it: 16 random bytes in hex.
+export const randomInstall = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("")
+
+// The same flow as the iOS app runs it, for one install (a new one unless given).
+export const appToken = (install = randomInstall()) =>
   oauthFlow({
-    id: appClientId(ORIGIN),
+    id: appClientId(ORIGIN, install),
     redirect: APP_REDIRECT,
     scope: "app offline_access",
     resource: appResource(ORIGIN),
@@ -153,9 +159,20 @@ async function oauthFlow(client: OAuthClient) {
   })
   const start = await browser()(`/api/auth/oauth2/authorize?${query}`)
   const login = new URL(start.headers.get("location") ?? "", ORIGIN)
-  const { go, response } = await signIn({ oauth_query: login.search.slice(1) })
+  let go: ReturnType<typeof browser>
+  let next: URL
+  if (login.searchParams.has("return")) {
+    // A new install, signed out: the owner signs in first, then the same authorize asks again.
+    const signed = await signIn()
+    go = signed.go
+    const again = await go(login.searchParams.get("return") ?? "")
+    next = new URL(again.headers.get("location") ?? "", ORIGIN)
+  } else {
+    const signed = await signIn({ oauth_query: login.search.slice(1) })
+    go = signed.go
+    next = new URL(((await signed.response.json()) as { url: string }).url, ORIGIN)
+  }
   // A client approved before goes straight back with its code; the app is asked every time.
-  let next = new URL(((await response.json()) as { url: string }).url, ORIGIN)
   const asked = !next.searchParams.has("code")
   if (asked) {
     const accepted = await go(

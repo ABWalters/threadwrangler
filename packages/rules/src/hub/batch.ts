@@ -15,6 +15,7 @@ import {
   storedAnswerKey,
   validAnchor,
 } from "@threadwrangler/contract"
+import { guide } from "@threadwrangler/guidance"
 import { actionFingerprint, askFingerprint } from "@threadwrangler/pages/fingerprint"
 import { decisionKey, decisionKeys, messageFingerprint } from "@threadwrangler/pages/message"
 import { contentOf, contentProblem, sameContent } from "@threadwrangler/pages/message-text"
@@ -22,12 +23,18 @@ import { BatchError } from "../errors.ts"
 
 export const MAX_TEXT = 4000
 
+const closedKey = (block: string) => `close:${block}`
+
 // What the page holds for one block: its interactive part and its <Steps> lines.
 // `comments` holds the ids of the comments on the block.
 export type BlockShape = {
   interactive: Interactive | null
   steps: StepSpec[]
   comments?: ReadonlySet<string>
+  // Whether the user may close it (see core closing.ts): not running work, nor an action or message.
+  closable?: boolean
+  // Whether the user has closed it already.
+  closed?: boolean
 }
 export type BlockLookup = (block: string) => BlockShape | undefined
 // Where a comment on an attached file lands. Throws when the file takes none.
@@ -71,13 +78,36 @@ export function checkBatch(
         for (const key of decisionKeys(value)) seen.add(key)
       }
       if (value.kind === "leave") leftSeen.add(`${value.block}/${value.step}`)
+      if (value.kind === "close") seen.add(closedKey(value.block))
       checked.push(value)
     } catch (error) {
       errors.push({ index, error: (error as Error).message })
     }
   })
   if (errors.length > 0) throw new BatchError(errors)
+  if (checked.every((c) => c.kind === "close" || c.kind === "reopen")) {
+    throw new BatchError([
+      { index: -1, error: "a close goes with a reply, answer or other item; it never sends alone" },
+    ])
+  }
   return checked
+}
+
+// The questions of a block that no answer in `seen` covers yet: an Ask, or each question of a group.
+function unansweredAsks(
+  block: string,
+  interactive: Interactive | null,
+  seen: ReadonlySet<string>,
+): string[] {
+  if (interactive?.type === "ask") {
+    return seen.has(storedAnswerKey(block, undefined, askFingerprint(interactive))) ? [] : [block]
+  }
+  if (interactive?.type === "asks") {
+    return interactive.asks
+      .filter((a) => !seen.has(storedAnswerKey(block, a.id, askFingerprint(a))))
+      .map((a) => a.id)
+  }
+  return []
 }
 
 function checkItem(
@@ -144,6 +174,33 @@ function checkItem(
         line: `Done: block "${block}" (${interactive.label}).`,
       }
     }
+    case "close": {
+      const block = blockName(item.block)
+      const shape = requireBlock(block, lookup)
+      if (!shape.closable) {
+        throw new Error(`block "${block}" cannot be closed: only text, plans and Asks can be`)
+      }
+      if (shape.closed) throw new Error(`block "${block}" is already closed`)
+      if (seen.has(closedKey(block))) throw new Error(`block "${block}" is closed twice`)
+      // A close of an Ask leaves nothing open: its skips come earlier in the same send.
+      if (unansweredAsks(block, shape.interactive, seen).length > 0) {
+        throw new Error(`block "${block}" has open questions: skip them in the same send`)
+      }
+      return {
+        kind: "close",
+        block,
+        line: guide("hints/wake").section("Block closed", { block }),
+      }
+    }
+    case "reopen": {
+      const block = blockName(item.block)
+      if (!requireBlock(block, lookup).closed) throw new Error(`block "${block}" is not closed`)
+      return {
+        kind: "reopen",
+        block,
+        line: guide("hints/wake").section("Block reopened", { block }),
+      }
+    }
     case "message":
       return checkDecision(item, lookup, seen)
     case "answer": {
@@ -208,7 +265,9 @@ function checkItem(
       }
     }
     default:
-      throw new Error('kind must be "answer", "done", "message", "leave", "comment" or "reply"')
+      throw new Error(
+        'kind must be "answer", "done", "close", "reopen", "message", "leave", "comment" or "reply"',
+      )
   }
 }
 

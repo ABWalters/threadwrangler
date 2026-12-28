@@ -14,6 +14,8 @@ export type Vault = {
   load(): Promise<Tokens | null>
   save(tokens: Tokens): Promise<void>
   clear(): Promise<void>
+  // This install's id, kept on this device: the same for every hub.
+  install(): Promise<string>
 }
 
 export type Post = (
@@ -31,6 +33,8 @@ export type Session = ReturnType<typeof createSession>
 export function createSession(origin: string, vault: Vault, post: Post, now = Date.now) {
   let tokens: Tokens | null | undefined
   let renewing: Promise<void> | null = null
+  // A rotated token the device could not store yet: saved again before it is used.
+  let unsaved = false
   // Bumped on sign-in and sign-out, so a renewal already on its way cannot undo them.
   let generation = 0
   const ended = new Set<() => void>()
@@ -45,23 +49,46 @@ export function createSession(origin: string, vault: Vault, post: Post, now = Da
   const end = async () => {
     generation++
     tokens = null
+    unsaved = false
     await vault.clear()
     for (const listener of ended) listener()
   }
+  // Keeps the rotated tokens in memory whatever the store does: the old ones are spent.
+  const keep = async (next: Tokens) => {
+    tokens = next
+    unsaved = true
+    await vault.save(next).then(
+      () => {
+        unsaved = false
+      },
+      () => {},
+    )
+  }
   const renew = async (from: Tokens) => {
     const mine = generation
-    const res = await post(tokenUrl(origin), refreshForm(origin, from.refresh)).catch(() => null)
+    const install = await vault.install()
+    const attempt = () =>
+      post(tokenUrl(origin), refreshForm(origin, install, from.refresh)).catch(() => null)
+    let res = await attempt()
+    // No reply, or the hub is busy: try once more at once. A reply lost on the way is replayed.
+    if (!res?.ok && !(res && REFUSED.has(res.status))) res = await attempt()
     const next = res?.ok ? readTokens(await res.json().catch(() => null), now()) : null
     if (mine !== generation) return
     if (next) {
-      tokens = from.since === undefined ? next : { ...next, since: from.since }
-      await vault.save(tokens).catch(() => {})
-    } else if (res && REFUSED.has(res.status)) await end()
+      await keep(from.since === undefined ? next : { ...next, since: from.since })
+    } else if (res && REFUSED.has(res.status) && tokens === from) {
+      await end()
+    }
   }
   // `stale` is a token the hub just refused: renewed unless that already happened.
   const access = async (stale?: string): Promise<string | null> => {
     const have = await load()
     if (!have) return null
+    if (unsaved && tokens)
+      await vault.save(tokens).then(
+        () => (unsaved = false),
+        () => {},
+      )
     if (have.access === stale || have.expiresAt - now() < EARLY_MS) {
       renewing ??= renew(have).finally(() => {
         renewing = null
@@ -86,6 +113,7 @@ export function createSession(origin: string, vault: Vault, post: Post, now = Da
     async signIn(next: Tokens) {
       generation++
       tokens = { ...next, since: now() }
+      unsaved = false
       await vault.save(tokens)
     },
     async signOut() {
@@ -95,7 +123,7 @@ export function createSession(origin: string, vault: Vault, post: Post, now = Da
         post(
           revokeUrl(origin),
           form({
-            client_id: clientId(origin),
+            client_id: clientId(origin, await vault.install()),
             token: have.refresh,
             token_type_hint: "refresh_token",
           }),

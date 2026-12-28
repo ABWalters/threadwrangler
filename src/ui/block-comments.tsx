@@ -327,18 +327,19 @@ export function createBlockComments(
         .comments()
         .flatMap(repliesTo)
         .filter((c) => place(c.anchor, stale(c.at)) !== key).length
-    const total = () => here.comments().length + here.fresh().length
+    // Only what still needs a look is counted: open comments and pending ones. Resolved ones are not.
     const open = () => here.comments().filter((t) => t.status !== "resolved").length
+    const total = () => open() + here.fresh().length
     const anchor = () => [...parts().values()].find((p) => partKey(p.anchor) === key)?.anchor
     const label = () =>
       [
-        `${total()} ${total() === 1 ? "comment" : "comments"}`,
-        waiting() ? `${waiting()} pending` : open() === 0 && !here.fresh().length ? "resolved" : "",
+        `${total()} open ${total() === 1 ? "comment" : "comments"}`,
+        waiting() ? `${waiting()} pending` : "",
       ]
         .filter(Boolean)
         .join(", ")
     return (
-      <Show when={total() > 0}>
+      <Show when={total() > 0 || waiting() > 0}>
         <div data-notes class="flex justify-end">
           <button
             type="button"

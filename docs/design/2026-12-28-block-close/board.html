@@ -1,0 +1,50 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Closing a block</title>
+<link rel="stylesheet" href="ui.css"><link rel="stylesheet" href="close.css"><style>
+@font-face{font-family:J;font-weight:100 800;src:url(../fonts/jetbrains-mono-latin-wght-normal.woff2)}
+body{margin:0;background:#fff;color:var(--ink);font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,1320px);margin:auto;padding:56px 32px 96px}
+h1,.s>h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0;text-wrap:balance}h1{font-size:46px;line-height:1.08}.s>h2{font-size:32px;line-height:1.15}
+.s>h2 span{font:600 13px/1 H;background:var(--pri);color:#fff;border-radius:99px;padding:6px 12px;margin-left:12px;vertical-align:7px;letter-spacing:0;white-space:nowrap}
+.intro,.s>p,.k{max-width:740px}.intro p{margin:16px 0 0}.s{margin-top:80px}.s>p{margin:10px 0 0;color:var(--mut)}
+.strip{display:flex;gap:24px;margin:20px -32px 0;padding:0 32px 14px;overflow-x:auto;align-items:flex-start}
+figure{margin:0;flex:none}figcaption{font-size:15px;line-height:1.42;color:var(--mut);margin-top:12px;max-width:370px}figcaption b{display:block;color:var(--ink);font-weight:600}
+.k{padding-left:22px}.k li{margin:10px 0}
+@media(max-width:860px){main{padding:32px 16px 72px}h1{font-size:36px}.strip{margin-inline:-16px;padding-inline:16px}}
+</style><main>
+<div class="intro"><h1>Closing a block</h1><p>Two changes to a page. An updated block is marked without taking a line. And you can close a block you are done with, which also tells the agent.</p><p><b>Recommended: A.</b> The page has no new controls at rest, and a closed block leaves no line behind in its place.</p></div>
+<section class="s"><h2>Today</h2><p>The red outlines show the rows that go in every option. The “✓ 1” pill is the comment count; the tick means all of them are resolved.</p><div class="strip" data-f="today"></div></section>
+<section class="s"><h2>A. Swipe, and a list at the end <span>Recommended</span></h2><p>The margin line alone says “updated”. Swipe a block left to close it, as you swipe a card on Home. Its weak spot: nothing on the page shows that you can swipe.</p><div class="strip" data-f="A-rest A-swipe A-after A-end A-ask"></div><div class="strip" data-f="A-ipad-touch A-ipad-pointer"></div></section>
+<section class="s"><h2>B. One dot for both</h2><p>Each block has a dot in the margin: filled when updated, a ring once read. Tap it to close. It is easy to find, but every block carries a mark, and the target lies in a 16-point margin beside text that opens a comment.</p><div class="strip" data-f="B-rest B-tap B-after"></div></section>
+<section class="s"><h2>C. In the comment card</h2><p>No new gesture. A tap on a block already opens the comment card, which gets a “Done with block” button. The keyboard comes up each time, so closing several blocks is slow.</p><div class="strip" data-f="C-rest C-card C-list"></div></section>
+<section class="s"><h2>The same in every option</h2><ul class="k">
+<li><b>A block is read as it is now:</b> once its end has been in view for 2 to 6 seconds. In A the line then turns pale until the agent’s next round. In B the dot becomes a ring, and in C it goes. Closing a block also counts as reading it.</li>
+<li><b>The time, “Show changes” and the word “Updated” go.</b> A screen reader still says “Updated”.</li>
+<li><b>Comments take no row.</b> The “✓ 1” pill goes: tap the text to see resolved comments. An open or pending count follows the last word. If that line is full, it sits in the gap below the block, which does not grow. On a card or table it sits in the corner.</li>
+<li><b>The chevron and Done differ.</b> The chevron folds a section on this device and tells nobody. Done closes the whole block on all your devices and tells the agent.</li>
+<li><b>An open question</b> offers “Skip and close”. The skip goes with your next Send. An action for you, a message to approve and work in progress cannot be closed.</li>
+<li><b>Undo</b> is in the snackbar, and “Reopen” works at any time. Comments you have not sent stay and still go with Send.</li>
+</ul></section>
+<section class="s"><h2>Questions for you</h2><ol class="k">
+<li><b>The agent changes a closed block. Does it come back?</b> Recommended: only if it now needs you, such as a new question. Any other change keeps it closed, and “2 done” gets a cobalt dot. The agent is told to put new news in a new block.</li>
+<li><b>Does closing a block wake the agent?</b> Recommended: no, as with resolving a comment. The agent sees it the next time it reads the thread. A skipped question still goes with Send and wakes it.</li>
+<li><b>May the agent remove a closed block?</b> Recommended: yes. It then leaves the “done” list without a “Removed” line, and stays in earlier versions.</li>
+</ol></section></main>
+<script src="screens.js"></script><script>
+const CAP = {
+  "today": ["Today", "An updated block with a resolved comment spends two rows of 28 points."],
+  "A-rest": ["At rest", "Solid line: not read yet. Pale: read, from this round. The open comments on block 2 follow its last word."],
+  "A-swipe": ["Swipe left", "The button is as tall as the block, so you see what will close. A long swipe closes it in one move."],
+  "A-after": ["Closed", "The block is gone and the page moves up. Undo stays for 6 seconds."],
+  "A-end": ["End of the page", "One line, “2 done”, opened here. A name shows the block; Reopen puts it back in its place."],
+  "A-ask": ["An open question", "It cannot be closed by accident: the button says “Skip and close”."],
+  "A-ipad-touch": ["iPad, touch", "The same swipe. The text moves into the left margin."],
+  "A-ipad-pointer": ["iPad with a trackpad, and the web", "Point at a block and a tick shows in the right margin. The D key does the same."],
+  "B-rest": ["At rest", "Filled: updated. Ring: read. A question has no ring until it is answered."],
+  "B-tap": ["Tap the dot", "The shaded circle is the target. It lies partly over the text."],
+  "B-after": ["Closed", "One 28-point line stays in the block’s place. Tap it to open the block."],
+  "C-rest": ["At rest", "A dot after the title."],
+  "C-card": ["Tap the block", "The card already exists; the button is new."],
+  "C-list": ["Closed blocks", "Nothing stays on the page. The list is in the ⋯ menu."],
+}
+for (const s of document.querySelectorAll("[data-f]")) s.innerHTML = s.dataset.f.split(" ").map((k) => `<figure id="${k}">${F[k]()}<figcaption><b>${CAP[k][0]}</b>${CAP[k][1]}</figcaption></figure>`).join("")
+</script></html>

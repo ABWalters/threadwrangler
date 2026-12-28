@@ -1,6 +1,5 @@
-// A block with its change mark: a bar in the margin, a line saying New or Updated, what it said when
-// it was last read, and a way to mark it unread again. Once read, a tap on the bar brings the line
-// back.
+// A block with its change mark. The mark is a bar in the margin and nothing else: no word and no
+// line of its own. A tap on the bar shows what changed, with a way to mark it unread once read.
 import type { BlockView, TreeNode } from "@threadwrangler/contract"
 import {
   clock,
@@ -13,7 +12,7 @@ import {
 } from "@threadwrangler/core"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Pressable, StyleSheet, View, type ViewInstance } from "react-native"
-import { Icon, T } from "../ui/kit.tsx"
+import { T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
 import { Block } from "./Block.tsx"
 import { usePage } from "./context.ts"
@@ -55,7 +54,6 @@ export function MarkedBlock({ block, error, mark: own, readOnly }: Props) {
   const finished = snapshot.view?.thread.state === "finished"
   const found = own === undefined ? snapshot.changes.marks[block.id] : (own ?? undefined)
   const mark = finished || block.work ? undefined : found
-  const [asked, setAsked] = useState(false)
   const [diffOpen, setDiffOpen] = useState(false)
   const before = diffOpen ? mark?.before : undefined
   const diff = useMemo(() => before && treeDiff(before.tree, block.tree), [before, block.tree])
@@ -69,39 +67,24 @@ export function MarkedBlock({ block, error, mark: own, readOnly }: Props) {
   useEffect(() => {
     if (unread && ref.current) return watch([block.id], ref.current, count)
   }, [unread, block.id, count, watch])
-  const badge = !!mark && mark.badge !== "gone"
-  const line = !!mark && (badge || asked || diffOpen)
   const word = mark?.kind === "new" ? "New" : "Updated"
+  const diffable = mark?.kind === "updated" && !!mark.before
   return (
     <View ref={ref} collapsable={false}>
       {mark ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${word} block: show details`}
-          accessibilityState={{ expanded: line }}
+          accessibilityLabel={`${word} block${diffable ? `: ${diffOpen ? "hide" : "show"} what changed` : ""}`}
+          accessibilityState={{ expanded: diffOpen }}
           hitSlop={{ left: 8, right: 8 }}
-          onPress={() => setAsked(!asked)}
+          disabled={!diffable}
+          onPress={() => setDiffOpen(!diffOpen)}
           style={[styles.bar, mark.read && styles.barRead]}
         />
       ) : null}
-      {line && mark ? (
+      {diffOpen && mark?.read ? (
         <View style={styles.line}>
-          {badge && (
-            <View style={[styles.badge, mark.read && styles.badgeRead]}>
-              <T style={[type.caption, type.bold, !mark.read && styles.badgeText]}>{word}</T>
-              {mark.read && <Icon name="checkmark" size={10} />}
-            </View>
-          )}
-          <T style={[type.caption, type.muted]}>{clock(block.updatedAt)}</T>
-          {mark.kind === "updated" && mark.before && (
-            <Link
-              label={diffOpen ? "Hide changes" : "Show changes"}
-              onPress={() => setDiffOpen(!diffOpen)}
-            />
-          )}
-          {mark.read && (
-            <Link label="Mark unread" onPress={() => page.changes.markUnread(block.id)} />
-          )}
+          <Link label="Mark unread" onPress={() => page.changes.markUnread(block.id)} />
         </View>
       ) : null}
       {apart ? (
@@ -143,15 +126,5 @@ const styles = StyleSheet.create({
   },
   barRead: { opacity: 0.35 },
   line: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10, minHeight: 28 },
-  badge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    borderRadius: 999,
-    backgroundColor: color.agent,
-  },
-  badgeRead: { backgroundColor: color.muted },
-  badgeText: { color: color.onPrimary },
   now: { color: color.agentInk, marginTop: 8 },
 })

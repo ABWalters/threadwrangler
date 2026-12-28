@@ -3,6 +3,7 @@
 
 import { anchorLabel, type BlockView, type Option, type Response } from "@threadwrangler/contract"
 import { clock } from "./clock.ts"
+import { blockLead } from "./parts.ts"
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -38,6 +39,14 @@ function lineOf(item: Response, blocks: BlockView[]): SentLine {
     const answer = [picked.join(", "), item.text].filter(Boolean).join(" · ")
     const question = item.shown?.question ?? ask?.question ?? "Question"
     return { label: "Answer", text: `${question} → ${answer}` }
+  }
+  if (item.kind === "close" || item.kind === "reopen") {
+    const name = block ? blockLead(block.tree) : ""
+    const what = item.kind === "close" ? "Done with" : "Reopened"
+    return {
+      label: item.kind === "close" ? "Done" : "Reopened",
+      text: name ? `${what} “${name}”` : `${what} a block`,
+    }
   }
   if (item.kind === "done") {
     const live = block?.interactive?.type === "action" ? block.interactive.label : undefined

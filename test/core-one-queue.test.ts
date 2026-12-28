@@ -111,6 +111,7 @@ test("the server of the next thread reaches the composer", () => {
       approvals: 0,
       rejections: 0,
       skips: 0,
+      closes: 0,
       marked: 0,
     },
     uploading: false,

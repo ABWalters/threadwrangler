@@ -93,7 +93,7 @@ const signIn = async () => {
   const oauth = location.search.includes("sig=") ? { oauth_query: location.search.slice(1) } : {}
   try {
     const data = await post("/api/auth/sign-in/email-otp", { email, otp: code.value, ...oauth })
-    location.assign(data.url ?? "/")
+    location.assign(form.dataset.back || data.url || "/")
     return
   } catch (error) {
     tries++

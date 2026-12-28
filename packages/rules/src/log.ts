@@ -9,6 +9,16 @@ export const HUB_STOPPED = "the server stopped before the nudge was sent"
 
 export type Reason = "no_listener" | "listener_lost" | "no_owner" | "hub_stopped" | "wake_failed"
 
+// Why a sign-in ended or a refresh was refused. Never a token, an address or an error's message.
+export type AuthReason =
+  | "unknown_token"
+  | "reused"
+  | "expired"
+  | "too_long"
+  | "session_ended"
+  | "owner_changed"
+  | "other"
+
 export type LogFact = {
   event:
     | "send_stored"
@@ -22,6 +32,8 @@ export type LogFact = {
     | "listener_lost"
     | "events_error"
     | "streams_closed"
+    | "refresh_refused"
+    | "signed_out"
     | "error"
   thread?: string
   batch?: string
@@ -30,7 +42,9 @@ export type LogFact = {
   nudge?: boolean
   items?: number
   route?: "event" | "wake" | "pickup"
-  reason?: Reason
+  reason?: Reason | AuthReason
+  // Which kind of sign-in it was: the browser, the app's install or an agent.
+  client?: "browser" | "app" | "agent"
   // Where an error happened, in our own words.
   where?: string
   tool?: string

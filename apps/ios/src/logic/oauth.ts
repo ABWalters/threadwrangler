@@ -1,5 +1,9 @@
 // The app's side of the hosted hub's OAuth sign-in: authorization code with PKCE. Pure, so it is
 // tested without a device. The hub's half is apps/cloudflare/src/auth/app-client.ts.
+//
+// Each install is its own OAuth client: its client id is the address of its metadata document on
+// the hub, with the install's random id in it. The hub keeps one grant family per client, so one
+// device's refresh cannot sign out another.
 
 export const REDIRECT = "threadwrangler://oauth/callback"
 export const SCOPE = "app offline_access"
@@ -7,7 +11,8 @@ export const SCOPE = "app offline_access"
 // `since` is when the owner signed in; renewals keep it.
 export type Tokens = { access: string; refresh: string; expiresAt: number; since?: number }
 
-export const clientId = (origin: string) => `${origin}/oauth/app-client.json`
+export const clientId = (origin: string, install: string) =>
+  `${origin}/oauth/app-client/${install}.json`
 export const tokenUrl = (origin: string) => `${origin}/api/auth/oauth2/token`
 export const revokeUrl = (origin: string) => `${origin}/api/auth/oauth2/revoke`
 const resource = (origin: string) => `${origin}/api`
@@ -20,10 +25,10 @@ export const form = (values: Record<string, string>) =>
 export const base64url = (base64: string) =>
   base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
 
-export const authorizeUrl = (origin: string, challenge: string, state: string) =>
+export const authorizeUrl = (origin: string, install: string, challenge: string, state: string) =>
   `${origin}/api/auth/oauth2/authorize?${form({
     response_type: "code",
-    client_id: clientId(origin),
+    client_id: clientId(origin, install),
     redirect_uri: REDIRECT,
     scope: SCOPE,
     resource: resource(origin),
@@ -44,20 +49,20 @@ export function codeFrom(callback: string, origin: string, state: string): strin
   return code
 }
 
-export const exchangeForm = (origin: string, code: string, verifier: string) =>
+export const exchangeForm = (origin: string, install: string, code: string, verifier: string) =>
   form({
     grant_type: "authorization_code",
-    client_id: clientId(origin),
+    client_id: clientId(origin, install),
     redirect_uri: REDIRECT,
     code,
     code_verifier: verifier,
     resource: resource(origin),
   })
 
-export const refreshForm = (origin: string, refresh: string) =>
+export const refreshForm = (origin: string, install: string, refresh: string) =>
   form({
     grant_type: "refresh_token",
-    client_id: clientId(origin),
+    client_id: clientId(origin, install),
     refresh_token: refresh,
     resource: resource(origin),
   })
@@ -69,6 +74,6 @@ export function readTokens(body: unknown, now: number): Tokens | null {
   return { access: b.access_token, refresh: b.refresh_token, expiresAt: now + seconds * 1000 }
 }
 
-// A hub that serves the app's client document is a hosted one.
-export const isHostedDocument = (origin: string, body: unknown) =>
-  (body as { client_id?: unknown } | null)?.client_id === clientId(origin)
+// A hub that serves this install's client document is a hosted one.
+export const isHostedDocument = (origin: string, install: string, body: unknown) =>
+  (body as { client_id?: unknown } | null)?.client_id === clientId(origin, install)
