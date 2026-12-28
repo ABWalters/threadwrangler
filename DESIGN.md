@@ -81,7 +81,8 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
   (`--shadow-sheet`, a token; in the iOS app `sheetShadow`). The sheet has no grabber and does not
   drag: it is a surface, not a sheet you pull. Nothing else is tinted this way. The board is
   [docs/design/2026-12-27-thread-header](docs/design/2026-12-27-thread-header/README.md). Dark: the side
-  panel takes its own `--side` and shadow values; the app is light only.
+  panel takes its own `--side` and shadow values; the app is light only. On the desk (wide screens, web) the bar and the title sit on the white sheet instead; see
+  [The desk](#the-desk-wide-screens-web).
 - **Serif carries meaning, sans runs the UI.** Newsreader for the brief headline, page title,
   block headings, the "Today" heading and questions (`--text-display`, `-title`, `-heading`,
   `-lede`). Hanken Grotesk for body, rows and controls. Body text is never serif.
@@ -109,25 +110,39 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
 
 ## The desk (wide screens, web)
 
-From 860 px Home is the desk (`src/ui/desk/`); below that it is the phone layout, which the desk
-does not change. The list stays on the left (brand, tabs, filter, one 49 px row per thread with
-bold for unread, the start composer at its foot), the middle column shows Today, and from 1280 px a
-right pane shows what is with the agent and what is coming back. The panes are fixed and the middle
-scrolls with the window. Widths: 320 px list from 860, 340 and 300 from 1280, 440 and 440 from
-1640. Pane edges are 1 px borders; no pane is tinted.
+From 860 px Home is the desk (`src/ui/desk/`); below that it is the phone layout, which the desk does
+not change. The desk is grey (`--desk`, `#eeeef1`) with one white sheet on it. The sheet holds the bar
+and the page, with 26 px corners on its left edge. The header is part of the sheet: the bar and the
+title are not a tinted band of their own there.
 
-A row opens its page in the middle without a reload, and the list stays where it is. The page keeps
-its own one bar (without the brand, which the list has) and scrolls with the window. From 1280 px
-the right pane lists the page's questions, its unread changes and the session's other threads,
-and the numbered stops are not drawn. Putting a page away opens its neighbour, with Undo. `[` or the
-header button hides the list, and the browser remembers it.
+- **One sidebar, on the left.** Open, it is 320 px from 860 px and 340 px from 1280 px. Its header is
+  the title as the filter ("12 threads need you" and its chevron), a button that hides the sidebar and
+  a plus that starts a thread (`C`). Under it is one row per thread: its title only. Bold means unread;
+  a count shows from two questions. The open thread unfolds to its numbered questions, and a number
+  jumps to that question. "With agent", "Coming back" (snoozed, with a time) and "Finished" are
+  closed lines under the list, with a count; each opens in place.
+- **Closed, a rail** of 64 px: the count (a link to Home) and one mark per thread that needs you, the
+  open one darker. On Home there is no toggle, since the threads are on the sheet.
+- **Home.** With nothing open, the threads sit on the sheet at reading size: title, time and the
+  question each asks. "With agent" and "Finished" follow, then the start box. Today is in the right
+  pane. The sidebar is a rail here, so the list is never drawn twice.
+- **The right pane, on the sheet.** From 1280 px it is 300 px (264 px below 1500 px). On a page it holds
+  the goal, the milestones and the session's other threads; on Home it holds Today. It has no surface
+  of its own. Its button sits at the top right and shows the number of questions while it is closed.
+  Below 1280 px the pane is not shown, and the page's numbered stops stand in.
+- **Reading size.** Body text is 17 px and the page title 42 px. The column is 680 px (600 px while the
+  right pane is open below 1500 px) and is centred between the sidebar and the right pane, so the text
+  moves sideways when a side closes.
+- **Changes.** The pale line beside a block already read is not drawn on the desk. An unread block keeps
+  its line. Phone and iPad keep it.
 
-Keys (the right pane names them): `J` and `K` move along the list (beside an open page they open the
-next or previous one), `Enter` opens, `Esc` goes back to Today, `1` to `9` answer the first open
-question, `N` goes to the next one, `R` writes a reply, `⌘↵` or `Ctrl+↵` sends and opens the next
-with Undo, `S` snoozes, `E` archives, `Z` undoes, `C` starts a thread. A field keeps every key,
-and so does a focused question card (there `J` and `K` step through its group). The Send button does
-not move you on.
+Keys: `[` shows or hides the list, `]` the details, `\` both, or opens both again. On Home `[` does
+nothing. Each side's choice is kept per device. A button names its key when pointed at. `J` and `K` move
+along the list (beside an open page they open the next or previous one), `Enter` opens, `Esc` goes back
+to Home, `1` to `9` answer the first open question, `N` goes to the next one, `R` writes a reply, `⌘↵`
+or `Ctrl+↵` sends and opens the next with Undo, `S` snoozes, `E` archives, `Z` undoes, `C` starts a
+thread. A field keeps every key, and so does a focused question card (there `J` and `K` step through its
+group). The Send button does not move you on.
 
 ## Activity and Needs you (two indicators, each fact once)
 

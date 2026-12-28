@@ -150,3 +150,86 @@ test("triage by keyboard: J and K, a number, and Ctrl+Enter sends and opens the 
   expect(woken).toHaveLength(0)
   cleanup()
 })
+
+test("] closes the details and \\ both; on Home the list stays a rail, since it is the sheet", async () => {
+  const { hub, cleanup } = tempHub()
+  hub.create({ id: "frost", title: "Frost alert", owner: "ses_a" })
+  hub.putBlock(
+    "frost",
+    "q",
+    '<Ask question="Which one?"><Option id="a">The first</Option><Option id="b">The second</Option></Ask>',
+  )
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const path = String(input)
+    if (path === "/api/home") return Response.json(await hub.home())
+    if (path === "/api/sessions") return Response.json({ sessions: [], lastUsed: null })
+    if (path === "/api/threads/frost") return Response.json(hub.view("frost"))
+    return new Response("{}", { status: 404 })
+  }) as unknown as typeof fetch
+  const { storage } = await import("../src/ui/platform.ts")
+  storage.set("threadwrangler:desk-list-hidden", "")
+  storage.set("threadwrangler:desk-details-hidden", "")
+  dom.win.history.pushState(null, "", "/")
+  const { render } = await import("solid-js/web")
+  const { Desk } = await import("../src/ui/desk/Desk.tsx")
+  const container = document.createElement("div")
+  document.body.append(container)
+  const dispose = render(() => <Desk />, container)
+  const desk = () => container.querySelector(".desk") as HTMLElement
+  const press = (key: string) =>
+    document.dispatchEvent(new dom.win.KeyboardEvent("keydown", { key, bubbles: true }) as never)
+
+  // Home: the threads are on the sheet, so the list does not open.
+  await until(() => container.querySelectorAll(".desk-home [data-row]").length === 1)
+  expect(container.querySelectorAll(".desk-left .desk-row")).toHaveLength(0)
+  press("[")
+  expect(desk().classList.contains("no-list")).toBe(true)
+  press("]")
+  expect(desk().classList.contains("no-details")).toBe(true)
+  press("]")
+  expect(desk().classList.contains("no-details")).toBe(false)
+
+  // A page: [ shows the list again, and \ closes both at once, then opens both.
+  container.querySelector<HTMLAnchorElement>('[data-row="frost"]')?.click()
+  await until(() => dom.win.location.pathname === "/thread/frost")
+  await until(() => container.querySelector(".desk-nest li") !== null)
+  press("\\")
+  expect(desk().classList.contains("no-list")).toBe(true)
+  expect(desk().classList.contains("no-details")).toBe(true)
+  press("\\")
+  expect(desk().classList.contains("no-list")).toBe(false)
+  expect(desk().classList.contains("no-details")).toBe(false)
+  dispose()
+  cleanup()
+})
+
+test("the open thread unfolds its questions in the list, numbered", async () => {
+  const { hub, cleanup } = tempHub()
+  hub.create({ id: "frost", title: "Frost alert", owner: "ses_a" })
+  hub.putBlock(
+    "frost",
+    "q",
+    '<Ask question="Which one?"><Option id="a">The first</Option><Option id="b">The second</Option></Ask>',
+  )
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    const path = String(input)
+    if (path === "/api/home") return Response.json(await hub.home())
+    if (path === "/api/sessions") return Response.json({ sessions: [], lastUsed: null })
+    if (path === "/api/threads/frost") return Response.json(hub.view("frost"))
+    return new Response("{}", { status: 404 })
+  }) as unknown as typeof fetch
+  dom.win.history.pushState(null, "", "/thread/frost")
+  const { render } = await import("solid-js/web")
+  const { Desk } = await import("../src/ui/desk/Desk.tsx")
+  const container = document.createElement("div")
+  document.body.append(container)
+  const dispose = render(() => <Desk />, container)
+  await until(() => container.querySelector(".desk-nest li") !== null)
+  const stop = container.querySelector(".desk-nest li")
+  expect(stop?.textContent).toContain("1")
+  expect(stop?.textContent).toContain("Which one?")
+  // Only the open row unfolds.
+  expect(container.querySelectorAll(".desk-nest")).toHaveLength(1)
+  dispose()
+  cleanup()
+})

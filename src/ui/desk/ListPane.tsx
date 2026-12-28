@@ -1,38 +1,32 @@
-// The list that stays: brand, tabs, one compact row per thread and the start composer.
+// The desk's one sidebar. Open, it lists the threads; the open one unfolds to its questions.
+// Closed, it is a thin rail with the count and one mark per thread. On Home the threads are on the
+// sheet, so the sidebar stays a rail there. "With agent" and "Finished" are closed lines under the
+// list.
 import type { HomeEntry, Stale } from "@threadwrangler/contract"
-import {
-  backLine,
-  backUnseen,
-  deskRow,
-  type HomeSnapshot,
-  type HomeTab,
-  sentLine,
-  withStarting,
-} from "@threadwrangler/core"
+import { deskRow, type HomeSnapshot, withStarting } from "@threadwrangler/core"
 import { createEffect, For, on, Show } from "solid-js"
 import { AwayLinks } from "../components/Away.tsx"
+import { jumpToBlock } from "../components/jump.ts"
 import { NudgeButton } from "../components/NudgeButton.tsx"
-import { Orb } from "../components/Orb.tsx"
 import { RequestCard } from "../components/RequestCard.tsx"
 import { ShelfCard } from "../components/ShelfCard.tsx"
 import { Icon } from "../components/ui.tsx"
-import { Tabs } from "../Home.tsx"
-import { PlanStrip } from "../Plan.tsx"
-import { storage } from "../platform.ts"
 import { SessionFilter } from "../SessionFilter.tsx"
-import { StartPill } from "../StartPill.tsx"
-import { notSent } from "../sends.ts"
 import { state as start } from "../startDraft.ts"
-import "../shelf.css"
+import { ComingBack, DeskFold } from "./DeskFold.tsx"
+import { deskStops } from "./stops.ts"
 
 export function ListPane(props: {
   state: HomeSnapshot
-  choose: (tab: HomeTab) => void
-  chooseSessions: (ids: string[]) => void
-  reread: () => void
+  // On Home the list is the sheet: the pane is only the rail, and it does not open.
+  home: boolean
+  hidden: boolean
   // The row that is open or under the keyboard.
   current?: string | null
+  reread: () => void
+  chooseSessions: (ids: string[]) => void
   onHide: () => void
+  onStart: () => void
 }) {
   let rows: HTMLDivElement | undefined
   // The current row stays in sight as it moves.
@@ -44,56 +38,55 @@ export function ListPane(props: {
       },
     ),
   )
+  const open = () => props.state.fresh.concat(props.state.shown)
   return (
-    <aside class="desk-pane desk-left" aria-label="Threads">
-      <div class="desk-bar">
-        <Orb size={16} />
-        <a href="/" class="text-ui font-semibold text-foreground no-underline">
-          Threadwrangler
-        </a>
-        <button
-          type="button"
-          class="desk-toggle ml-auto"
-          title="Hide the list ([)"
-          onClick={props.onHide}
-        >
-          <Icon name="back" />
-          <span class="sr-only">Hide the list</span>
-        </button>
-      </div>
-      <div class="desk-tabs">
-        <SessionFilter
-          title={props.state.title}
-          sessions={props.state.sessions}
-          selected={props.state.picked}
-          onChange={props.chooseSessions}
-        >
-          <div class="mt-3">
-            <Tabs active={props.state.tab} counts={props.state.counts} onChoose={props.choose} />
-          </div>
-        </SessionFilter>
-      </div>
-      <div ref={rows} class="desk-scroll px-2 pb-3">
-        <For each={withStarting(props.state.requests, start(), props.state.now)}>
-          {(request) => (
-            <div class="mb-2">
-              <RequestCard request={request} reread={props.reread} />
-            </div>
-          )}
-        </For>
-        <For each={props.state.fresh.concat(props.state.shown)}>
-          {(entry) => (
-            <Row
-              entry={entry}
-              now={props.state.now}
-              current={props.current}
-              reread={props.reread}
-            />
-          )}
-        </For>
-        <Show when={props.state.finished.length > 0}>
-          <h2 class="px-3 pt-3 pb-1 text-small font-medium text-muted-foreground">Finished</h2>
-          <For each={props.state.finished}>
+    <aside class="desk-pane desk-left" aria-label="Threads" classList={{ rail: props.hidden }}>
+      <Show
+        when={!props.hidden}
+        fallback={
+          <Rail
+            count={props.state.counts.needs}
+            marks={open().map((e) => e.thread.id === props.current)}
+            home={props.home}
+            onShow={props.onHide}
+          />
+        }
+      >
+        <div class="desk-bar">
+          <button
+            type="button"
+            class="desk-toggle"
+            title="Hide the list ([)"
+            onClick={props.onHide}
+          >
+            <Icon name="panel" />
+            <span class="sr-only">Hide the list</span>
+          </button>
+          <SessionFilter
+            title={props.state.title}
+            sessions={props.state.sessions}
+            selected={props.state.picked}
+            onChange={props.chooseSessions}
+          />
+          <button
+            type="button"
+            class="desk-toggle ml-auto"
+            title="Start a thread (C)"
+            aria-label="Start a thread"
+            onClick={props.onStart}
+          >
+            <Icon name="plus" />
+          </button>
+        </div>
+        <div ref={rows} class="desk-scroll px-2 pb-3">
+          <For each={withStarting(props.state.requests, start(), props.state.now)}>
+            {(request) => (
+              <div class="mb-2">
+                <RequestCard request={request} reread={props.reread} />
+              </div>
+            )}
+          </For>
+          <For each={open()}>
             {(entry) => (
               <Row
                 entry={entry}
@@ -103,51 +96,99 @@ export function ListPane(props: {
               />
             )}
           </For>
-        </Show>
-        <div class="px-3 pt-1">
-          <Show when={props.state.fresh.length + props.state.shown.length === 0}>
-            <p class="py-4 text-small text-muted-foreground">
-              {props.state.nothingHere ?? "Nothing here."}
-            </p>
+          <div class="px-3 pt-1">
+            <Show when={open().length === 0}>
+              <p class="py-4 text-small text-muted-foreground">
+                {props.state.nothingHere ?? "Nothing here."}
+              </p>
+            </Show>
+            <Show when={props.state.elsewhere}>
+              <p class="py-2 text-small text-muted-foreground">
+                {props.state.elsewhere}{" "}
+                <button type="button" class="text-link" onClick={() => props.chooseSessions([])}>
+                  Show all sessions
+                </button>
+              </p>
+            </Show>
+          </div>
+          <Show when={props.state.moving.length > 0}>
+            <DeskFold label="With agent" count={props.state.moving.length}>
+              <For each={props.state.moving}>
+                {(entry) => (
+                  <Row
+                    entry={entry}
+                    now={props.state.now}
+                    current={props.current}
+                    reread={props.reread}
+                  />
+                )}
+              </For>
+            </DeskFold>
           </Show>
-          <Show when={props.state.elsewhere}>
-            <p class="py-2 text-small text-muted-foreground">
-              {props.state.elsewhere}{" "}
-              <button type="button" class="text-link" onClick={() => props.chooseSessions([])}>
-                Show all sessions
-              </button>
-            </p>
+          <ComingBack state={props.state} />
+          <Show when={props.state.finished.length > 0}>
+            <DeskFold label="Finished" count={props.state.finished.length}>
+              <For each={props.state.finished}>
+                {(entry) => (
+                  <Row
+                    entry={entry}
+                    now={props.state.now}
+                    current={props.current}
+                    reread={props.reread}
+                  />
+                )}
+              </For>
+            </DeskFold>
           </Show>
-          <AwayLinks entries={props.state.away} base="/" />
-          <a href="/settings" class="inline-flex min-h-11 items-center text-small text-link">
-            Settings
-          </a>
+          <div class="px-3 pt-3">
+            <AwayLinks entries={props.state.away} base="/" />
+            <a href="/settings" class="inline-flex min-h-11 items-center text-small text-link">
+              Settings
+            </a>
+          </div>
         </div>
-      </div>
-      <StartPill onSent={props.reread} />
+      </Show>
     </aside>
   )
 }
 
-function Row(props: {
+// Closed: the count and a mark per thread that needs you, the open one darker. Home has no toggle,
+// since its threads are on the sheet already.
+function Rail(props: { count: number; marks: boolean[]; home: boolean; onShow: () => void }) {
+  return (
+    <div class="desk-rail">
+      <Show when={!props.home}>
+        <button type="button" class="desk-toggle" title="Show the list ([)" onClick={props.onShow}>
+          <Icon name="panel" />
+          <span class="sr-only">Show the list</span>
+        </button>
+      </Show>
+      <Show when={!props.home} fallback={<b title={`${props.count} need you`}>{props.count}</b>}>
+        <a href="/" class="desk-rail-count" title="All threads">
+          <b title={`${props.count} need you`}>{props.count}</b>
+        </a>
+      </Show>
+      <span class="desk-marks" aria-hidden="true">
+        <For each={props.marks}>{(on) => <i classList={{ on }} />}</For>
+      </span>
+    </div>
+  )
+}
+
+// One thread in the list: its title (bold when unread) and a count when more than one question
+// waits. The open one unfolds to its questions, from the page.
+export function Row(props: {
   entry: HomeEntry
   now: number
   current?: string | null
+  // On Home the row also says when and what it asks: the list beside a page says neither.
+  home?: boolean
   reread: () => void
 }) {
   const row = () => deskRow(props.entry, props.now)
-  const back = () => backUnseen(props.entry.thread, storage)
-  // Something the hub has not had says so before anything else.
-  const unsent = () => notSent(row().id)
-  const returnedLine = () => !props.entry.sent && !!back()
-  const line = () => {
-    const kept = unsent()
-    if (kept) return kept
-    const sent = props.entry.sent
-    const returned = back()
-    if (sent) return sentLine(sent, props.now)
-    return returned ? backLine(returned).join(" · ") : row().line
-  }
+  const here = () => props.current === row().id
+  const count = () =>
+    row().blocked ? "Blocked" : props.entry.needsYou > 1 ? String(props.entry.needsYou) : null
   return (
     <ShelfCard id={row().id} title={row().title} reread={props.reread}>
       <a
@@ -155,32 +196,49 @@ function Row(props: {
         href={`/thread/${encodeURIComponent(row().id)}`}
         class="desk-row"
         data-row={row().id}
-        aria-current={props.current === row().id ? "true" : undefined}
+        aria-current={here() ? "true" : undefined}
       >
-        <span class="row-span-2 flex self-center">
-          <Orb size={24} id={row().id} state={row().orb} />
-        </span>
-        <span class={`truncate text-ui ${row().unread ? "font-bold" : "font-medium"}`}>
+        <span
+          class={`truncate text-ui ${row().unread ? "font-bold" : "font-medium"}`}
+          classList={{ "font-serif": here() }}
+        >
           {row().title}
         </span>
-        <time class="text-right text-small text-muted-foreground tabular-nums">{row().age}</time>
-        <span
-          class={`truncate text-small ${unsent() ? "text-destructive" : row().sending ? "text-agent-ink" : row().old || returnedLine() ? "text-muted-foreground" : "text-foreground"}`}
-          title={line()}
-        >
-          {line()}
-        </span>
-        <span
-          class={`text-right text-small font-medium ${row().blocked ? "text-destructive" : "text-agent-ink"}`}
-        >
-          {row().alert}
-        </span>
-        <Show when={row().plan}>
-          {(plan) => <PlanStrip plan={plan()} class="col-start-2 col-span-2" />}
+        <Show when={props.home}>
+          <time class="text-right text-small text-muted-foreground tabular-nums">{row().age}</time>
+        </Show>
+        <Show when={count()}>
+          {(text) => (
+            <span
+              class="desk-count text-small font-semibold"
+              classList={{ "text-destructive": row().blocked }}
+            >
+              {text()}
+            </span>
+          )}
+        </Show>
+        <Show when={props.home}>
+          <span class="desk-ask truncate text-small text-muted-foreground">
+            {props.entry.question ?? row().line}
+          </span>
         </Show>
       </a>
+      <Show when={here() && deskStops().length > 0}>
+        <ol class="desk-nest">
+          <For each={deskStops()}>
+            {(stop, i) => (
+              <li>
+                <button type="button" onClick={() => jumpToBlock(stop.block, stop.question)}>
+                  <i>{i() + 1}</i>
+                  <span>{stop.label}</span>
+                </button>
+              </li>
+            )}
+          </For>
+        </ol>
+      </Show>
       <Show when={props.entry.stale && props.entry.thread.state !== "finished"}>
-        <div class="px-11 pb-1">
+        <div class="px-3 pb-1">
           <NudgeButton
             thread={row().id}
             stale={props.entry.stale as Stale}

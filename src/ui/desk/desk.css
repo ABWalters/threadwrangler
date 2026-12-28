@@ -1,10 +1,47 @@
-/* The wide layout: fixed panes beside a middle column that still scrolls with the window, so the
-   page's own scrolling, reading and jumps work as they do on a phone. */
-:root:has(.desk) {
+/* The desk (DESIGN.md "The desk"): one sidebar and one white sheet on a grey desk, and a right pane
+   on the sheet. The sidebar closes to a rail; the right pane goes away. Both widths are set here, so
+   a closed side is a width of its own. The middle keeps its own reading column and scrolls with the
+   window. */
+.desk {
   --desk-left: 320px;
   --desk-right: 0px;
-  --desk-bar: 56px;
+  --desk-bar: 60px;
+  --column-prose: 680px;
+  /* The reading size on a wide screen, as on iPad. */
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-title: 2.625rem;
+  --text-title--line-height: 1.1;
+  position: relative;
+  min-height: 100dvh;
+  background: var(--desk);
 }
+@media (min-width: 1280px) {
+  .desk {
+    --desk-left: 340px;
+    --desk-right: 300px;
+  }
+}
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .desk {
+    --desk-right: 264px;
+  }
+  .desk:not(.no-details) {
+    --column-prose: 600px;
+  }
+}
+.desk.no-list {
+  --desk-left: 64px;
+}
+.desk.no-details {
+  --desk-right: 0px;
+}
+:root:has(.desk) .snack-wrap {
+  left: var(--desk-left);
+  right: var(--desk-right);
+}
+
+/* The panes sit on the desk (the sidebar) or on the sheet (the right pane): no surface of their own. */
 .desk-pane {
   position: fixed;
   z-index: 20;
@@ -13,39 +50,59 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  background: var(--background);
+  background: transparent;
+  transition: width 0.22s cubic-bezier(0.3, 0, 0.1, 1);
 }
 .desk-left {
   left: 0;
   width: var(--desk-left);
-  border-right: 1px solid var(--border);
 }
 .desk-right {
   display: none;
   right: 0;
   width: var(--desk-right);
-  border-left: 1px solid var(--border);
+  background: transparent;
 }
-.desk-main {
-  min-height: 100dvh;
-  margin-left: var(--desk-left);
-  margin-right: var(--desk-right);
+@media (min-width: 1280px) {
+  .desk .desk-right {
+    display: flex;
+  }
+  .desk.no-details .desk-right {
+    display: none;
+  }
 }
 .desk-bar {
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   min-height: var(--desk-bar);
   box-sizing: border-box;
-  padding: 0 1.25rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0 1rem 0 0.75rem;
 }
-.desk-column {
-  max-width: var(--column-prose);
-  margin-inline: auto;
-  padding: 2.25rem 2rem 4rem;
-  box-sizing: border-box;
+.desk-left .desk-bar {
+  align-items: flex-start;
+  padding: 12px 0.5rem 0 0.75rem;
+}
+.desk-left .session-row {
+  margin-top: 0;
+  flex: 1;
+  min-width: 0;
+}
+.desk-left .session-row .min-h-11 {
+  min-height: 36px;
+}
+.desk-details-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.desk .session-title {
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.desk-right .desk-bar {
+  min-height: var(--desk-bar);
 }
 .desk-scroll {
   flex: 1;
@@ -54,41 +111,225 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-.desk-tabs {
-  padding: 0.625rem 0.75rem 0.5rem;
-}
-.desk-tabs [role="tablist"] button {
-  gap: 0.3rem;
-  padding-inline: 0.6rem;
-  white-space: nowrap;
-}
-.desk-tabs > * {
-  margin-top: 0;
+.desk-left .desk-scroll {
+  padding: 0 0.5rem 1rem;
 }
 
-/* One compact row per thread. */
-.desk-left .shelf-slide > a.desk-row {
-  display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-  align-content: center;
-  column-gap: 12px;
-  width: 100%;
-  min-height: 49px;
-  box-sizing: border-box;
-  padding: 5px 12px;
-  border-radius: 10px;
+/* The sheet: the middle column, white, with the desk's grey to its left. */
+.desk-main {
+  position: relative;
+  min-width: 0;
+  min-height: 100dvh;
+  margin-left: var(--desk-left);
   background: var(--background);
+  border-radius: 26px 0 0 26px;
+  box-shadow: var(--shadow-desk);
+  transition: margin-left 0.22s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.desk-main .page-bar {
+  position: sticky;
+  z-index: 15;
+  top: 0;
+  background: var(--background);
+}
+.desk .desk-main .page-bar.page-single {
+  padding-left: 1.25rem;
+  padding-right: 6.5rem;
+}
+/* The bar spans the sheet. The status is two quiet words, with no pill and no time. */
+.desk .desk-main .page-bar > div {
+  max-width: none;
+  margin-inline: 0;
+}
+.desk .desk-main .page-bar > div > div > p {
+  height: auto;
+  padding-inline: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--text-ui);
+}
+.desk .desk-main .page-bar > div > div > p > span:nth-child(3) {
+  display: none;
+}
+/* A page's top and sheet are one white surface on the desk; the sheet has no corners of its own. */
+.desk .thread-top {
+  background: var(--background);
+}
+.desk .thread-sheet {
+  border-radius: 0;
+  box-shadow: none;
+}
+.desk .desk-main .page-single {
+  padding-left: 2rem;
+  padding-right: var(--edge-gutter);
+}
+@media (min-width: 1280px) {
+  .desk .desk-main .page-single {
+    padding-right: calc(var(--desk-right) + 2rem);
+  }
+  .desk .sliver {
+    display: none;
+  }
+  .desk .page-bar-dot {
+    display: none;
+  }
+}
+.desk .page-bar-dot {
+  display: none;
+}
+/* The brand is the rail's count, which leads back to Home. */
+.desk .desk-main .page-bar-nav {
+  display: none;
+}
+.desk-rail > a {
+  color: var(--agent-ink);
+  text-decoration: none;
+}
+
+/* Home: the threads on the sheet, at reading size. */
+/* Centred in the sheet beside the right pane, as a page's column is. */
+.desk-home {
+  box-sizing: border-box;
+  width: calc(100% - var(--desk-right));
+  max-width: calc(var(--column-prose) + 4rem);
+  margin-inline: auto;
+  padding: 2.25rem 2rem 9rem;
+}
+.desk-home .session-title {
+  white-space: nowrap;
+}
+.desk-home .session-title {
+  font-size: 2.625rem;
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -0.018em;
+}
+.desk-start .start-dock {
+  position: static;
+  padding: 1.5rem 0 0;
+}
+.desk-start .start-dock > div {
+  width: 100%;
+  padding: 0;
+}
+
+/* The desk's own top-right toggle for the right pane; below 1280 px the pane is not shown. */
+.desk .desk-details-toggle {
+  position: fixed;
+  z-index: 25;
+  top: 12px;
+  /* Left of the app's Activity dot, which sits in the corner. */
+  right: 56px;
+  display: flex;
+  width: auto;
+  min-width: 36px;
+  height: 36px;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 18px;
+}
+.desk .desk-details-toggle b {
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--agent-ink);
+}
+@media (max-width: 1279px) {
+  .desk .desk-details-toggle {
+    display: none;
+  }
+}
+
+/* Toggles: the button names its key when pointed at (the title attribute). */
+.desk-toggle {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.desk-toggle:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+/* The rail: the count, a mark per thread that needs you, the open one darker. */
+.desk-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+}
+.desk-rail b {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--agent-ink);
+}
+.desk-marks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  margin-top: 14px;
+}
+.desk-marks i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--border-strong);
+}
+.desk-marks i.on {
+  width: 24px;
+  background: var(--foreground);
+}
+
+/* One compact row per thread: a title, and a count when more than one question waits. */
+.desk .shelf-slide > a.desk-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: transparent;
   color: var(--foreground);
   text-decoration: none;
 }
 .desk-row:hover {
   background: var(--muted);
 }
-.desk-row[aria-current="true"] {
-  background: var(--muted);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+.desk-row > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.desk-left button.shelf-more:not(.gutter) {
+.desk-row .desk-count {
+  font-size: var(--text-small);
+  color: var(--agent-ink);
+}
+.desk-row .desk-count.text-destructive {
+  color: var(--destructive);
+}
+.desk-row[aria-current="true"] {
+  background: transparent;
+}
+.desk-row[aria-current="true"] > span:first-child {
+  font-size: 1.1875rem;
+  line-height: 1.3;
+  white-space: normal;
+  padding: 2px 0;
+}
+.desk-left .shelf-more:not(.gutter) {
   top: 3px;
   right: 8px;
   width: 22px;
@@ -103,21 +344,103 @@
   pointer-events: auto;
 }
 
-/* The start composer sits at the foot of the list, not over the page. */
-.desk-left .start-dock {
-  position: static;
+/* The open row's questions, numbered, under its title. */
+.desk-nest {
+  margin: 0;
+  padding: 2px 10px 10px;
+  list-style: none;
 }
-.desk-left .start-dock > div {
+.desk-nest li button {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 4px;
   width: 100%;
-  max-height: 70dvh;
-  overflow-y: auto;
-  padding: 0.625rem 0.75rem 0.875rem;
-  pointer-events: auto;
+  padding: 4px 0;
+  font-size: var(--text-ui);
+  line-height: 1.4;
+  text-align: left;
+  color: var(--foreground);
+  cursor: pointer;
 }
-.desk-left .start-box {
-  pointer-events: auto;
+.desk-nest i {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--agent-ink);
 }
 
+/* Home's rows: title and time, then what it asks. */
+.desk .desk-home .shelf-slide > a.desk-row {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 16px;
+  row-gap: 1px;
+  padding: 9px 16px;
+  margin: 0 -16px;
+  border-radius: 14px;
+}
+.desk-home .desk-row > span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+.desk-home .desk-row time {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: var(--text-small);
+  color: var(--muted-foreground);
+  text-align: right;
+  white-space: nowrap;
+}
+.desk-home .desk-row .desk-count {
+  grid-column: 3;
+  grid-row: 1;
+  white-space: nowrap;
+}
+.desk-ask {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The closed lines: "With agent 3", "Finished 7". */
+.desk-fold {
+  margin-top: 8px;
+}
+.desk-fold-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 10px;
+  color: var(--muted-foreground);
+  font-size: var(--text-ui);
+  cursor: pointer;
+}
+.desk-fold-line span {
+  font-variant-numeric: tabular-nums;
+}
+.desk-fold-line svg {
+  margin-left: auto;
+}
+.desk-fold-line:hover {
+  color: var(--foreground);
+}
+.desk-fold-rows {
+  padding-left: 0;
+}
+.desk-home .desk-fold {
+  margin-top: 16px;
+}
+.desk-home .desk-fold-line {
+  min-height: 40px;
+  padding: 0 0;
+  font-size: var(--text-body);
+}
+
+/* The right pane's lists. */
 .desk-list {
   margin: 0.25rem -0.625rem 0;
   padding: 0;
@@ -148,110 +471,26 @@ button.desk-item {
 button.desk-item:hover {
   background: var(--muted);
 }
-
-/* An open page: its bar stays at the top of the middle column, and the brand is the list's. */
-.desk-main .page-bar {
-  position: sticky;
-  z-index: 15;
-  top: 0;
-  background: var(--background);
-  border-bottom: 1px solid var(--border);
-}
-.desk:not(.no-list) .page-bar-nav {
-  display: none;
-}
-.desk .desk-main .page-single {
-  padding-left: 2rem;
-  padding-right: var(--edge-gutter);
-}
-.desk .page-bar-dot {
-  display: block;
-}
-:root:has(.desk) .snack-wrap {
-  left: var(--desk-left);
-  right: var(--desk-right);
+.desk-right .desk-scroll {
+  padding-right: 1.5rem;
 }
 
-/* Hiding the list ([). */
-.desk-toggle {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
+/* A change's pale line beside a block already read: no line. Unread changes keep theirs. */
+.desk .change-bar.change-read::before {
   background: transparent;
-  color: var(--muted-foreground);
-  cursor: pointer;
-}
-.desk-toggle:hover {
-  background: var(--muted);
-}
-.desk-show {
-  position: fixed;
-  z-index: 25;
-  top: 12px;
-  left: 10px;
-}
-.desk.no-list .desk-left {
-  display: none;
-}
-.desk.no-list .desk-main > .desk-bar {
-  padding-left: 3.5rem;
 }
 
-@media (min-width: 1280px) {
-  :root:has(.desk) {
-    --desk-left: 340px;
-    --desk-right: 300px;
-  }
-  .desk-right {
-    display: flex;
-  }
-  /* The pane lists the questions, so the stops step aside and the column is centred. */
-  .desk .sliver {
-    display: none;
-  }
-  .desk .desk-main .page-single {
-    padding-right: 2rem;
-  }
-  .desk .page-bar-dot {
-    display: none;
-  }
-}
-@media (min-width: 1640px) {
-  :root:has(.desk) {
-    --desk-left: 440px;
-    --desk-right: 440px;
-  }
-}
-/* After the widths above, so a hidden list wins at every width. */
-@media (min-width: 860px) {
-  :root:has(.desk.no-list) {
-    --desk-left: 0px;
+@media (prefers-reduced-motion: reduce) {
+  .desk-pane,
+  .desk-main {
+    transition: none;
   }
 }
 
-/* The keys, at the foot of the right pane. */
-.desk-keys {
+.desk-foot {
   display: flex;
-  flex: none;
   flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: 0.75rem 1.25rem 1rem;
-  border-top: 1px solid var(--border);
+  gap: 4px 16px;
+  margin-top: 24px;
   font-size: var(--text-small);
-  color: var(--muted-foreground);
-}
-.desk-keys kbd {
-  display: inline-grid;
-  min-width: 20px;
-  height: 20px;
-  margin-right: 5px;
-  padding: 0 5px;
-  place-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 5px;
-  font: 500 var(--text-caption) / 1 var(--font-sans);
 }

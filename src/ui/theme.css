@@ -42,6 +42,9 @@
   --muted: #f4f4f5;
   /* The thread page's tinted top, and the upward shadow of the white sheet under it. */
   --side: #f7f7f8;
+  /* The desk's grey behind its one white sheet (web, wide screens only; DESIGN.md "The desk"). */
+  --desk: #eeeef1;
+  --shadow-desk: 0 0 40px oklch(0.2 0.01 70 / 0.08);
   --shadow-sheet: 0 -4px 20px oklch(0.2 0.01 70 / 0.06);
   --muted-foreground: #6b6e76;
   --border: #e4e4e7;
