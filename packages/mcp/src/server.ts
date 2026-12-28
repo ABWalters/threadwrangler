@@ -8,7 +8,13 @@ import type { SkillsExtension } from "@modelcontextprotocol/server/ext/skills"
 import { STATES, type Thread } from "@threadwrangler/contract"
 import type { ToolName } from "@threadwrangler/guidance"
 import type { Hub } from "@threadwrangler/rules"
-import { agentResponse, HubError, numbered } from "@threadwrangler/rules"
+import {
+  agentResponse,
+  HubError,
+  isWorkProse,
+  numbered,
+  WORK_PROSE_TEXT,
+} from "@threadwrangler/rules"
 import { z } from "zod"
 import { registerAssetTool } from "./asset-tool.ts"
 import {
@@ -120,6 +126,10 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
     const text = hub.planHint(thread)
     return text ? `\n${text}` : ""
   }
+  // A block of plain prose that starts "Working on" is saved, and the reply says to write work as a
+  // WorkInProgress block (work-prose.ts).
+  const workCheck = (blocks: { kind: string; mdx: string }[]) =>
+    blocks.some((b) => isWorkProse(b.kind, b.mdx)) ? `\n${WORK_PROSE_TEXT}` : ""
 
   server.registerResource(
     "threadwrangler-card",
@@ -225,7 +235,8 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
           warningText([...warnings, ...unread]) +
           hint(thread) +
           titleCheck(thread) +
-          planCheck(thread),
+          planCheck(thread) +
+          workCheck([{ kind, mdx }]),
       )
     },
   )
@@ -259,9 +270,13 @@ export function createMcpServer(hub: Hub, options: McpOptions): McpServer {
       const warnings = saved.flatMap((b) => b.warnings)
       const paths = blocks.map((b) => b.mdx)
       const all = [...warnings, ...(await loose(thread, paths))]
+      const prose = saved.map((b) => ({
+        kind: b.kind,
+        mdx: blocks.find((x) => x.id === b.id)?.mdx ?? "",
+      }))
       return cardResult(
         card,
-        `Saved ${saved.length} blocks in ${thread}: ${ids}.${archived} Page: ${link}${warningText(all)}${hint(thread)}${titleCheck(thread)}${planCheck(thread)}`,
+        `Saved ${saved.length} blocks in ${thread}: ${ids}.${archived} Page: ${link}${warningText(all)}${hint(thread)}${titleCheck(thread)}${planCheck(thread)}${workCheck(prose)}`,
       )
     },
   )
