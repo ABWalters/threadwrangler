@@ -2094,8 +2094,8 @@ export class Hub {
     const view = this.view(id)
     const { owner } = view.thread
     const session = owner ? ((await this.desk.session(owner)) ?? null) : null
-    // A page that is not archived keeps its chat open, so a stored pin is in force.
-    const pinned = owner !== null && !view.thread.archived && this.store.readPins().includes(owner)
+    // The chat's pin, not the page's: an archived page of a chat with another open thread is pinned.
+    const pinned = owner !== null && this.pinnedChats(this.list()).has(owner)
     return { ...view, session, pinned, sizes: this.sizesOf(id, view.blocks) }
   }
 
