@@ -54,6 +54,8 @@ export function hubClient(fetch: Fetch, base = "") {
       headers: { "content-type": "application/json" },
       ...(input.body === undefined ? {} : { body: JSON.stringify(input.body) }),
     })
+    // A success with no body (204) has nothing to read.
+    if (response.ok && response.status === 204) return undefined as HubApi[K]["response"]
     const data = await response.json()
     if (!response.ok) throw new Error((data as ErrorBody).error ?? `HTTP ${response.status}`)
     return data as HubApi[K]["response"]
