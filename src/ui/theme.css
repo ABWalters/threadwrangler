@@ -83,6 +83,12 @@
   --tone-warn-bar: oklch(0.7 0.12 75);
   --tone-caution: oklch(0.96 0.02 27);
   --tone-caution-bar: oklch(0.55 0.16 27);
+  /* The icon of a callout. The bar is too pale to carry one for note, tip and warning. */
+  --tone-neutral-mark: #6b6e76;
+  --tone-attention-mark: oklch(0.503 0.192 272);
+  --tone-done-mark: oklch(0.5 0.07 160);
+  --tone-warn-mark: oklch(0.56 0.115 68);
+  --tone-caution-mark: oklch(0.55 0.16 27);
 
   /* Overlay: the dark toast. */
   /* The terminal frame of shell blocks: dark in the light product. */
@@ -138,6 +144,11 @@
     --tone-warn: oklch(0.3 0.04 85);
     --tone-caution: oklch(0.3 0.05 27);
     --tone-caution-bar: oklch(0.74 0.14 27);
+    --tone-neutral-mark: var(--tone-neutral-bar);
+    --tone-attention-mark: var(--tone-attention-bar);
+    --tone-done-mark: var(--tone-done-bar);
+    --tone-warn-mark: var(--tone-warn-bar);
+    --tone-caution-mark: var(--tone-caution-bar);
     --overlay: oklch(0.34 0.006 286);
     --overlay-muted: oklch(0.44 0.006 286);
     --scrim: oklch(0 0 0 / 0.5);
@@ -187,6 +198,11 @@
   --color-tone-warn-bar: var(--tone-warn-bar);
   --color-tone-caution: var(--tone-caution);
   --color-tone-caution-bar: var(--tone-caution-bar);
+  --color-tone-neutral-mark: var(--tone-neutral-mark);
+  --color-tone-attention-mark: var(--tone-attention-mark);
+  --color-tone-done-mark: var(--tone-done-mark);
+  --color-tone-warn-mark: var(--tone-warn-mark);
+  --color-tone-caution-mark: var(--tone-caution-mark);
   --color-overlay: var(--overlay);
   --color-scrim: var(--scrim);
   --color-overlay-foreground: var(--overlay-foreground);

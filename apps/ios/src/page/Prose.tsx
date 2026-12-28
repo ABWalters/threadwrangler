@@ -1,5 +1,6 @@
 // The Markdown blocks with a shape of their own: lists, alerts and collapsible sections.
 import type { AlertKind, PageNode, TreeNode } from "@threadwrangler/contract"
+import type { SFSymbol } from "expo-symbols"
 import { type ReactNode, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
@@ -47,20 +48,48 @@ export function List({ node, draw }: { node: Extract<PageNode, { type: "list" }>
 // A tight list's paragraph is its line, with no space of its own.
 const unwrap = (node: TreeNode) => (node.type === "paragraph" ? (node.children ?? []) : [node])
 
-const ALERTS: Record<AlertKind, { title: string; bar: string; tint: string }> = {
-  note: { title: "Note", bar: "#a8a39c", tint: color.muted },
-  tip: { title: "Tip", bar: color.done, tint: "#e9f5ee" },
-  important: { title: "Important", bar: color.agent, tint: "#e8ecfc" },
-  warning: { title: "Warning", bar: "#c98f33", tint: "#fbf1dc" },
-  caution: { title: "Caution", bar: color.destructive, tint: "#fdeceb" },
+// The web's tokens (DESIGN.md, Markdown) in hex: tint, bar and icon colour, and the SF Symbol that
+// stands for each tone, as the web's Lucide icon does.
+const ALERTS: Record<
+  AlertKind,
+  { title: string; icon: SFSymbol; tint: string; bar: string; mark: string }
+> = {
+  note: { title: "Note", icon: "info.circle", tint: color.muted, bar: "#a9a49e", mark: "#6b6e76" },
+  tip: { title: "Tip", icon: "lightbulb", tint: "#e7f3ec", bar: "#66927a", mark: "#3d7055" },
+  important: {
+    title: "Important",
+    icon: "exclamationmark.shield",
+    tint: "#e6edfc",
+    bar: "#4252cf",
+    mark: "#4252cf",
+  },
+  warning: {
+    title: "Warning",
+    icon: "exclamationmark.triangle",
+    tint: "#fdf2dd",
+    bar: "#ca933e",
+    mark: "#a06616",
+  },
+  caution: {
+    title: "Caution",
+    icon: "exclamationmark.octagon",
+    tint: "#ffedeb",
+    bar: "#bd423a",
+    mark: "#bd423a",
+  },
 }
 
+// A rounded tinted box with a straight bar inside it, the icon and the title. The bar is a view,
+// not a border: a border on a rounded box bends into a crescent at each corner.
 export function Alert({ kind, children }: { kind: AlertKind; children: ReactNode }) {
   const spec = ALERTS[kind] ?? ALERTS.note
   return (
     <View style={[styles.alert, { backgroundColor: spec.tint }]}>
       <View style={[styles.alertBar, { backgroundColor: spec.bar }]} />
-      <T style={[type.small, type.bold]}>{spec.title}</T>
+      <View style={styles.alertTitle}>
+        <Icon name={spec.icon} size={16} tint={spec.mark} />
+        <T style={[type.small, type.bold]}>{spec.title}</T>
+      </View>
       {children}
     </View>
   )
@@ -112,12 +141,13 @@ const styles = StyleSheet.create({
   checked: { backgroundColor: color.agent, borderColor: color.agent },
   alert: {
     marginVertical: 8,
-    padding: 12,
-    paddingLeft: 20,
-    borderRadius: 8,
+    paddingVertical: 12,
+    paddingLeft: 24,
+    paddingRight: 16,
+    borderRadius: 12,
   },
-  // A bar inside the box, not a border: a border on a rounded box bends into a crescent.
-  alertBar: { position: "absolute", top: 10, bottom: 10, left: 8, width: 4, borderRadius: 2 },
+  alertBar: { position: "absolute", top: 12, bottom: 12, left: 10, width: 3, borderRadius: 2 },
+  alertTitle: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 4 },
   details: {
     marginVertical: 6,
     borderWidth: 1,
