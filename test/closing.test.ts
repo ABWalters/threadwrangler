@@ -110,6 +110,34 @@ describe("closing: drafts that travel with a send", () => {
     expect(drafts.state().closes).toEqual({})
   })
 
+  test("reopening, then closing again before the send, cancels the reopen and sends nothing", () => {
+    const drafts = createDrafts("ws", memoryStorage())
+    const closed = view("notes", { closed: "2026-12-28T11:00:00.000Z" })
+    drafts.closeBlock(closed, "reopen")
+    drafts.closeBlock(closed, "close")
+    expect(drafts.items()).toEqual([])
+    expect(drafts.state().closes).toEqual({})
+  })
+
+  test("a question that changed after its close drops the close, so the block shows again", () => {
+    const drafts = createDrafts("ws", memoryStorage())
+    drafts.closeBlock(askBlock, "close")
+    const changed = { ...askBlock, fingerprint: "fp-changed" }
+    expect(drafts.dropStale([changed])).toBeGreaterThan(0)
+    expect(drafts.items()).toEqual([])
+    expect(drafts.state().closes).toEqual({})
+  })
+
+  test("reopening keeps a skip the user drafted by hand before the close", () => {
+    const drafts = createDrafts("ws", memoryStorage())
+    drafts.toggleSkip("pick", undefined, "fp-pick")
+    drafts.closeBlock(askBlock, "close")
+    drafts.closeBlock(askBlock, "reopen")
+    expect(drafts.items()).toEqual([
+      { kind: "answer", block: "pick", choice: [], skipped: true, fingerprint: "fp-pick" },
+    ])
+  })
+
   test("a close alone is not a send: it does not count as staged", () => {
     const drafts = createDrafts("ws", memoryStorage())
     drafts.closeBlock(view("notes"), "close")

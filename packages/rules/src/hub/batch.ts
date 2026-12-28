@@ -15,6 +15,7 @@ import {
   storedAnswerKey,
   validAnchor,
 } from "@threadwrangler/contract"
+import { guide } from "@threadwrangler/guidance"
 import { actionFingerprint, askFingerprint } from "@threadwrangler/pages/fingerprint"
 import { decisionKey, decisionKeys, messageFingerprint } from "@threadwrangler/pages/message"
 import { contentOf, contentProblem, sameContent } from "@threadwrangler/pages/message-text"
@@ -188,7 +189,7 @@ function checkItem(
       return {
         kind: "close",
         block,
-        line: `Closed by the user: block "${block}" is gone from their page. Do not write to it again; write a new block if you need to say more.`,
+        line: guide("hints/wake").section("Block closed", { block }),
       }
     }
     case "reopen": {
@@ -197,7 +198,7 @@ function checkItem(
       return {
         kind: "reopen",
         block,
-        line: `Reopened by the user: block "${block}" is back on their page.`,
+        line: guide("hints/wake").section("Block reopened", { block }),
       }
     }
     case "message":

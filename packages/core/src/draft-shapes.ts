@@ -40,6 +40,9 @@ export type Stored = {
   done: string[]
   // Blocks the user closed or reopened, not yet sent. One draft per block: the later choice wins.
   closes: Record<string, "close" | "reopen">
+  // The answer keys ("block/question") that a close drafted as skips, by block. A reopen or a
+  // changed question takes back only these: a skip the user made by hand stays.
+  closeSkips: Record<string, string[]>
   // Plan steps left out, as "block/step" keys.
   left: string[]
   comments: CommentDraft[]

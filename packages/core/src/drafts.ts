@@ -145,30 +145,34 @@ export function createDraftStore(thread: string, storage: StoragePort) {
     // questions still open, so the hub gets the answer and the close in one send. A reopen drops
     // the skip the close made.
     closeBlock(view: BlockView, change: CloseChange | null) {
-      if (change === "close") {
-        const open = openQuestions(view, (q) => state().answers[answerKey(view.id, q)])
+      const s = state()
+      const answers = { ...s.answers }
+      const seen = { ...s.seen }
+      const closeSkips = { ...s.closeSkips }
+      // The skips the last close drafted here go again. A skip the user made by hand is not one.
+      for (const key of closeSkips[view.id] ?? []) {
+        delete answers[key]
+        delete seen[key]
+      }
+      delete closeSkips[view.id]
+      // A close of a block the hub has not closed skips its open questions, in this same send.
+      if (change === "close" && !view.closed) {
+        const open = openQuestions(view, (q) => s.answers[answerKey(view.id, q)])
+        const keys: string[] = []
         for (const q of open) {
-          this.putAnswer(
-            view.id,
-            { choice: [], text: "", skipped: true },
-            q.question,
-            q.fingerprint,
-          )
+          const key = answerKey(view.id, q.question)
+          answers[key] = { choice: [], text: "", skipped: true }
+          if (q.fingerprint) seen[key] = q.fingerprint
+          keys.push(key)
         }
+        if (keys.length > 0) closeSkips[view.id] = keys
       }
-      if (change === "reopen") {
-        for (const key of Object.keys(state().answers)) {
-          const [block, question] = key.split("/")
-          if (block === view.id && state().answers[key]?.skipped) {
-            this.putAnswer(view.id, { choice: [], text: "" }, question)
-          }
-        }
-      }
-      const closes = { ...state().closes }
-      // A reopen is only needed for a block the hub has closed; otherwise it drops the close draft.
-      if (change && (change === "close" || view.closed)) closes[view.id] = change
+      const closes = { ...s.closes }
+      // A close draft is only for a block on the page: it is a reopen when the hub has it closed.
+      // So a close made on a closed block cancels the reopen draft, and nothing is enqueued.
+      if (change && (change === "close" ? !view.closed : view.closed)) closes[view.id] = change
       else delete closes[view.id]
-      commit({ ...state(), closes })
+      commit({ ...s, answers, seen, closes, closeSkips })
     },
 
     // The comment box under a block. Add comment moves the text into the pending list.
@@ -264,6 +268,7 @@ export function createDraftStore(thread: string, storage: StoragePort) {
       )
       const done = s.done.filter(kept)
       const closes = Object.fromEntries(Object.entries(s.closes).filter(([b]) => kept(b)))
+      const closeSkips = Object.fromEntries(Object.entries(s.closeSkips).filter(([b]) => kept(b)))
       const messages = Object.fromEntries(Object.entries(s.messages).filter(([k]) => kept(k)))
       const left = s.left.filter((key) => kept(key.split("/")[0] ?? key))
       const comments = s.comments.filter((c) => kept(c.block))
@@ -284,6 +289,7 @@ export function createDraftStore(thread: string, storage: StoragePort) {
         messages,
         done,
         closes,
+        closeSkips,
         left,
         comments,
         compose,
@@ -319,18 +325,30 @@ export function createDraftStore(thread: string, storage: StoragePort) {
         const view = byId.get(block ?? "")
         return !view || (view.steps ?? []).some((line) => line.id === step)
       })
+      // A close whose skip went stale is dropped with it: the question is new, so the block goes
+      // back on the page for the user to see it. Otherwise the hidden question would block the send.
+      const staleCloses = Object.keys(s.closeSkips).filter((b) =>
+        (s.closeSkips[b] ?? []).some(stale),
+      )
+      const closes = Object.fromEntries(
+        Object.entries(s.closes).filter(([b]) => !staleCloses.includes(b)),
+      )
+      const closeSkips = Object.fromEntries(
+        Object.entries(s.closeSkips).filter(([b]) => !staleCloses.includes(b)),
+      )
       const dropped =
         Object.keys(s.answers).length -
         Object.keys(answers).length +
         (s.done.length - done.length) +
         (Object.keys(s.messages).length - Object.keys(messages).length) +
-        (s.left.length - left.length)
+        (s.left.length - left.length) +
+        (Object.keys(s.closes).length - Object.keys(closes).length)
       const seen = keepSeen({ ...s.seen, ...adopted }, answers, done, messages)
       if (dropped === 0) {
         if (Object.keys(adopted).length > 0) commit({ ...s, seen })
         return 0
       }
-      commit({ ...s, answers, messages, done, left, seen })
+      commit({ ...s, answers, messages, done, left, closes, closeSkips, seen })
       return dropped
     },
   }

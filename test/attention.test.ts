@@ -8,6 +8,7 @@ const NO_DRAFTS: Stored = {
   answers: {},
   done: [],
   closes: {},
+  closeSkips: {},
   left: [],
   comments: [],
   messages: {},

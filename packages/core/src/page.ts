@@ -92,7 +92,15 @@ export type PageComposer = Pick<
 type Refused = Pick<Extract<PageCommand, { type: "rejected" }>, "items" | "errors">
 
 const NO_PROBLEMS = { blocks: {}, general: [] }
-const PAGE_DRAFTS = ["answers", "done", "closes", "left", "messages", "comments"] as const
+const PAGE_DRAFTS = [
+  "answers",
+  "done",
+  "closes",
+  "closeSkips",
+  "left",
+  "messages",
+  "comments",
+] as const
 
 export function createPage(options: {
   thread: string

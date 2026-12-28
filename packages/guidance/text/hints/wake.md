@@ -13,6 +13,14 @@ Threadwrangler: {{count}} {{responses}} on "{{title}}" ({{thread}}), batch {{bat
 
 The thread was finished; this reply reopened it. It is active again and your turn.
 
+## Block closed
+
+Closed by the user: block "{{block}}" is gone from their page. Do not write to it again; write a new block if you need to say more.
+
+## Block reopened
+
+Reopened by the user: block "{{block}}" is back on their page.
+
 ## Pictures
 
 Read a picture with get_asset(thread "{{thread}}", asset <name>).

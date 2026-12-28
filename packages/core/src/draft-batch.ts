@@ -9,6 +9,7 @@ export const EMPTY_DRAFTS: Stored = {
   messages: {},
   done: [],
   closes: {},
+  closeSkips: {},
   left: [],
   comments: [],
   compose: null,
@@ -19,7 +20,7 @@ export const EMPTY_DRAFTS: Stored = {
 
 export type PagePart = Pick<
   Stored,
-  "answers" | "messages" | "done" | "closes" | "left" | "comments" | "seen"
+  "answers" | "messages" | "done" | "closes" | "closeSkips" | "left" | "comments" | "seen"
 >
 export type ReplyPart = Pick<Stored, "reply" | "replyImages">
 export type Part = Partial<PagePart & ReplyPart>
@@ -29,10 +30,11 @@ export const pagePart = ({
   messages,
   done,
   closes,
+  closeSkips,
   left,
   comments,
   seen,
-}: Stored): PagePart => copy({ answers, messages, done, closes, left, comments, seen })
+}: Stored): PagePart => copy({ answers, messages, done, closes, closeSkips, left, comments, seen })
 export const replyPart = ({ reply, replyImages }: Stored): ReplyPart => copy({ reply, replyImages })
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -142,6 +144,10 @@ export function withoutSent(s: Stored, sent: Part): Stored {
   const closes = Object.fromEntries(
     Object.entries(s.closes).filter(([b, change]) => sent.closes?.[b] !== change),
   )
+  // A sent close's skips went with it; the rest belong to closes that are still drafts.
+  const closeSkips = Object.fromEntries(
+    Object.entries(s.closeSkips).filter(([b]) => closes[b] !== undefined),
+  )
   const gone = sent.comments ?? []
   const messages = Object.fromEntries(
     Object.entries(s.messages).filter(
@@ -155,6 +161,7 @@ export function withoutSent(s: Stored, sent: Part): Stored {
     answers,
     done,
     closes,
+    closeSkips,
     left: s.left.filter((key) => !sent.left?.includes(key)),
     comments: s.comments.filter((c) => !gone.some((other) => same(c, other))),
     messages,
@@ -173,6 +180,7 @@ export function withRestored(s: Stored, sent: Part): Stored {
   const done = union(s.done, sent.done)
   // A change drafted since the send is newer than the one that was sent.
   const closes = { ...sent.closes, ...s.closes }
+  const closeSkips = { ...sent.closeSkips, ...s.closeSkips }
   const have = new Set(s.comments.map((c) => c.id))
   const back = (sent.comments ?? []).filter((c) => !have.has(c.id))
   const old = sent.reply ?? ""
@@ -182,6 +190,7 @@ export function withRestored(s: Stored, sent: Part): Stored {
     answers,
     done,
     closes,
+    closeSkips,
     left: union(s.left, sent.left),
     comments: [...back, ...s.comments].sort((a, b) => a.at.localeCompare(b.at)),
     messages,
