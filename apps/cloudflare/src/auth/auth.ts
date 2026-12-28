@@ -1,15 +1,18 @@
 // Better Auth on D1: one-time codes by email for one allowlisted address, and the OAuth server
-// that MCP clients sign in with. Sign-up is off; the only user row is the owner's, made when the
-// owner first asks for a code.
+// that MCP clients and the app sign in with. Sign-up is off; the only user row is the owner's, made
+// when the owner first asks for a code.
 import { cimd } from "@better-auth/cimd"
 import { mcp } from "@better-auth/mcp"
 import { logLine } from "@threadwrangler/rules"
 import { betterAuth } from "better-auth"
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api"
 import { emailOTP, jwt } from "better-auth/plugins"
-import { APP_SCOPE, appClientId, appResource, checkAppGrant } from "./app-client.ts"
+import { APP_SCOPE, appResource, checkAppGrant, installOf } from "./app-client.ts"
+import { reserveAppClient } from "./app-client-limit.ts"
 import { clientMetadataFetch, isAllowedClient } from "./clients.ts"
 import type { EmailSender } from "./email.ts"
+import { endTooOld, extendSignIn, refusal, tooOld } from "./grants.ts"
+import { LIFETIMES } from "./lifetimes.ts"
 import { mayUse } from "./may-use.ts"
 
 export type AuthEnv = {
@@ -21,17 +24,6 @@ export type AuthEnv = {
   OWNER_EMAIL: string
 }
 
-// Lifetimes, in seconds. A browser session is not extended by use. An agent's refresh token is
-// replaced on each use, lapses when unused, and stops working a fixed time after the sign-in.
-export const LIFETIMES = {
-  code: 5 * 60,
-  codeAttempts: 3,
-  session: 14 * 86_400,
-  accessToken: 15 * 60,
-  refreshIdle: 14 * 86_400,
-  refreshAbsolute: 90 * 86_400,
-}
-
 const codeMail = (code: string) =>
   `Your sign-in code is\n\n${code}\n\nIt works for 5 minutes. Enter it only on the page where you asked for it. If you did not ask for it, ignore this email. Nobody can sign in without it.`
 
@@ -39,28 +31,6 @@ export type Background = (task: Promise<unknown>) => void
 
 export const mcpResource = (env: AuthEnv) => `${env.PUBLIC_ORIGIN}/mcp`
 export const issuer = (env: AuthEnv) => `${env.PUBLIC_ORIGIN}/api/auth`
-
-type Adapter = {
-  findOne<T>(query: { model: string; where: { field: string; value: string }[] }): Promise<T | null>
-}
-
-// Refresh tokens are stored as their SHA-256, base64url.
-async function refuseOldGrant(adapter: Adapter, token: string): Promise<void> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))
-  const stored = btoa(String.fromCharCode(...new Uint8Array(digest)))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "")
-  const row = await adapter.findOne<{ authTime?: Date | string | null }>({
-    model: "oauthRefreshToken",
-    where: [{ field: "token", value: stored }],
-  })
-  if (!row) return
-  const signedIn = new Date(row.authTime ?? 0).getTime()
-  if (Date.now() - signedIn > LIFETIMES.refreshAbsolute * 1000) {
-    throw new APIError("BAD_REQUEST", { error: "invalid_grant" })
-  }
-}
 
 export function createAuth(env: AuthEnv, sender: EmailSender, background?: Background) {
   if (!env.BETTER_AUTH_SECRET || !env.OWNER_EMAIL || !env.PUBLIC_ORIGIN) {
@@ -85,7 +55,9 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
       },
     },
     rateLimit: { enabled: true, storage: "database" },
-    session: { expiresIn: LIFETIMES.session, disableSessionRefresh: true },
+    // Used, it is extended by `expiresIn` from that use; the absolute lifetime is held where it is
+    // read (identity.ts, the authorize hook below), since a refresh can extend it.
+    session: { expiresIn: LIFETIMES.session },
     advanced: {
       ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
       // Sending runs after the response, so it takes as long for every address.
@@ -106,24 +78,42 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
       before: createAuthMiddleware(async (ctx) => {
         // A session or grant from before OWNER_EMAIL changed gets nothing new.
         if (ctx.path === "/oauth2/authorize" || ctx.path === "/oauth2/consent") {
+          const origin = env.PUBLIC_ORIGIN
           if (ctx.path === "/oauth2/authorize") {
-            checkAppGrant(env.PUBLIC_ORIGIN, ctx.query ?? {})
-            // The app's consent is never remembered: a session already here is asked again. Only
-            // for a browser arriving: giving consent runs authorize again, which must still find it.
-            const app = appClientId(env.PUBLIC_ORIGIN)
-            if (ctx.request?.method === "GET" && ctx.query?.client_id === app) {
-              await ctx.context.adapter.deleteMany({
-                model: "oauthConsent",
-                where: [{ field: "clientId", value: app }],
-              })
+            checkAppGrant(origin, ctx.query ?? {})
+            const install = installOf(origin, ctx.query?.client_id)
+            if (install) {
+              const client = String(ctx.query?.client_id)
+              await reserveAppClient(ctx.context.adapter, origin, client, Date.now())
+              // The app's consent is never remembered: a session already here is asked again.
+              // Only for a browser arriving: giving consent runs authorize again, which must
+              // still find it.
+              if (ctx.request?.method === "GET") {
+                await ctx.context.adapter.deleteMany({
+                  model: "oauthConsent",
+                  where: [{ field: "clientId", value: client }],
+                })
+              }
             }
           }
           const current = await getSessionFromCtx(ctx)
+          if (current && tooOld(current.session.createdAt, Date.now())) {
+            await endTooOld(ctx.context, current.session.token)
+            // The request remembers the session it read; forget it, so the rest of the flow reads
+            // the (now ended) session again and finds none.
+            ctx.context.session = null
+            return
+          }
           if (current) allowedOnly(current.user)
           return
         }
         if (ctx.path === "/oauth2/token" && ctx.body?.grant_type === "refresh_token") {
-          await refuseOldGrant(ctx.context.adapter, String(ctx.body.refresh_token ?? ""))
+          const token = String(ctx.body.refresh_token ?? "")
+          const now = Date.now()
+          const why = await refusal(ctx.context.adapter, token, now, (user) => mayUse(env, user))
+          if (why === "too_long") throw new APIError("BAD_REQUEST", { error: "invalid_grant" })
+          // Only a refresh the server will accept keeps its sign-in going.
+          if (why === null) await extendSignIn(ctx.context.adapter, token, now)
           return
         }
         if (ctx.path !== "/email-otp/send-verification-otp") return
@@ -170,7 +160,7 @@ export function createAuth(env: AuthEnv, sender: EmailSender, background?: Backg
         allowDynamicClientRegistration: false,
         accessTokenExpiresIn: LIFETIMES.accessToken,
         refreshTokenExpiresIn: LIFETIMES.refreshIdle,
-        refreshTokenReuseInterval: 30,
+        refreshTokenReuseInterval: LIFETIMES.reuse,
         // Runs on every token issue, for a code and for a refresh, before anything is stored.
         customTokenResponseFields: ({ user }) => {
           allowedOnly(user)

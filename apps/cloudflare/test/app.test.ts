@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers"
 import { expect, test } from "vitest"
 import { APP_REDIRECT, appClientId, appResource } from "../src/auth/app-client.ts"
-import { agentToken, appToken, browser, ORIGIN, post } from "./support.ts"
+import { agentToken, appToken, browser, ORIGIN, post, randomInstall } from "./support.ts"
 
 const bearer = (token: string, path: string, init: RequestInit = {}) =>
   browser()(path, {
@@ -10,8 +10,12 @@ const bearer = (token: string, path: string, init: RequestInit = {}) =>
   })
 
 test("the hub serves the app's client document", async () => {
-  const doc = await (await browser()("/oauth/app-client.json")).json()
-  expect(doc).toMatchObject({ client_id: appClientId(ORIGIN), redirect_uris: [APP_REDIRECT] })
+  const install = randomInstall()
+  const doc = await (await browser()(`/oauth/app-client/${install}.json`)).json()
+  expect(doc).toMatchObject({
+    client_id: appClientId(ORIGIN, install),
+    redirect_uris: [APP_REDIRECT],
+  })
 })
 
 test("the app's token reads, writes and listens without a cookie or an origin", async () => {
@@ -64,7 +68,7 @@ test("only the app's client may ask for its scope or audience", async () => {
   expect((await ask(claude, "app", appResource(ORIGIN))).status).toBe(400)
   expect((await ask(claude, "hub", appResource(ORIGIN))).status).toBe(400)
   expect((await ask(claude, "hub app", `${ORIGIN}/mcp`)).status).toBe(400)
-  const app = appClientId(ORIGIN)
+  const app = appClientId(ORIGIN, randomInstall())
   expect((await ask(app, "hub", `${ORIGIN}/mcp`)).status).toBe(400)
   expect((await ask(app, "app hub", appResource(ORIGIN))).status).toBe(400)
 })
@@ -72,7 +76,7 @@ test("only the app's client may ask for its scope or audience", async () => {
 const query = (over: Record<string, string> = {}) =>
   new URLSearchParams({
     response_type: "code",
-    client_id: appClientId(ORIGIN),
+    client_id: appClientId(ORIGIN, randomInstall()),
     redirect_uri: APP_REDIRECT,
     scope: "app offline_access",
     resource: appResource(ORIGIN),
@@ -112,12 +116,13 @@ test("the sign-in pages load their own fonts and name who asks", async () => {
 })
 
 test("signing out ends the app's refresh token", async () => {
-  const { grant, refresh } = await appToken()
+  const install = randomInstall()
+  const { grant, refresh } = await appToken(install)
   const revoked = await browser()("/api/auth/oauth2/revoke", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", origin: "" },
     body: new URLSearchParams({
-      client_id: appClientId(ORIGIN),
+      client_id: appClientId(ORIGIN, install),
       token: grant.refresh_token ?? "",
       token_type_hint: "refresh_token",
     }).toString(),

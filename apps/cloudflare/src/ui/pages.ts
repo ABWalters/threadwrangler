@@ -35,20 +35,24 @@ const heading = (main: string, sub: string) =>
 // The widget's public key, and how its answer is sent: the action and the header the server checks.
 export type HumanCheck = { siteKey?: string; action: string; header: string }
 
-function why(query: URLSearchParams, appClient: string): string {
+function why(query: URLSearchParams, isApp: (id: string) => boolean): string {
   if (!query.has("client_id")) return "To open your threads."
-  const who = asking(query, appClient)
+  const who = asking(query, isApp)
   return who.app ? "To the app on your phone." : `Then you decide about ${who.name}.`
 }
 
-export function loginPage(human: HumanCheck, query: URLSearchParams, appClient: string): Response {
+export function loginPage(
+  human: HumanCheck,
+  query: URLSearchParams,
+  isApp: (id: string) => boolean,
+): Response {
   const { siteKey, action, header } = human
   const widget = siteKey
     ? `<div class="cf-turnstile" data-sitekey="${escapeHtml(siteKey)}" data-action="${action}" data-appearance="interaction-only"></div>`
     : ""
   return page(
     "Sign in",
-    `${heading("Sign in.", escapeHtml(why(query, appClient)))}
+    `${heading("Sign in.", escapeHtml(why(query, isApp)))}
 <form class="form" id="send" data-header="${header}"${siteKey ? ' data-check="1"' : ""}>
 <label class="f">Email <input name="email" type="email" autocomplete="username" required></label>
 <button class="b">Email me a code</button></form>
@@ -91,8 +95,12 @@ function permissions(who: Asking): string {
 <h2>It cannot</h2><ul>${no.map((t) => can("✕", t)).join("")}</ul>`
 }
 
-export function consentPage(query: URLSearchParams, appClient: string, now = Date.now()): Response {
-  const who = asking(query, appClient)
+export function consentPage(
+  query: URLSearchParams,
+  isApp: (id: string) => boolean,
+  now = Date.now(),
+): Response {
+  const who = asking(query, isApp)
   const name = escapeHtml(who.name)
   const last = new Date(now + 90 * DAY).toLocaleDateString("en-GB", {
     day: "numeric",

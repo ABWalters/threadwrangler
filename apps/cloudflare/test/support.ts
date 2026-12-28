@@ -127,10 +127,16 @@ export async function agentToken() {
   })
 }
 
-// The same flow as the iOS app runs it.
-export const appToken = () =>
+// An install's id, as the app keeps it: 16 random bytes in hex.
+export const randomInstall = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("")
+
+// The same flow as the iOS app runs it, for one install (a new one unless given).
+export const appToken = (install = randomInstall()) =>
   oauthFlow({
-    id: appClientId(ORIGIN),
+    id: appClientId(ORIGIN, install),
     redirect: APP_REDIRECT,
     scope: "app offline_access",
     resource: appResource(ORIGIN),

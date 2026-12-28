@@ -1,6 +1,6 @@
 // Wiring only: builds the adapters from the environment and picks one per path.
 import { waitUntil } from "cloudflare:workers"
-import { APP_CLIENT_PATH, appClientDocument, appClientId } from "../auth/app-client.ts"
+import { APP_DOCUMENT, appClientDocument, installOf } from "../auth/app-client.ts"
 import { type Auth, createAuth } from "../auth/auth.ts"
 import { cloudflareSender } from "../auth/cloudflare-sender.ts"
 import { devSender } from "../auth/dev-sender.ts"
@@ -57,7 +57,7 @@ const ROUTES_SERVED: [RegExp, string[], number][] = [
   [/^\/events$/, ["GET"], 0],
   [/^\/admin\/copy-old-hub$/, ["POST"], 0],
   [/^\/import$/, ["GET"], 0],
-  [/^\/oauth\/app-client\.json$/, ["GET"], 0],
+  [APP_DOCUMENT, ["GET"], 0],
   // The viewer's pages, and its files (public code; the hashed ones may be cached).
   [/^\/(login|consent|thread\/[a-z0-9-]{1,48})?$/, ["GET"], 0],
   [/^\/(assets|icons)\//, ["GET"], 0],
@@ -98,9 +98,10 @@ async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url)
   const path = url.pathname
   const auth = await authFor(env)
+  const isAppClient = (id: string) => installOf(env.PUBLIC_ORIGIN, id) !== null
 
   if (path.startsWith("/api/auth/") || path.startsWith("/.well-known/")) {
-    return serveAuth(auth, request, sendGuard(env))
+    return serveAuth(auth, request, sendGuard(env), env.PUBLIC_ORIGIN)
   }
   // A request the Worker has checked, handed to the account's Durable Object.
   const toHub = (checked: Request, account: string, principal = "owner") => {
@@ -119,7 +120,8 @@ async function route(request: Request, env: Env): Promise<Response> {
     })(request)
   }
   if (path === COPY_PATH) return copyOldHub(env, request)
-  if (path === APP_CLIENT_PATH) return Response.json(appClientDocument(env.PUBLIC_ORIGIN))
+  const install = APP_DOCUMENT.exec(path)
+  if (install) return Response.json(appClientDocument(env.PUBLIC_ORIGIN, install[1] ?? ""))
   // The app sends a token instead of a cookie. No cookie is a fallback for a bad one.
   const viewerApi = path === "/events" || path.startsWith("/api/")
   if (viewerApi && request.headers.has("authorization")) {
@@ -147,14 +149,14 @@ async function route(request: Request, env: Env): Promise<Response> {
   if (path === "/login") {
     const siteKey = env.TURNSTILE_SITE_KEY
     const human = { siteKey, action: TURNSTILE_ACTION, header: TURNSTILE_HEADER }
-    return loginPage(human, url.searchParams, appClientId(env.PUBLIC_ORIGIN))
+    return loginPage(human, url.searchParams, isAppClient)
   }
   if (path === "/import") {
     if (await sessionAccount(auth, env, request)) return importPage()
     return Response.redirect(`${env.PUBLIC_ORIGIN}/login`, 302)
   }
   if (path === "/consent") {
-    return consentPage(url.searchParams, appClientId(env.PUBLIC_ORIGIN))
+    return consentPage(url.searchParams, isAppClient)
   }
   if (isFile(path)) return env.ASSETS.fetch(request)
   if (isPage(path)) {

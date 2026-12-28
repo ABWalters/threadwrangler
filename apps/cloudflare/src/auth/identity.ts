@@ -2,8 +2,9 @@
 // answer is the account whose hub they reach, and only for a user who may still use this one.
 import { requireMcpAuth } from "@better-auth/mcp"
 import { accountOf } from "./account.ts"
-import { APP_SCOPE, appClientId, appResource } from "./app-client.ts"
+import { APP_SCOPE, appResource, installOf } from "./app-client.ts"
 import { type Auth, type AuthEnv, issuer, mcpResource } from "./auth.ts"
+import { endTooOld, tooOld } from "./grants.ts"
 import { mayUse } from "./may-use.ts"
 
 export async function sessionAccount(
@@ -12,7 +13,12 @@ export async function sessionAccount(
   request: Request,
 ): Promise<string | null> {
   const session = await auth.api.getSession({ headers: request.headers })
-  return session && mayUse(env, session.user) ? accountOf(env.DB, session.user.email) : null
+  if (!session || !mayUse(env, session.user)) return null
+  if (tooOld(session.session.createdAt, Date.now())) {
+    await endTooOld(await auth.$context, session.session.token)
+    return null
+  }
+  return accountOf(env.DB, session.user.email)
 }
 
 type Serve = (request: Request, account: string, endsAt: number) => Promise<Response>
@@ -21,7 +27,7 @@ type Serve = (request: Request, account: string, endsAt: number) => Promise<Resp
 function withToken(
   auth: Auth,
   env: AuthEnv,
-  grant: { resource: string; scope: string; client?: string },
+  grant: { resource: string; scope: string; app?: true },
   serve: Serve,
 ): (request: Request) => Promise<Response> {
   return requireMcpAuth(
@@ -29,7 +35,7 @@ function withToken(
     async (request, claims) => {
       const context = await auth.$context
       const user = claims.sub ? await context.internalAdapter.findUserById(claims.sub) : null
-      const wrongClient = grant.client && claims.azp !== grant.client
+      const wrongClient = grant.app && installOf(env.PUBLIC_ORIGIN, claims.azp) === null
       if (!user || !mayUse(env, user) || wrongClient) {
         return new Response("Forbidden", { status: 403 })
       }
@@ -52,7 +58,7 @@ export const withApp = (auth: Auth, env: AuthEnv, serve: Serve) =>
     {
       resource: appResource(env.PUBLIC_ORIGIN),
       scope: APP_SCOPE,
-      client: appClientId(env.PUBLIC_ORIGIN),
+      app: true,
     },
     serve,
   )
