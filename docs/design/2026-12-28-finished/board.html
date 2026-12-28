@@ -1,0 +1,30 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A clearer Finished block</title>
+<style>
+@font-face{font-family:N;font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2)}
+@font-face{font-family:H;font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#1d1a17;font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:1240px;margin:auto;padding:56px 32px 96px}h1,h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0}h1{font-size:44px;line-height:1.1}h2{font-size:31px;line-height:1.15}
+h2 span{font:600 13px/1 H;letter-spacing:0;background:#1a1816;color:#fff;border-radius:99px;padding:6px 12px;margin-left:10px;vertical-align:6px;white-space:nowrap}
+p,ul{max-width:720px;margin:14px 0 0}ul{padding-left:20px}li{margin:8px 0}section{margin-top:76px}section>p{color:#62656d}
+figure{margin:24px 0 0}img{display:block;width:100%;height:auto}.w img{border:1px solid #e4e4e7;border-radius:12px}figcaption{font-size:15px;color:#62656d;margin-top:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.scroll{overflow-x:auto}.scroll img{min-width:920px;max-width:1140px}.one img{width:390px;max-width:100%}
+@media(max-width:760px){main{padding:32px 16px 72px}h1{font-size:34px}.two{grid-template-columns:1fr;gap:0}.scroll{margin-inline:-16px;padding-inline:8px}}
+</style><main>
+<h1>A clearer Finished block</h1>
+<p>A finished thread now shows its result in the header, above an almost empty page. Each option puts a block at the top of the page, built from the parts of the Sent card: the thin border, the ring, the serif line and the hairlines. The only new colour is the small green tick.</p>
+<p><b>Recommended: B.</b> One block says it is finished, how long it took, what came out of it, and opens the page.</p>
+<section><h2>Today</h2><div class="two"><figure class="w"><img src="shots/today-web.webp" alt="Today on the web"></figure><figure class="one"><img src="shots/today-phone.webp" alt="Today on iPhone"></figure></div></section>
+<section><h2>A. The Sent card’s twin</h2><p>The same rows as Sent, with a tick in place of the arrow. It is the closest match. A label row for a single result is a little formal, and “Finished” appears twice in the card.</p><div id="A"></div></section>
+<section><h2>B. One block, with the page in its foot <span>Recommended</span></h2><p>The last row of the card opens the page, so the loose button and its line go. The result has the full width. The time it finished stays in the small line under the title.</p><div id="B"></div></section>
+<section><h2>C. The result first</h2><p>A small “Finished” label, then the result in serif, like a question card. It is best for reading the result, but it looks least like Sent, and a long result gets heavy.</p><div id="C"></div></section>
+<section><h2>Reply, reopen and undo</h2><p>These work the same in every option; B is drawn.</p>
+<figure class="w"><img src="shots/reopened-web.webp" alt="After a reply, on the web"><figcaption>A reply reopens the thread. The Sent card takes the block’s place, and the thread moves to “With agent”.</figcaption></figure>
+<figure class="scroll"><img src="shots/reopened-phone.webp" alt="Reopened, undone and archived, on iPhone"></figure>
+<p>Left: just after a reply. Middle: Undo brings the Finished block back. Right: the notice you get after leaving another finished thread. It names that thread, because “Archived: finished” reads as if it were about the page you are on.</p></section>
+<section><h2>The same in every option</h2><ul>
+<li>The result moves from the header into the block, so it is said once.</li>
+<li>The block stays white. There is no green fill, and no coloured border.</li>
+<li>A result is shown whole. It has at most 200 characters.</li>
+<li>The tick draws once, the first time you see it. With reduced motion it is simply there.</li>
+<li>The reply box and Next stay where they are.</li></ul></section></main>
+<script>for(const v of "ABC")document.getElementById(v).innerHTML=`<figure class="w"><img src="shots/${v}-web-short.webp" alt="${v} on the web"><figcaption>Web, a short result</figcaption></figure><div class="two"><figure class="w"><img src="shots/${v}-web-long.webp" alt="${v}, long result"><figcaption>A long result</figcaption></figure><figure class="w"><img src="shots/${v}-web-open.webp" alt="${v}, page shown"><figcaption>The page shown</figcaption></figure></div><figure class="scroll"><img src="shots/${v}-phone.webp" alt="${v} on iPhone"></figure><figcaption>iPhone: a short result, a long one, and the page shown</figcaption>`</script></html>
