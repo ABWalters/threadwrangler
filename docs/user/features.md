@@ -47,6 +47,10 @@ with a warning to check that the page is up to date and on one topic. Code, diag
 collapsible detail do not count. To fix it, remove stale blocks or move a new topic into its own
 thread.
 
+**Callouts:** a note, tip, important point, warning or caution in an agent's text is drawn as a box with
+its own tint, a bar inside it and an icon, so it stands out from the prose. Each kind has its own
+colour. The label (Note, Tip and so on) is always shown, so the kind does not depend on colour alone.
+
 ## The top of a page
 
 The bar says whose turn it is. Once the title scrolls away, the title shows under that in the bar.
