@@ -213,18 +213,20 @@ export function Row(props: {
         data-row={row().id}
         aria-current={here() ? "true" : undefined}
       >
-        <span class="pin-slot">
-          <Show when={props.entry.pinned}>
-            <span class="pin-mark" role="img" aria-label="Pinned">
-              <Icon name="pin" class="size-3.5" />
-            </span>
-          </Show>
-        </span>
-        <span
-          class={`truncate text-ui ${row().unread ? "font-bold" : "font-medium"}`}
-          classList={{ "font-serif": here() }}
-        >
-          {row().title}
+        <span class="flex min-w-0 items-center">
+          <span class="pin-slot">
+            <Show when={props.entry.pinned}>
+              <span class="pin-mark" role="img" aria-label="Pinned">
+                <Icon name="pin" class="size-3" />
+              </span>
+            </Show>
+          </span>
+          <span
+            class={`truncate text-ui ${row().unread ? "font-bold" : "font-medium"}`}
+            classList={{ "font-serif": here() }}
+          >
+            {row().title}
+          </span>
         </span>
         <Show when={props.home}>
           <time class="text-right text-small text-muted-foreground tabular-nums">{row().age}</time>
