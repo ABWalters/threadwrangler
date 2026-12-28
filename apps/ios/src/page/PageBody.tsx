@@ -160,7 +160,7 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
           note={view.notes[0]}
           stale={view.stale}
           finishedAt={finished ? finishedAt(thread, view.events) : null}
-          words={!phase || phase === "receipt"}
+          words={(!phase || phase === "receipt") && !finished}
           server={headerServer(
             servers.entries.map((e) => ({
               origin: e.server.origin,

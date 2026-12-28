@@ -534,7 +534,7 @@ export function Page(props: { id: string }) {
                         note={v().notes[0]}
                         stale={v().stale}
                         finishedAt={finished() ? finishedAt(v().thread, v().events) : null}
-                        words={!pendingPhase()}
+                        words={!pendingPhase() && !finished()}
                         onPast={setPast}
                       />
                       <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
