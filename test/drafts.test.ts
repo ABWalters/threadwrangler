@@ -41,6 +41,7 @@ describe("drafts", () => {
     expect(reloaded.counts()).toEqual({
       answers: 2,
       done: 1,
+      closes: 0,
       left: 0,
       comments: 1,
       approvals: 0,
@@ -63,6 +64,7 @@ describe("drafts", () => {
       sendLabel({
         answers: 3,
         done: 0,
+        closes: 0,
         left: 0,
         comments: 2,
         approvals: 0,
@@ -76,6 +78,7 @@ describe("drafts", () => {
       sendLabel({
         answers: 0,
         done: 0,
+        closes: 0,
         left: 0,
         comments: 0,
         approvals: 0,
@@ -117,6 +120,7 @@ describe("drafts on removed blocks", () => {
     expect(drafts.counts()).toEqual({
       answers: 1,
       done: 0,
+      closes: 0,
       left: 0,
       comments: 1,
       approvals: 0,

@@ -968,12 +968,12 @@ html {
   a.touch {
     touch-action: manipulation;
   }
-  button:not(.gutter),
+  button:not(.gutter):not(.margin-mark),
   [role="tab"],
   .hit {
     position: relative;
   }
-  button:not(.gutter)::after,
+  button:not(.gutter):not(.margin-mark)::after,
   [role="tab"]::after,
   .hit::after {
     content: "";

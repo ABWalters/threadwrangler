@@ -2,7 +2,12 @@
 // the composer's Send); a read-only view shows the record. `question` names one Ask of an Asks
 // group; a single Ask leaves it out.
 import { type BlockView, fingerprintOf } from "@threadwrangler/contract"
-import { type AnswerView, answerView, type MessageDraft } from "@threadwrangler/core"
+import {
+  type AnswerView,
+  answerView,
+  type CloseChange,
+  type MessageDraft,
+} from "@threadwrangler/core"
 import { uploadsBlocked } from "./attachments.ts"
 import { type Drafts, sendableCount, sendLabel } from "./drafts.ts"
 
@@ -35,6 +40,8 @@ export function pageActions(drafts: Drafts): Actions {
         drafts.setAnswerImages(block.id, names, question, fingerprintOf(block, question)),
     },
     toggleDone: (block) => drafts.setDone(block.id, !drafts.isDone(block.id), fingerprintOf(block)),
+    close: (block, change) => drafts.closeBlock(block, change),
+    closeDraft: (block) => drafts.state().closes[block.id],
     leftOut: (block, step) => drafts.isLeft(block.id, step),
     toggleLeave: (block, step) => drafts.toggleLeave(block.id, step),
   }
@@ -66,6 +73,10 @@ export type Actions = {
   }
   done(block: BlockView): DoneView
   toggleDone(block: BlockView): void
+  // Done with a block: a draft that goes with the next send (see core closing.ts). Absent where the
+  // view only reads. `closeDraft` is the unsent close or reopen of the block, if any.
+  close?(block: BlockView, change: CloseChange | null): void
+  closeDraft?(block: BlockView): CloseChange | undefined
   // Plan steps: whether a step is left out as a draft, and leaving it out or back in. Absent where the view
   // only reads.
   leftOut?(block: BlockView, step: string): boolean

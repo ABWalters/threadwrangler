@@ -144,7 +144,7 @@ describe("commenting on a piece", () => {
     drafts.setComposeText("Which docs?")
     drafts.addComment()
     expect(popover()).toBeNull()
-    expect(mark(item)?.getAttribute("aria-label")).toBe("1 comment, 1 pending")
+    expect(mark(item)?.getAttribute("aria-label")).toBe("1 open comment, 1 pending")
     mark(item)?.click()
     expect(popover()?.textContent).toContain("Which docs?")
     expect(drafts.items()).toEqual([
@@ -168,7 +168,9 @@ describe("commenting on a piece", () => {
     mark(part("part:callout:1:Risks"))?.click()
     expect(popover()?.textContent).toContain("On the callout")
     expect(popover()?.textContent).not.toContain("On the whole plan")
-    const marks = [...host.querySelectorAll<HTMLButtonElement>('button[aria-label="2 comments"]')]
+    const marks = [
+      ...host.querySelectorAll<HTMLButtonElement>('button[aria-label="2 open comments"]'),
+    ]
     marks[0]?.click()
     expect(popover()?.textContent).toContain("On the whole plan")
     expect(popover()?.textContent).toContain("On a lost piece")

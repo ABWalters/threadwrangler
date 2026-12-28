@@ -33,10 +33,10 @@ export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
     .map((n) => <SpokenNote key={n.id} note={n} block={block} />)
   const comments = layout.commentsAt(at)
   const fresh = layout.freshAt(at)
-  const total = comments.length + fresh.length
-  if (total === 0) return <>{pendingSpoken}</>
+  // Only what still needs a look is counted: resolved comments take no count.
+  const openCount = comments.filter((t) => t.status !== "resolved").length + fresh.length
   const waiting = fresh.length + comments.flatMap(layout.repliesTo).length
-  const quiet = waiting === 0 && comments.every((t) => t.status === "resolved")
+  if (openCount === 0 && waiting === 0) return <>{pendingSpoken}</>
   const lead = [...notes.parts.values()].find((p) => partKey(p.anchor) === at && at)?.lead
   const editing = snapshot.drafts.compose?.editing
   return (
@@ -45,15 +45,15 @@ export function Notes({ at, anchor }: { at: string | null; anchor?: string }) {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${total} ${total === 1 ? "comment" : "comments"}${
-          waiting ? `, ${waiting} pending` : quiet ? ", resolved" : ""
+        accessibilityLabel={`${openCount} open ${openCount === 1 ? "comment" : "comments"}${
+          waiting ? `, ${waiting} pending` : ""
         }`}
         hitSlop={8}
         onPress={() => page.comments.toggle({ block: block.id, ...(anchor ? { anchor } : {}) })}
         style={[styles.count, waiting > 0 && styles.waiting]}
       >
-        <Icon name={quiet ? "checkmark" : "bubble"} size={12} tint={color.mutedForeground} />
-        <T style={[type.caption, type.muted]}>{total}</T>
+        <Icon name="bubble" size={12} tint={color.mutedForeground} />
+        <T style={[type.caption, type.muted]}>{openCount}</T>
       </Pressable>
       {open && (
         <View style={styles.discussion}>

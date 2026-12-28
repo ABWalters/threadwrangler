@@ -7,6 +7,7 @@ const NO_DRAFTS: Stored = {
   seen: {},
   answers: {},
   done: [],
+  closes: {},
   left: [],
   comments: [],
   messages: {},

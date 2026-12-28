@@ -1,6 +1,8 @@
 // One side's unsent drafts for one thread, saved as they are made. The web page holds both
 // halves; the app holds the reply and leaves the rest to the page.
 import { answerKey, type BlockView, fingerprintOf } from "@threadwrangler/contract"
+import type { CloseChange } from "./closing.ts"
+import { openQuestions } from "./closing.ts"
 import {
   EMPTY_DRAFTS,
   keepSeen,
@@ -139,6 +141,36 @@ export function createDraftStore(thread: string, storage: StoragePort) {
       commit({ ...state(), done: on ? [...done, block] : done, seen })
     },
 
+    // Closes a block, or reopens it: a draft that goes with the next send. A close skips the Ask
+    // questions still open, so the hub gets the answer and the close in one send. A reopen drops
+    // the skip the close made.
+    closeBlock(view: BlockView, change: CloseChange | null) {
+      if (change === "close") {
+        const open = openQuestions(view, (q) => state().answers[answerKey(view.id, q)])
+        for (const q of open) {
+          this.putAnswer(
+            view.id,
+            { choice: [], text: "", skipped: true },
+            q.question,
+            q.fingerprint,
+          )
+        }
+      }
+      if (change === "reopen") {
+        for (const key of Object.keys(state().answers)) {
+          const [block, question] = key.split("/")
+          if (block === view.id && state().answers[key]?.skipped) {
+            this.putAnswer(view.id, { choice: [], text: "" }, question)
+          }
+        }
+      }
+      const closes = { ...state().closes }
+      // A reopen is only needed for a block the hub has closed; otherwise it drops the close draft.
+      if (change && (change === "close" || view.closed)) closes[view.id] = change
+      else delete closes[view.id]
+      commit({ ...state(), closes })
+    },
+
     // The comment box under a block. Add comment moves the text into the pending list.
     startCompose(block: string, quote?: string, anchor?: string, replyTo?: string) {
       commit({ ...state(), compose: { block, quote, anchor, replyTo, text: "" } })
@@ -231,6 +263,7 @@ export function createDraftStore(thread: string, storage: StoragePort) {
         Object.entries(s.answers).filter(([key]) => kept(key.split("/")[0] ?? key)),
       )
       const done = s.done.filter(kept)
+      const closes = Object.fromEntries(Object.entries(s.closes).filter(([b]) => kept(b)))
       const messages = Object.fromEntries(Object.entries(s.messages).filter(([k]) => kept(k)))
       const left = s.left.filter((key) => kept(key.split("/")[0] ?? key))
       const comments = s.comments.filter((c) => kept(c.block))
@@ -239,6 +272,7 @@ export function createDraftStore(thread: string, storage: StoragePort) {
         Object.keys(s.answers).length -
         Object.keys(answers).length +
         (s.done.length - done.length) +
+        (Object.keys(s.closes).length - Object.keys(closes).length) +
         (Object.keys(s.messages).length - Object.keys(messages).length) +
         (s.left.length - left.length) +
         (s.comments.length - comments.length) +
@@ -249,6 +283,7 @@ export function createDraftStore(thread: string, storage: StoragePort) {
         answers,
         messages,
         done,
+        closes,
         left,
         comments,
         compose,
@@ -314,6 +349,7 @@ function isEmpty(s: Stored): boolean {
   return (
     Object.keys(s.answers).length === 0 &&
     s.done.length === 0 &&
+    Object.keys(s.closes).length === 0 &&
     Object.keys(s.messages).length === 0 &&
     s.left.length === 0 &&
     s.comments.length === 0 &&
