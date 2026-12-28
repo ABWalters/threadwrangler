@@ -1,0 +1,24 @@
+# The iPad check, run inside Expo Go against the seeded server (scripts/ipad-check/seed.ts).
+# Expo Go is already open on the project; this flow starts from its first screen.
+# Screenshots land in --test-output-dir.
+appId: host.exp.Exponent
+---
+- extendedWaitUntil:
+    visible: "Use my own server"
+    timeout: 240000
+- tapOn: "Use my own server"
+- tapOn: "Server address"
+- inputText: "127.0.0.1:8443"
+- tapOn: "Connect"
+- extendedWaitUntil:
+    visible: "Plan the spring picnic"
+    timeout: 60000
+- tapOn: "Plan the spring picnic"
+- extendedWaitUntil:
+    visible: "Which park?"
+    timeout: 60000
+- takeScreenshot: 01-thread
+- swipe:
+    start: "80%,45%"
+    end: "20%,45%"
+- takeScreenshot: 02-block-swiped

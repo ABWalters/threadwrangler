@@ -1,0 +1,110 @@
+# Last resort for large app UI changes: a manual check of the iPad app in Expo Go, with screenshots.
+# Not routine. It runs only when started by hand, and the seeded data is invented.
+name: ipad-screenshots
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ipad-screenshots
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Expo Go on the simulator loads the app from here; the app needs an https address for the server.
+  EXPO_PORT: "8081"
+  SERVER_PORT: "8791"
+  FRONT_PORT: "8443"
+  MAESTRO_VERSION: "2.14.0"
+  MAESTRO_SHA256: "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500"
+
+jobs:
+  screenshots:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          (cd apps/ios && pnpm install --frozen-lockfile --ignore-scripts)
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/Maestro/releases/download/cli-${MAESTRO_VERSION}/maestro.zip"
+          echo "${MAESTRO_SHA256}  $RUNNER_TEMP/maestro.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro-install"
+          echo "$RUNNER_TEMP/maestro-install/maestro/bin" >> "$GITHUB_PATH"
+      - name: Boot an iPad simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | jq -r \
+            '[.devices[][] | select(.name | startswith("iPad"))] | last | .udid')
+          echo "udid $udid"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          echo "UDID=$udid" >> "$GITHUB_ENV"
+      - name: Seed the server and trust its certificate
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/ipad-check"
+          mkdir -p "$work/shots"
+          echo "WORK=$work" >> "$GITHUB_ENV"
+          mise exec -- bun scripts/ipad-check/seed.ts "$work/root"
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$work/key.pem" -out "$work/cert.pem" \
+            -days 1 -subj "/CN=127.0.0.1" -addext "subjectAltName=IP:127.0.0.1" 2>/dev/null
+          xcrun simctl keychain "$UDID" add-root-cert "$work/cert.pem"
+      - name: Start the server, the https front and Expo
+        run: |
+          set -euo pipefail
+          THREADWRANGLER_ROOT="$WORK/root" THREADWRANGLER_HOST=127.0.0.1 \
+            THREADWRANGLER_PORT="$SERVER_PORT" nohup mise exec -- bun src/server/main.ts \
+            > "$WORK/server.log" 2>&1 &
+          echo $! > "$WORK/server.pid"
+          nohup mise exec -- bun scripts/ipad-check/tls-front.ts "$WORK/cert.pem" "$WORK/key.pem" \
+            "$FRONT_PORT" "http://127.0.0.1:$SERVER_PORT" > "$WORK/front.log" 2>&1 &
+          echo $! > "$WORK/front.pid"
+          for _ in $(seq 1 60); do
+            curl -skf "https://127.0.0.1:$FRONT_PORT/api/home" > /dev/null && break
+            sleep 1
+          done
+          curl -skf "https://127.0.0.1:$FRONT_PORT/api/home" > /dev/null
+          cd apps/ios
+          THREADWRANGLER_EXPO_GO=1 CI=1 nohup mise exec -- npx expo start --go --ios --localhost \
+            --port "$EXPO_PORT" > "$WORK/expo.log" 2>&1 &
+          echo $! > "$WORK/expo.pid"
+          for _ in $(seq 1 300); do
+            curl -sf "http://localhost:$EXPO_PORT/status" 2>/dev/null | grep -q running && break
+            sleep 2
+          done
+          curl -sf "http://localhost:$EXPO_PORT/status" | grep -q running
+      - name: Run the flow and take screenshots
+        run: maestro test --test-output-dir "$WORK/shots" scripts/ipad-check/flow.yaml
+      - name: Capture the simulator screen
+        if: always()
+        run: xcrun simctl io "$UDID" screenshot "$WORK/shots/simulator-end.png" || true
+      - name: Stop the started processes
+        if: always()
+        run: |
+          for pid in "$WORK/expo.pid" "$WORK/front.pid" "$WORK/server.pid"; do
+            [ -f "$pid" ] && kill "$(cat "$pid")" 2>/dev/null || true
+          done
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ipad-screenshots
+          path: |
+            ${{ env.WORK }}/shots
+            ${{ env.WORK }}/*.log
+          if-no-files-found: warn
+          retention-days: 14
