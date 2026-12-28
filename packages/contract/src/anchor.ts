@@ -33,6 +33,27 @@ const HEADING_MAX = 80
 
 export const partWord = (kind: PartKind) => PART_WORDS[kind]
 
+// The small icon for a kind of piece in the comment box: one of a few shapes, drawn by each client.
+export type BoxIcon = "text" | "heading" | "item" | "code" | "picture" | "block" | "words"
+const PART_ICONS: Record<PartKind, BoxIcon> = {
+  heading: "heading",
+  paragraph: "text",
+  item: "item",
+  table: "block",
+  code: "code",
+  diff: "code",
+  quote: "text",
+  callout: "text",
+  section: "block",
+  diagram: "picture",
+  picture: "picture",
+  card: "block",
+  rule: "block",
+  scenario: "text",
+  step: "item",
+}
+export const partIcon = (kind: PartKind): BoxIcon => PART_ICONS[kind]
+
 export function partAnchor(kind: PartKind, n: number, heading = "") {
   const under = heading.length > HEADING_MAX ? `${heading.slice(0, HEADING_MAX - 1)}…` : heading
   return `part:${kind}:${n}${under ? `:${under}` : ""}`

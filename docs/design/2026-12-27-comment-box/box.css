@@ -1,0 +1,751 @@
+/* The app's own tokens (apps/ios/src/ui/theme.ts) and sizes (composer/bar-styles.ts). */
+@font-face {
+  font-family: Newsreader;
+  font-weight: 200 800;
+  src: url(../fonts/newsreader-latin-opsz-normal.woff2);
+}
+@font-face {
+  font-family: Hanken;
+  font-weight: 100 900;
+  src: url(../fonts/hanken-grotesk-latin-wght-normal.woff2);
+}
+@font-face {
+  font-family: JetBrains;
+  font-weight: 100 800;
+  src: url(../fonts/jetbrains-mono-latin-wght-normal.woff2);
+}
+.cb {
+  --ink: #1d1a17;
+  --mut: #6b6e76;
+  --bd: #e4e4e7;
+  --bds: #d4d4d8;
+  --fill: #f4f4f5;
+  --pri: #1a1816;
+  --onpri: #fcfbf9;
+  --ag: #4a53c4;
+  --agi: #363f9e;
+  --dim: #a3a3a8;
+  --chosen: rgb(74 83 196 / 0.08);
+  --k: 1;
+  --top: 106px;
+  --kb: 0px;
+  --edge: 16px;
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink);
+  font:
+    400 calc(15px * var(--k)) / calc(23px * var(--k)) Hanken,
+    system-ui,
+    sans-serif;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+.cb.keys {
+  --kb: 336px;
+}
+.cb.pad {
+  --k: 1.1333;
+  --top: 88px;
+}
+.cb.pad.keys {
+  --kb: 320px;
+}
+.cb,
+.cb *,
+.cb *::before {
+  box-sizing: border-box;
+}
+.cb p,
+.cb h1,
+.cb h2,
+.cb h3,
+.cb ul,
+.cb figure {
+  margin: 0;
+  padding: 0;
+}
+.cb button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.cb button:focus-visible {
+  outline: 2px solid var(--ag);
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+.cb svg {
+  display: block;
+  flex: none;
+}
+.cb b {
+  font-weight: 600;
+}
+.cb h1 {
+  font:
+    500 calc(32px * var(--k)) / calc(36px * var(--k)) Newsreader,
+    serif;
+  letter-spacing: -0.6px;
+}
+.cb h2 {
+  font:
+    500 calc(22px * var(--k)) / calc(28px * var(--k)) Newsreader,
+    serif;
+}
+.cb small {
+  font-size: calc(12.5px * var(--k));
+  line-height: calc(17px * var(--k));
+  color: var(--mut);
+}
+.cb-cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.cb-cut.mono {
+  font-family: JetBrains, monospace;
+  font-size: 0.9em;
+}
+
+/* Page */
+.cb-clock {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  height: 54px;
+  padding: 19px 34px 0;
+  display: flex;
+  justify-content: space-between;
+  font: 600 16px / 20px Hanken;
+}
+.cb-clock i {
+  width: 25px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 4px;
+  border: 1px solid var(--mut);
+  padding: 1.5px;
+  background: linear-gradient(90deg, var(--ink) 80%, transparent 0) content-box;
+}
+.pad .cb-clock {
+  height: 24px;
+  padding: 6px 20px 0;
+  font: 600 12px / 14px Hanken;
+}
+.pad .cb-clock i {
+  margin: 0;
+}
+.cb-bar {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: var(--top);
+  padding: 0 var(--edge) 6px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  background: #fff;
+}
+.cb-round {
+  height: 44px;
+  min-width: 44px;
+  border-radius: 22px;
+  border: 0.5px solid var(--bds);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+.cb-round.two {
+  padding: 0 14px;
+}
+.cb-status {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  height: 44px;
+}
+.cb-status b {
+  color: var(--agi);
+  font-size: calc(13px * var(--k));
+  line-height: calc(17px * var(--k));
+}
+.cb-scroll {
+  position: absolute;
+  inset: var(--top) 0 var(--kb);
+  overflow: auto;
+  scrollbar-width: none;
+}
+.cb:not(.keys) .cb-scroll {
+  bottom: 26px;
+}
+.cb article {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 12px var(--edge) 60px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cb article > * {
+  min-width: 0;
+}
+.cb-target {
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.on > .cb-target {
+  background: var(--chosen);
+}
+.cb ul {
+  padding-left: 20px;
+  display: grid;
+  gap: 8px;
+}
+.cb-words {
+  background: rgb(74 83 196 / 0.2);
+  border-radius: 3px;
+}
+.cb-map {
+  display: block;
+  height: 150px;
+  border-radius: 12px;
+  border: 1px solid var(--bd);
+  background:
+    radial-gradient(circle at 62% 40%, #fff 5px, #1d1a17 5.5px 8px, transparent 8.5px),
+    linear-gradient(115deg, transparent 46%, #f3ead6 46.5% 48.5%, transparent 49%),
+    linear-gradient(160deg, #cfe0d3 45%, #8fb39b 45.5% 62%, #6d9379 62.5%);
+}
+.cb figcaption {
+  margin-top: 6px;
+  font-size: calc(13px * var(--k));
+  line-height: calc(18px * var(--k));
+  color: var(--mut);
+}
+.cb-code {
+  border: 1px solid var(--bd);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--fill);
+  font:
+    400 calc(12.5px * var(--k)) / calc(20px * var(--k)) JetBrains,
+    monospace;
+  display: grid;
+  gap: 4px;
+}
+.cb-ask {
+  border: 1px solid var(--bd);
+  border-radius: 18px;
+  padding: 16px 18px 4px;
+  background: #fff;
+}
+.on .cb-ask {
+  background: none;
+}
+.cb-ask h3 {
+  font:
+    500 calc(19px * var(--k)) / calc(26px * var(--k)) Newsreader,
+    serif;
+  margin-bottom: 10px;
+}
+.cb-ask p {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  border-top: 1px solid var(--bd);
+  font-weight: 500;
+}
+.cb-ask i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid #c9c9ce;
+}
+.cb-ask em {
+  margin-left: auto;
+  font: 400 calc(13px * var(--k)) Hanken;
+  color: var(--agi);
+}
+.cb-pending,
+.cb-inpage {
+  margin-top: 10px;
+  border: 1px dashed var(--dim);
+  border-radius: 14px;
+  padding: 9px 13px;
+  background: #fff;
+}
+.cb-pending .cb-say {
+  display: block;
+  height: auto;
+  line-height: 22px;
+  padding: 0;
+}
+
+/* Dock and keyboard */
+.cb-dock {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 var(--kb);
+  padding: 0 8px 8px;
+}
+.cb:not(.keys) .cb-dock {
+  bottom: 26px;
+}
+.cb-dock > * {
+  max-width: 620px;
+  margin: 0 auto;
+}
+.cb-glass {
+  background: #fdfdfd;
+  border: 0.5px solid var(--bds);
+  border-radius: 26px;
+  padding: 3px;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.08);
+}
+.cb-reply {
+  display: flex;
+  align-items: center;
+  padding: 3px 3px 3px 18px;
+  height: 52px;
+  color: var(--mut);
+  font-size: calc(16px * var(--k));
+}
+.cb-reply em {
+  margin-left: auto;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--pri);
+  color: var(--onpri);
+  font: 600 calc(15px * var(--k)) Hanken;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cb-reply em i {
+  min-width: 20px;
+  border-radius: 10px;
+  background: var(--onpri);
+  color: var(--pri);
+  font: 600 12.5px / 20px Hanken;
+  text-align: center;
+}
+.cb-kb {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  height: var(--kb);
+  padding: 0 4px;
+  border-radius: 26px 26px 0 0;
+  background: #dfe0e5;
+  display: grid;
+  align-content: start;
+  gap: 11px;
+  color: #1d1a17;
+}
+.cb-kb div {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.cb-kb i,
+.cb-kb b {
+  font: 400 21px / 42px Hanken;
+  height: 42px;
+  flex: 1;
+  max-width: 33px;
+  text-align: center;
+  background: #fff;
+  border-radius: 8px;
+}
+.pad .cb-kb i {
+  max-width: 66px;
+}
+.cb-kb b {
+  max-width: 88px;
+  flex: 1.35;
+  background: #c9cbd2;
+  font-size: 15px;
+}
+.cb-kb i.space {
+  max-width: none;
+  flex: 5;
+  font-size: 15px;
+}
+.cb-kb .guess {
+  height: 40px;
+  align-items: center;
+  font-size: 16px;
+  color: #55565c;
+}
+.cb-kb .guess span {
+  flex: 1;
+  text-align: center;
+}
+.cb-kb .guess span + span {
+  border-left: 1px solid #c6c7cd;
+}
+
+/* The writing row: every button is 44 by 44 to touch */
+.cb-row {
+  display: flex;
+  align-items: flex-end;
+}
+.cb-tool {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.cb-field {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: flex;
+}
+.cb textarea {
+  display: block;
+  width: 100%;
+  max-height: calc(132px * var(--k) + 22px);
+  padding: 11px 4px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: var(--ink);
+  caret-color: var(--ag);
+  font: 400 calc(16px * var(--k)) / calc(22px * var(--k)) Hanken;
+  scrollbar-width: none;
+}
+.cb textarea::placeholder {
+  color: var(--mut);
+  opacity: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cb textarea:placeholder-shown {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.cb-caret {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  width: 2px;
+  height: calc(20px * var(--k));
+  border-radius: 1px;
+  background: var(--ag);
+}
+.cb textarea:focus + .cb-caret {
+  display: none;
+}
+.cb-add {
+  height: 44px;
+  padding: 0 5px 0 2px !important;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.cb-add span {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  background: var(--pri);
+  color: var(--onpri);
+  font: 600 calc(15px * var(--k)) / 34px Hanken;
+}
+.cb-wave {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2.5px;
+  overflow: hidden;
+}
+.cb-wave i {
+  flex: none;
+  width: 2.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.cb-time {
+  height: 44px;
+  padding: 0 2px 0 10px;
+  font-size: calc(14px * var(--k));
+  line-height: 44px;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+}
+.cb-stop {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.cb-say {
+  flex: 1;
+  height: 44px;
+  line-height: 44px;
+  padding-left: 14px;
+  color: var(--mut);
+  font-size: calc(16px * var(--k));
+}
+.cb-spin {
+  width: 18px;
+  height: 18px;
+  margin: 13px;
+  border-radius: 50%;
+  border: 2px solid var(--mut);
+  border-right-color: transparent;
+  animation: cb-spin 0.9s linear infinite;
+}
+@keyframes cb-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cb-spin {
+    animation: none;
+  }
+}
+.cb-thumbs {
+  display: flex;
+  gap: 10px;
+  padding: 7px 12px 3px;
+}
+.cb-thumbs button {
+  position: relative;
+}
+.cb-pic {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--bd);
+}
+.cb-pic.p0 {
+  background: linear-gradient(160deg, #cfe0d3 45%, #8fb39b 46% 62%, #6d9379 63%);
+}
+.cb-pic.p1 {
+  background: linear-gradient(200deg, #e9dcc6 50%, #c9ab7c 51% 70%, #a98a5c 71%);
+}
+.cb-thumbs em {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 19px;
+  height: 19px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid var(--bds);
+  display: grid;
+  place-items: center;
+}
+
+/* The target's words */
+.cb-quote {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mut) !important;
+  font-size: calc(13.5px * var(--k)) !important;
+  line-height: calc(18px * var(--k)) !important;
+}
+.cb-quote b {
+  color: var(--ink);
+}
+.cb-mini {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 5px;
+  background: linear-gradient(160deg, #cfe0d3 45%, #8fb39b 46% 62%, #6d9379 63%);
+}
+.cb-close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--mut) !important;
+}
+
+/* A. Quote line */
+.cb-top {
+  display: flex;
+  height: 28px;
+  align-items: flex-end;
+  margin-bottom: -4px;
+}
+.cb-top .cb-quote {
+  flex: 1;
+  height: 44px;
+  padding: 16px 0 0 15px !important;
+}
+.cb-top .cb-close {
+  padding-top: 16px !important;
+}
+
+/* B. Tab, and the way back in C and D */
+.cb-tabbed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 6px;
+}
+.cb-tabbed > .cb-glass {
+  width: 100%;
+}
+.cb-tab,
+.cb-return {
+  height: 32px;
+  max-width: min(100%, 340px);
+  border-radius: 16px;
+  background: #fdfdfd;
+  border: 0.5px solid var(--bds);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
+}
+.cb-tab {
+  display: flex;
+  align-items: center;
+  margin-left: 4px;
+}
+.cb-tab .cb-quote {
+  height: 44px;
+  padding-left: 13px !important;
+}
+.cb-tab .cb-quote:last-child {
+  padding-right: 14px !important;
+}
+.cb-return {
+  justify-self: center;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 14px !important;
+  background: #fdfdfd !important;
+  border: 0.5px solid var(--bds) !important;
+  font-size: calc(13.5px * var(--k)) !important;
+}
+.cb-return::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+/* D. In the page */
+.cb-inpage {
+  padding: 0 12px;
+}
+.cb-inpage .cb-thumbs {
+  padding: 12px 0 2px;
+}
+.cb-hear {
+  display: block;
+  padding: 11px 4px;
+  color: var(--mut);
+  font-size: calc(16px * var(--k));
+  line-height: calc(22px * var(--k));
+}
+.cb-cancel {
+  height: 44px;
+  padding: 0 14px !important;
+  color: var(--mut) !important;
+}
+.cb-gap {
+  flex: 1;
+}
+
+/* Now */
+.cb-now {
+  position: relative;
+  padding-top: 7px;
+}
+.cb-now .cb-glass {
+  border-radius: 28px;
+  padding: 6px;
+}
+.cb-arrow {
+  position: absolute;
+  z-index: 1;
+  top: 1px;
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  transform: rotate(45deg);
+  background: #fdfdfd;
+  border: solid var(--bds);
+  border-width: 1px 0 0 1px;
+}
+.cb-head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-left: 12px;
+  color: var(--mut);
+  font-size: calc(13.5px * var(--k));
+}
+.cb-head .cb-cut {
+  flex: 1;
+}
+.cb-head .cb-tool {
+  color: var(--ink) !important;
+}
+.cb-big {
+  height: 44px;
+  margin-left: 4px !important;
+  padding: 0 15px !important;
+  border-radius: 22px !important;
+  background: var(--pri) !important;
+  color: var(--onpri) !important;
+  font-weight: 600 !important;
+}
+.cb-big:disabled {
+  background: var(--fill) !important;
+  color: var(--dim) !important;
+}
+.cb-now .cb-pic {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+}
+
+.cb-sheet {
+  height: auto;
+  padding: 16px 8px;
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.cb-now .cb-wave {
+  padding: 0 6px;
+}
+.cb-now .cb-row > .cb-wave ~ .cb-tool,
+.cb-now .cb-row > .cb-tool:has(+ .cb-wave) {
+  background: var(--fill) !important;
+  border-radius: 22px !important;
+}
+
+.cb-line .cb-thumbs {
+  padding-top: 13px;
+}

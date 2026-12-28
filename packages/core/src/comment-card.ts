@@ -108,6 +108,11 @@ export function createCommentCard(options: {
       if (box) options.tell({ type: "comment.close", key: box.key })
       store.set(CLOSED)
     },
+    // A tap on the box's line: the page goes to what the comment is on. The box stays open.
+    reveal() {
+      const { box } = state()
+      if (box) options.tell({ type: "comment.reveal", key: box.key })
+    },
   }
 }
 

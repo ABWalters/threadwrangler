@@ -1,5 +1,6 @@
 // Commenting rules every client shares: what a tap on a block does, what the comment box asks for,
 // and stepping through the pending comments.
+import type { BoxIcon } from "@threadwrangler/contract"
 import type { Compose } from "./draft-shapes.ts"
 
 // A place a comment can be on: a block, or one piece of it.
@@ -27,14 +28,40 @@ export function commentTap(
   return discussed ? "discussion" : "compose"
 }
 
-export function composeWords(
-  compose: { quote?: string; replyTo?: string; editing?: string },
-  kind = "block",
-): { placeholder: string; action: string } {
+// The field's words and the primary action. The box names its target by its quote, not here.
+export function composeWords(compose: { replyTo?: string; editing?: string }): {
+  placeholder: string
+  action: string
+} {
   if (compose.editing) return { placeholder: "Edit your comment…", action: "Save" }
   if (compose.replyTo) return { placeholder: "Reply…", action: "Add reply" }
-  const what = compose.quote ? "this text" : `this ${kind}`
-  return { placeholder: `Comment on ${what}…`, action: "Add comment" }
+  return { placeholder: "Comment…", action: "Add" }
+}
+
+// The words on the box's one line: the target's own words (chosen words in quote marks), with
+// "Edit ·" before them when a comment is being rewritten, or "Reply" where there is no target.
+export function boxLine(box: { action: string; kind: string; quote?: string }): string {
+  const words = box.quote && box.kind === "selected words" ? `“${box.quote}”` : box.quote
+  if (box.action === "Save") return `Edit · ${words ?? box.kind}`
+  return words ?? "Reply"
+}
+
+// What the box names as its target: the kind in words, and the quote. `piece` is the part of a
+// block the comment is on (its kind word and opening words), or null for the whole block, whose
+// opening words are `blockLead`. Chosen words are the quote when the comment has them; a whole
+// piece's words are already marked on the page, so they are not repeated as chosen.
+export function boxTarget(
+  c: Pick<Compose, "quote" | "replyTo">,
+  piece: { word: string; icon: BoxIcon; lead?: string | undefined } | null,
+  blockLead?: string | undefined,
+): { kind: string; icon?: BoxIcon; quote?: string } {
+  if (c.replyTo) return { kind: "reply" }
+  const lead = piece ? piece.lead : blockLead
+  const chosen = c.quote !== undefined && c.quote !== lead
+  const kind = chosen ? "selected words" : piece ? piece.word : "whole block"
+  const icon: BoxIcon = chosen ? "words" : piece ? piece.icon : "block"
+  const quote = c.quote ?? lead
+  return quote ? { kind, icon, quote } : { kind, icon }
 }
 
 // Which box this is: typing in it keeps the key, another place or comment changes it.
