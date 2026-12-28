@@ -83,6 +83,8 @@ export function rowModel(entry: HomeEntry, now = Date.now()) {
     at: status.at,
     age: status.age,
     orb: orbStateOf(display.kind),
+    // The Agent list's spinner: work running while the turn is the agent's.
+    working: entry.working && display.kind === "agent",
     blocked: display.kind === "blocked",
     isNew: !!w.request && !entry.changes.opened,
     updated: open && unseen > 0 ? `${unseen} updated` : null,

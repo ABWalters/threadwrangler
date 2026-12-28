@@ -61,7 +61,7 @@ test("a thread with neither milestones nor a time names its session on the line"
   expect(h.meta).toBe("Trail maps")
 })
 
-test("a finished thread says when it finished and how long it took, and what it left open", () => {
+test("a finished thread's line says when it finished, and what it left open", () => {
   const finished = {
     ...waiting,
     state: "finished" as const,
@@ -79,8 +79,9 @@ test("a finished thread says when it finished and how long it took, and what it 
     }),
     now,
   )
-  // The clock's form follows the locale, so only the parts are pinned.
-  expect(h.meta).toMatch(/^1 of 2 · .+ · took 6 h$/)
+  // The clock's form follows the locale, so only the parts are pinned. The duration is not here.
+  expect(h.meta).toMatch(/^1 of 2 · .+$/)
+  expect(h.meta).not.toContain("took")
   expect(h.plan?.leftOpen).toBe("Left open: Maps open in under a second")
   expect(h.status).toBe("Finished")
 })

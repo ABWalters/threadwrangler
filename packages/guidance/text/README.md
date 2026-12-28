@@ -35,6 +35,7 @@ Text the server writes for an agent: routing, nudges, reminders, prompts.
 - [`title`](hints/title.md): The note after a page write when a thread has had many page changes since it was titled or last asked about. Load it when that note is changed.
 - [`upkeep`](hints/upkeep.md): The note on a tool reply for pages with answers the session has not followed up. Load it when that note is changed.
 - [`wake`](hints/wake.md): The prompt that wakes a session with the user responses. Load it when a wake prompt is changed.
+- [`work-prose`](hints/work-prose.md): The note after a page write of plain prose that starts "Working on". Load it when that note is changed.
 
 ## help/
 

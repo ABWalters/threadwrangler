@@ -20,4 +20,14 @@ export function rememberTitles(home: HomeResponse): void {
   } catch {}
 }
 
+// A page's title, once its thread has loaded: the notice on leaving can name the thread.
+export function rememberTitle(id: string, title: string): void {
+  const titles = read()
+  if (titles[id] === title) return
+  titles[id] = title
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify(titles))
+  } catch {}
+}
+
 export const knownTitle = (id: string): string | undefined => read()[id]

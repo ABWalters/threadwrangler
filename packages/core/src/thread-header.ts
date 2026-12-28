@@ -2,7 +2,7 @@
 // line (the milestone marks, their count and the time) and what that line opens to: the goal, the
 // milestones, the server and the session. Pure, so the rules are tested once, not per client.
 import type { Notification, Stale, Thread } from "@threadwrangler/contract"
-import { finishedLine } from "./finished.ts"
+import { whenLabel } from "./finished.ts"
 import type { PageHead } from "./page-head.ts"
 import { type PlanView, planView } from "./plan.ts"
 import { hostOf } from "./server-names.ts"
@@ -63,9 +63,10 @@ export function threadHeader(
   const { head } = input
   const plan = planView(thread, { stale: input.stale, needs: head.tone === "needs" }, now)
   const line = statusLine(thread, input.note, input.stale, now)
+  // A finished thread's line gives the time it finished; how long it took is on the Finished card.
   const time =
     thread.state === "finished" && input.finishedAt
-      ? finishedLine(thread.createdAt, input.finishedAt, new Date(now))
+      ? whenLabel(input.finishedAt, new Date(now))
       : head.time
   return {
     status: head.status,

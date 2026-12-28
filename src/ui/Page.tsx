@@ -15,17 +15,21 @@ import {
   createQueue,
   FILTER_KEY,
   finishedAt,
-  foldSegments,
+  finishedTook,
   isClosed,
+  isRun,
   nextPending,
   nextThread,
   pageHead,
+  pageWorking,
   pendingCount,
   readsFor,
   searchWith,
   sessionNames,
   shortcutFor,
   unmentioned,
+  workCards,
+  workSegments,
   workTitle,
 } from "@threadwrangler/core"
 // One thread page. Everything you do here is a draft until the composer's one Send, which posts
@@ -43,6 +47,7 @@ import {
   onCleanup,
   onMount,
   Show,
+  untrack,
   useContext,
 } from "solid-js"
 import { pageActions } from "./actions.ts"
@@ -63,6 +68,7 @@ import { ActivityDot } from "./components/ActivityDot.tsx"
 import { ChangesPill } from "./components/ChangesPill.tsx"
 import { DoneList } from "./components/DoneList.tsx"
 import { FilterStrip } from "./components/FilterStrip.tsx"
+import { FinishCard } from "./components/FinishCard.tsx"
 import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
 import { NeedsYouSliver } from "./components/NeedsYouSliver.tsx"
@@ -105,7 +111,7 @@ import "./shelf.css"
 import { enterPage, leavePage } from "./shelf.ts"
 import { notify } from "./snackbar.ts"
 import { createPageUi } from "./target.ts"
-import { knownTitle } from "./titles.ts"
+import { knownTitle, rememberTitle } from "./titles.ts"
 import { keyboardInset } from "./viewport.ts"
 
 export function Page(props: { id: string }) {
@@ -144,6 +150,11 @@ export function Page(props: { id: string }) {
   )
   const { page, opening } = controller
   const view = createMemo(() => (controller.snapshot().view ?? undefined) as View | undefined)
+  // The title is kept for this tab, so the notice on leaving can name the thread.
+  createEffect(() => {
+    const title = view()?.thread.title
+    if (title) rememberTitle(opened, title)
+  })
   const refetch = () => page.refresh()
   const address = createFileAddress()
   // The controller reads the file the address names, and marks it read when the reader leaves it.
@@ -242,12 +253,20 @@ export function Page(props: { id: string }) {
   // every block: it takes no closes.
   const isDone = (block: BlockView) =>
     view()?.thread.state !== "finished" && isClosed(block, actions.closeDraft?.(block))
+  // While the agent works, the work list and questions stay in view and the rest folds (working-view).
+  const working = () => {
+    const v = view()
+    return !!v && !isFinished() && pageWorking(v)
+  }
   const segments = () =>
-    foldSegments(
+    workSegments(
       view()?.blocks.filter((b) => b.id !== "finished" && !isDone(b)) ?? [],
       // Running work stays in view too: it is what is new while you wait.
       (b) => !isFinished() && (needsYou(b) || !!b.work),
+      working(),
     )
+  // Whether any question or action waits on the user: the work card then drops "Nothing for you".
+  const asking = () => openHere() > 0
 
   const noListener = () => onlyNoListener(sends())
 
@@ -262,7 +281,7 @@ export function Page(props: { id: string }) {
   // items are shown, and the agent never got them), and under a Finished card.
   const foldable = () => {
     const p = pendingPhase()
-    return p === "hold" || p === "waiting" || view()?.thread.state === "finished"
+    return p === "hold" || p === "waiting" || view()?.thread.state === "finished" || working()
   }
   const sending = createMemo(() => controller.snapshot().sending)
   const sendError = createMemo(() => controller.snapshot().error)
@@ -436,6 +455,9 @@ export function Page(props: { id: string }) {
               const at = first ? (first.sentAt ?? first.at) : v().thread.updatedAt
               return clock(at)
             }
+            // Blocks under the Finished card: all of them, folded until the card's last row opens them.
+            const folded = () =>
+              segments().reduce((n, run) => n + (run.fold ? run.blocks.length : 0), 0)
             const removedLine = (after: string | null) => (
               <Show when={!finished() && removedAfter(after).length > 0}>
                 <RemovedLine
@@ -446,37 +468,9 @@ export function Page(props: { id: string }) {
                 />
               </Show>
             )
-            // Neighbouring WorkInProgress blocks are one list: the run a block is in, or null.
-            const workRun = (block: BlockView) => {
-              if (!block.work) return null
-              const all = v().blocks
-              const at = all.findIndex((b) => b.id === block.id)
-              let from = at
-              let to = at
-              while (all[from - 1]?.work) from--
-              while (all[to + 1]?.work) to++
-              return { first: at === from, last: at === to, blocks: all.slice(from, to + 1) }
-            }
             const frame = (block: BlockView) => (
               <>
-                <Show when={workRun(block)?.first && workRun(block)}>
-                  {(run) => (
-                    <div>
-                      <WorkHead
-                        thread={v().thread}
-                        titles={run().blocks.map(workTitle)}
-                        stopped={v().stopped}
-                        nudge={v().nudges.at(-1) ?? null}
-                        onNudged={() => void refetch()}
-                      />
-                    </div>
-                  )}
-                </Show>
-                <div
-                  data-work={block.work ? "joined" : undefined}
-                  data-work-last={workRun(block)?.last ? "" : undefined}
-                  class="empty:hidden"
-                >
+                <div class="empty:hidden">
                   <BlockFrame
                     thread={props.id}
                     block={block}
@@ -496,6 +490,33 @@ export function Page(props: { id: string }) {
                 </div>
                 {removedLine(block.id)}
               </>
+            )
+            // Neighbouring WorkInProgress blocks sit in one work card: its head, then one row each.
+            // Read lazily, inside the list, so a page change does not rebuild the blocks.
+            const stacked = (blocks: () => BlockView[]) => (
+              <For each={workCards(blocks())}>
+                {/* Untracked: a block's frame is built once and keeps its own state, not rebuilt
+                    when the page changes. */}
+                {(item) =>
+                  untrack(() =>
+                    isRun(item) ? (
+                      <section class="work-card">
+                        <WorkHead
+                          thread={v().thread}
+                          titles={item.run.map(workTitle)}
+                          stopped={v().stopped}
+                          nudge={v().nudges.at(-1) ?? null}
+                          asking={asking()}
+                          onNudged={() => void refetch()}
+                        />
+                        <For each={item.run}>{(block) => frame(block)}</For>
+                      </section>
+                    ) : (
+                      frame(item)
+                    ),
+                  )
+                }
+              </For>
             )
             return (
               <>
@@ -530,7 +551,7 @@ export function Page(props: { id: string }) {
                         note={v().notes[0]}
                         stale={v().stale}
                         finishedAt={finished() ? finishedAt(v().thread, v().events) : null}
-                        words={!pendingPhase()}
+                        words={!pendingPhase() && !finished()}
                         onPast={setPast}
                       />
                       <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
@@ -583,29 +604,39 @@ export function Page(props: { id: string }) {
                         <Show when={!finished() && phase() === "receipt" && receipt()}>
                           {(send) => <SentReceipt send={send()} />}
                         </Show>
+                        <Show when={finished()}>
+                          <FinishCard
+                            stampKey={`${v().thread.id}@${finishedAt(v().thread, v().events)}`}
+                            took={finishedTook(v().thread, v().events)}
+                            result={v().thread.summary || null}
+                            count={folded()}
+                            open={open()}
+                            onToggle={() => setOpen(!open())}
+                          />
+                        </Show>
                         {removedLine(null)}
                         {/* By position: a re-read makes new runs, and the blocks must stay. */}
                         <Index each={segments()}>
                           {(run) => (
                             <Show
                               when={run().fold && foldable()}
-                              fallback={<For each={run().blocks}>{(block) => frame(block)}</For>}
+                              fallback={stacked(() => run().blocks)}
                             >
                               <div class="flex flex-col">
-                                <FoldRow
-                                  open={open()}
-                                  count={run().blocks.length}
-                                  label={
-                                    !finished() && pendingPhase()
-                                      ? "the page as you sent it"
-                                      : "the page"
-                                  }
-                                  when={finished() ? undefined : foldWhen()}
-                                  onToggle={() => setOpen(!open())}
-                                />
+                                {/* A finished page opens its blocks from the FinishCard's last row. */}
+                                <Show when={!finished()}>
+                                  <FoldRow
+                                    open={open()}
+                                    count={run().blocks.length}
+                                    label={pendingPhase() ? "the page as you sent it" : "the page"}
+                                    when={foldWhen()}
+                                    quiet={working() && !pendingPhase()}
+                                    onToggle={() => setOpen(!open())}
+                                  />
+                                </Show>
                                 <FoldBody open={open()}>
                                   <div class="flex flex-col gap-8">
-                                    <For each={run().blocks}>{(block) => frame(block)}</For>
+                                    {stacked(() => run().blocks)}
                                   </div>
                                 </FoldBody>
                               </div>

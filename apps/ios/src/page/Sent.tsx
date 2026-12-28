@@ -5,13 +5,16 @@ import {
   agentWords,
   clock,
   keptLine,
+  markHeld,
   retryLabel,
   retryOutcome,
   sentDay,
   sentLines,
+  takeStamp,
 } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
+import { DrawnUnderline } from "../ui/DrawnUnderline.tsx"
 import { HubImage } from "../ui/HubImage.tsx"
 import { Button, Dot, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
@@ -37,6 +40,7 @@ export function SentCard(props: {
   const day = sentDay(since, now)
   const wait = held ? "With the agent" : capital(agentWords(since, now))
   const noListener = onlyNoListener(props.sends)
+  const sent = !unsent && !failed
   const [title, rest] = unsent
     ? ["Not sent yet.", "No connection."]
     : failed
@@ -44,13 +48,22 @@ export function SentCard(props: {
         ? ["Not read yet.", "No agent has read it."]
         : ["Not delivered.", noListener ? "No agent is listening." : "No session to wake."]
       : [day ? `${day}.` : "Sent.", `${wait}.`]
+  // The underline under "Sent." plays once, when a held send is seen in this page (core's stamp).
+  const [play] = useState(() => {
+    if (held) markHeld(held.id)
+    return takeStamp(pending.map((s) => s.id))
+  })
   const lines = pending.flatMap((s) => sentLines(s.items, props.blocks))
   const count = pending.reduce((n, s) => n + s.items.length, 0)
   return (
     <View style={styles.card}>
-      <T style={type.heading}>
-        {title} <T style={[type.heading, type.muted]}>{rest}</T>
-      </T>
+      <View style={styles.heading}>
+        <View style={styles.word}>
+          <T style={type.heading}>{title}</T>
+          {sent && <DrawnUnderline color={color.agent} play={play} />}
+        </View>
+        <T style={[type.heading, type.muted]}>{rest}</T>
+      </View>
       {(unsent || failed || !day) && (
         <View style={styles.lines}>
           {lines.map((line, i) => (
@@ -156,6 +169,8 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 const styles = StyleSheet.create({
   card: { padding: 18, gap: 12, borderRadius: 18, borderWidth: 1, borderColor: color.border },
+  heading: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 6 },
+  word: { alignSelf: "flex-start" },
   lines: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
   line: {
     flexDirection: "row",

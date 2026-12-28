@@ -29,6 +29,7 @@ import { ShelfIcon } from "./components/ShelfIcon.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
 import { Feed } from "./components/Updates.tsx"
 import { Icon, Status } from "./components/ui.tsx"
+import { WorkSpinner } from "./components/WorkInProgress.tsx"
 import { pageHref } from "./panel.ts"
 import { storage } from "./platform.ts"
 import { SessionFilter } from "./SessionFilter.tsx"
@@ -368,6 +369,9 @@ function Row(props: {
               </span>
             </Show>
             <span class="row-title truncate text-strong font-semibold">{w().title}</span>
+            <Show when={card().working}>
+              <WorkSpinner />
+            </Show>
             <Show when={card().blocked}>
               <Status display={card().display} />
             </Show>

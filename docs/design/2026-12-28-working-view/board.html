@@ -1,0 +1,33 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>While the agent works</title>
+<style>
+@font-face{font-family:H;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2);font-weight:100 900}
+@font-face{font-family:N;src:url(../fonts/newsreader-latin-opsz-normal.woff2);font-weight:200 800}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#1d1a17;font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,1320px);margin:auto;padding:56px 32px 96px}
+h1,h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0}h1{font-size:46px;line-height:1.08}h2{font-size:30px;line-height:1.15}
+p,ul{max-width:740px}h1+p{margin:16px 0 0}section{margin-top:64px}section p{margin:10px 0 0;color:#62656d}
+.strip{display:flex;gap:24px;margin:20px -32px 0;padding:4px 32px 16px;overflow-x:auto;align-items:flex-start}
+figure{margin:0;flex:none}img{display:block;width:760px;height:auto;border:1px solid #d4d4d8;border-radius:14px}.p img{width:290px;border-radius:30px}
+figcaption{font-size:15px;color:#62656d;margin-top:10px}ul{padding-left:22px}li{margin:10px 0}code{font-size:.92em;background:#f4f4f5;border-radius:6px;padding:2px 6px}
+@media(max-width:860px){main{padding:32px 16px 72px}h1{font-size:36px}.strip{margin-inline:-16px;padding-inline:16px}img{width:640px}}
+</style><main>
+<h1>While the agent works</h1><p>The component we have, with a border around it. The rest of the page folds under “Show the page”.</p>
+<section><h2>Web</h2><div class="strip">
+<figure><a href="shots/one-web.webp"><img src="shots/one-web.webp" alt="One item, web"></a><figcaption>One item</figcaption></figure>
+<figure><a href="shots/several-web.webp"><img src="shots/several-web.webp" alt="Several items, web"></a><figcaption>Several items</figcaption></figure>
+<figure><a href="shots/ask-web.webp"><img src="shots/ask-web.webp" alt="A new question, web"></a><figcaption>A new question stays visible, and the thread is in your list</figcaption></figure></div></section>
+<section><h2>iPhone</h2><div class="strip p">
+<figure><a href="shots/one-phone.webp"><img src="shots/one-phone.webp" alt="One item, iPhone"></a><figcaption>One item</figcaption></figure>
+<figure><a href="shots/several-phone.webp"><img src="shots/several-phone.webp" alt="Several items, iPhone"></a><figcaption>Several items</figcaption></figure>
+<figure><a href="shots/ask-phone.webp"><img src="shots/ask-phone.webp" alt="A new question, iPhone"></a><figcaption>A new question</figcaption></figure>
+<figure><a href="shots/agent-list-phone.webp"><img src="shots/agent-list-phone.webp" alt="The Agent list, iPhone"></a><figcaption>The Agent list</figcaption></figure></div></section>
+<section><h2>What changes</h2><ul>
+<li>The list gets the thin border and round corners that the page’s other cards have. Spinner, title, line, time and heading stay as they are.</li>
+<li>“Nothing for you to do” is left out when there is a new question.</li>
+<li>The page folds under one row. New questions and actions stay above that row.</li>
+<li>Threads with work running show a small spinner in the Agent list.</li></ul></section>
+<section><h2>Getting agents to use it</h2><p>When a block starts like “Working on…” and the page has no <code>WorkInProgress</code>, the write succeeds and its reply tells the agent to use the component.</p></section>
+<section><h2>Today, for comparison</h2><div class="strip">
+<figure><img src="shots/now-prose-web.webp" alt="Bold text today"><figcaption>An agent that writes bold text instead</figcaption></figure>
+<figure><img src="shots/now-several-web.webp" alt="The component today"><figcaption>The component</figcaption></figure></div></section>
+</main></html>

@@ -4,6 +4,7 @@ import { type ShelfAction, said } from "@threadwrangler/core"
 import { goTo, leaving, movesInPlace, pageHref } from "./desk/route.ts"
 import { homeHref } from "./panel.ts"
 import { shelfActions } from "./platform.ts"
+import { knownTitle } from "./titles.ts"
 
 const CARRY = "threadwrangler:undo"
 const CARRY_MS = 3000
@@ -85,5 +86,5 @@ function leave(id: string): void {
   try {
     if (sessionStorage.getItem(SHOWN) === id) sessionStorage.removeItem(SHOWN)
   } catch {}
-  void shelfActions.leave(id, () => {})
+  void shelfActions.leave(id, knownTitle(id) ?? "", () => {})
 }

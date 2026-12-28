@@ -33,6 +33,16 @@ agent changes an approved message, you have to approve it again.
 
 Removed or replaced blocks move to **Earlier version**, with their comments.
 
+**While the agent works:** the work list sits in a box at the top of the page, and the rest of the
+page folds under "Show the page". A question still shows above that row. A thread with work running
+has a small spinner in the Agent list; a thread waiting on you does not. If the work may have
+stopped, the box says so and the page is not folded.
+
+**Finished pages:** a finished page starts with a Finished block: its time, how long the work took and
+the one-line summary. The blocks stay folded; "Show the page" opens them. A finished page is read only.
+When you leave a finished page you have read, it is archived, and the notice says "Archived: <title>"
+with **Undo**.
+
 **Done with a block:** swipe a text block or a question to the left (or tick it in the margin, on a
 computer) when you are finished with it. A question is skipped and closed in one go. The block
 leaves the page and is listed at the end as "N done", with **Reopen** beside it. The agent is told
@@ -46,6 +56,10 @@ warning. A page over its soft limit of 20 live blocks or 12,000 characters of pr
 with a warning to check that the page is up to date and on one topic. Code, diagrams, tables and
 collapsible detail do not count. To fix it, remove stale blocks or move a new topic into its own
 thread.
+
+**Callouts:** a note, tip, important point, warning or caution in an agent's text is drawn as a box with
+its own tint, a bar inside it and an icon, so it stands out from the prose. Each kind has its own
+colour. The label (Note, Tip and so on) is always shown, so the kind does not depend on colour alone.
 
 ## The top of a page
 

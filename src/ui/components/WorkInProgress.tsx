@@ -14,6 +14,8 @@ export function WorkHead(props: {
   titles: string[]
   stopped: Stopped | null
   nudge: NudgeView | null
+  // A question or action waits on the page: it says so, so the head does not say nothing is due.
+  asking: boolean
   onNudged: () => void
 }) {
   const hand = () => {
@@ -29,7 +31,9 @@ export function WorkHead(props: {
             In progress
             <Show when={props.titles.length > 1}> · {props.titles.length}</Show>
           </span>
-          <span class="ml-auto text-caption font-normal">Nothing for you to do</span>
+          <Show when={!props.asking}>
+            <span class="ml-auto text-caption font-normal">Nothing for you to do</span>
+          </Show>
         </header>
       }
     >
@@ -60,6 +64,17 @@ export function WorkHead(props: {
         </div>
       )}
     </Show>
+  )
+}
+
+// The small spinner a thread card shows while its work runs (the work list's own arc, at card size).
+// It stands still under reduced motion, as the list's does.
+export function WorkSpinner() {
+  return (
+    <svg class="work-spinner" viewBox="0 0 18 18" role="img" aria-label="Agent is working">
+      <circle cx="9" cy="9" r="7" />
+      <circle class="work-hand" cx="9" cy="9" r="7" />
+    </svg>
   )
 }
 

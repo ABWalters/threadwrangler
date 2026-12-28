@@ -192,4 +192,29 @@ describe("threadwrangler over MCP", () => {
     })
     expect(text(again)).not.toContain(hint)
   })
+
+  test("a write of prose that starts 'Working on' is saved, and its reply says to use WorkInProgress", async () => {
+    await call("create_thread", { title: "Work as prose" })
+    const use = 'Write it as a WorkInProgress block (help topic "work")'
+    const prose = await call("put_block", {
+      thread: "work-as-prose",
+      id: "progress",
+      mdx: "Working on the map packs.",
+    })
+    expect(text(prose)).toContain("saved in work-as-prose")
+    expect(text(prose)).toContain(use)
+
+    const note = await call("put_block", {
+      thread: "work-as-prose",
+      id: "note",
+      mdx: "Gates open at nine.",
+    })
+    expect(text(note)).not.toContain(use)
+
+    const many = await call("put_blocks", {
+      thread: "work-as-prose",
+      blocks: [{ id: "progress", mdx: "Working on the packs again." }],
+    })
+    expect(text(many)).toContain(use)
+  })
 })

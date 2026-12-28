@@ -2,8 +2,8 @@
 // an alert when it was not delivered. The word "Sent." carries a cobalt stamp, a stroke underlining it
 // once when the hold ends (V5, "Underline stamp"). The stamp is decoration: aria-hidden, not a link,
 // no pointer, no text decoration. Reduced motion shows the stroke whole (see `.sent-stamp` in theme.css).
+import { takeStamp } from "@threadwrangler/core"
 import type { JSX } from "solid-js"
-import { takeStamp } from "../sent.ts"
 import { Icon } from "./ui.tsx"
 
 export function SentGlyph(props: { failed?: boolean }) {

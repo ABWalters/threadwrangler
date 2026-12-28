@@ -11,6 +11,7 @@ import { NudgeButton } from "../components/NudgeButton.tsx"
 import { RequestCard } from "../components/RequestCard.tsx"
 import { ShelfCard } from "../components/ShelfCard.tsx"
 import { Icon } from "../components/ui.tsx"
+import { WorkSpinner } from "../components/WorkInProgress.tsx"
 import { SessionFilter } from "../SessionFilter.tsx"
 import { pinChat } from "../shelf.ts"
 import { state as start } from "../startDraft.ts"
@@ -228,6 +229,9 @@ export function Row(props: {
             {row().title}
           </span>
         </span>
+        <Show when={row().working}>
+          <WorkSpinner />
+        </Show>
         <Show when={props.home}>
           <time class="text-right text-small text-muted-foreground tabular-nums">{row().age}</time>
         </Show>

@@ -86,6 +86,11 @@ export function archivedLine(a: NonNullable<Thread["archived"]>, now = new Date(
   return a.by === "user" ? `You, ${at}` : `Agent: ${a.reason}`
 }
 
+// The notice after a page is archived on leaving it. It names the thread, since the page is gone.
+export function archivedNotice(title: string): string {
+  return title ? `Archived: ${title}` : "Archived"
+}
+
 export function said(action: ShelfAction, until?: string): string {
   if (until === UNTIL_REPLY) return "Snoozed until the agent replies"
   if (action === "snooze") return `Snoozed until ${sayTime(new Date(until as string))}`
@@ -118,9 +123,9 @@ export function createShelfActions(transport: TransportPort, notices: Notices) {
       return true
     },
     // The user left a page. The hub archives it if it is finished and read; then offer Undo.
-    async leave(id: string, reread: () => void): Promise<void> {
+    async leave(id: string, title: string, reread: () => void): Promise<void> {
       if (!(await transport.leave(id))) return
-      offerUndo(id, "Archived: finished", reread)
+      offerUndo(id, archivedNotice(title), reread)
       reread()
     },
     // Pins or unpins a chat. False when the hub refused it, and the refusal is said.
