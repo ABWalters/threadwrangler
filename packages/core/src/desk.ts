@@ -71,9 +71,11 @@ export function sameSession(entries: HomeEntry[], id: string): HomeEntry[] {
 }
 
 // The desk's own keys. S and E belong to Snooze and Archive, and N to the page's questions, as
-// everywhere else. A field keeps every key, and so does a chord.
+// everywhere else. A field keeps every key, and so does a chord. [ shows or hides the list, ] the
+// details beside a page, and \ both.
 export type DeskKey =
   | { do: "next" | "prev" | "open" | "back" | "reply" | "start" | "undo" | "list" }
+  | { do: "details" | "both" }
   | { do: "pick"; index: number }
 
 const KEYS = {
@@ -85,6 +87,8 @@ const KEYS = {
   c: "start",
   z: "undo",
   "[": "list",
+  "]": "details",
+  "\\": "both",
 } as const
 
 export function deskKey(e: {

@@ -117,10 +117,10 @@ nothing for 30 minutes on its turn, the line turns grey and gives the time of th
 ## Home
 
 Home lists your threads and shows which ones need you. You can start a new thread there by
-sending a message to a known agent session. On a wide screen the list stays beside the open page
-(an iPad in landscape; in portrait it is one column, like a phone),
-with keyboard shortcuts (`J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open
-the next).
+sending a message to a known agent session. On a wide screen the list is one sidebar beside the open
+page, with the page's questions under its row (an iPad in landscape; in portrait it is one column, like
+a phone). `[` hides the list to a thin rail, `]` hides the details beside the page, and `\` hides both.
+Keyboard shortcuts: `J` and `K` to move, `R` to reply, `Ctrl`/`⌘` + `Enter` to send and open the next.
 
 The title says how many threads need you: "2 threads need you", "1 thread needs you" or "Nothing
 needs you". It says the same on both tabs. Its chevron opens the filter. While a filter is on, a line

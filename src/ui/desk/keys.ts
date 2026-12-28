@@ -2,6 +2,7 @@
 // card, a menu or a popover that took it keeps it.
 import { deskKey, stepId } from "@threadwrangler/core"
 import { onCleanup, onMount } from "solid-js"
+import { OPEN_START } from "../sends.ts"
 import { current, dismiss } from "../snackbar.ts"
 import { goTo, openId, pageHref } from "./route.ts"
 
@@ -11,7 +12,7 @@ const CONTROL = "a, button, summary, [role=radio], [role=checkbox], [role=tab]"
 export const covered = () =>
   !!document.querySelector("[data-sheet], [data-reader], [role=dialog], [role=menu]")
 
-const row = (id: string) => document.querySelector<HTMLElement>(`.desk-left [data-row="${id}"]`)
+const row = (id: string) => document.querySelector<HTMLElement>(`.desk [data-row="${id}"]`)
 
 export function pickOption(block: string, index: number): void {
   const options = document.querySelectorAll<HTMLElement>(
@@ -22,13 +23,27 @@ export function pickOption(block: string, index: number): void {
   option?.focus({ preventScroll: true })
 }
 
+// C and the plus: on Home the start box is focused; beside a page, Home opens with it.
+export function startThread(): void {
+  if (!openId()) {
+    const box = document.querySelector<HTMLElement>(".desk-main .start-box")
+    const field = box?.querySelector("textarea")
+    if (field) field.focus()
+    else box?.querySelector("button")?.click()
+    return
+  }
+  sessionStorage.setItem(OPEN_START, "1")
+  goTo("/")
+}
+
 export function useDeskKeys(props: {
   // The list's rows, in order.
   ids: () => string[]
   toggleList: () => void
-  showList: () => void
+  toggleDetails: () => void
+  toggleBoth: () => void
 }) {
-  // J and K beside a page open the neighbour; on Today they move the focus down the list, where
+  // J and K beside a page open the neighbour; on Home they move the focus down the list, where
   // Enter, S and E already work on a row.
   const step = (delta: 1 | -1) => {
     const open = openId()
@@ -37,13 +52,6 @@ export function useDeskKeys(props: {
     if (!next) return
     if (open) goTo(pageHref(next))
     else row(next)?.focus()
-  }
-  const start = () => {
-    props.showList()
-    const box = document.querySelector<HTMLElement>(".desk-left .start-box")
-    const field = box?.querySelector("textarea")
-    if (field) field.focus()
-    else box?.querySelector("button")?.click()
   }
   onMount(() => {
     const key = (e: KeyboardEvent) => {
@@ -78,7 +86,7 @@ export function useDeskKeys(props: {
         }
         case "start":
           done()
-          return start()
+          return startThread()
         case "undo": {
           const notice = current()
           if (!notice?.undo || !notice.action) return
@@ -89,6 +97,12 @@ export function useDeskKeys(props: {
         case "list":
           done()
           return props.toggleList()
+        case "details":
+          done()
+          return props.toggleDetails()
+        case "both":
+          done()
+          return props.toggleBoth()
       }
     }
     window.addEventListener("keydown", key)

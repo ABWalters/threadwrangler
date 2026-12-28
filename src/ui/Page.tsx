@@ -731,9 +731,13 @@ export function Page(props: { id: string }) {
                 <Show when={inDesk}>
                   <PageContext
                     id={props.id}
+                    thread={v().thread}
+                    head={head()}
+                    note={v().notes[0]}
+                    stale={v().stale}
+                    finishedAt={finished() ? finishedAt(v().thread, v().events) : null}
                     session={v().session}
                     items={attention()}
-                    changes={changes}
                     entries={home()?.home ?? []}
                   />
                 </Show>

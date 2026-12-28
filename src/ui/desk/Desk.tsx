@@ -1,32 +1,56 @@
-// The wide layout: the list on the left stays; the middle shows Today or the open page, and the
-// right pane what belongs to it
-// (docs/design/2026-12-23-desk). The phone layout is Home.tsx and is left as it is.
-import { afterLeaving, comingBack, deskList, type HomeSnapshot } from "@threadwrangler/core"
-import { createSignal, For, onCleanup, Show } from "solid-js"
-import { ActivityDot } from "../components/ActivityDot.tsx"
-import { AwayList } from "../components/Away.tsx"
-import { Snackbar } from "../components/Snackbar.tsx"
-import { clock, Feed } from "../components/Updates.tsx"
+// The wide layout (DESIGN.md "The desk"): one sidebar on the left, the sheet with Home or the open
+// page in the middle, and a right pane for the page's goal and session (or Today on Home).
+// Each side can close: the sidebar to a rail, the right pane away. The phone layout is Home.tsx
+// and is left as it is.
+import { afterLeaving, deskList } from "@threadwrangler/core"
+import { createEffect, createSignal, on, onCleanup, Show } from "solid-js"
 import { Icon } from "../components/ui.tsx"
 import { Page } from "../Page.tsx"
 import { storage } from "../platform.ts"
 import { useHome } from "../useHome.ts"
 import { InDesk } from "./context.ts"
-import { Hints } from "./Hints.tsx"
-import { useDeskKeys } from "./keys.ts"
+import { HomeThreads, TodayPane } from "./HomeThreads.tsx"
+import { startThread, useDeskKeys } from "./keys.ts"
 import { ListPane } from "./ListPane.tsx"
 import { moveInPlace, openId, pageHref } from "./route.ts"
+import { deskStops } from "./stops.ts"
 import "./desk.css"
 
-const HIDDEN = "threadwrangler:desk-list-hidden"
+const LIST_HIDDEN = "threadwrangler:desk-list-hidden"
+const DETAILS_HIDDEN = "threadwrangler:desk-details-hidden"
 
 export function Desk() {
   const { state, choose, chooseSessions, reread } = useHome()
-  const [hidden, setHidden] = createSignal(storage.get(HIDDEN) === "1")
-  const toggle = () => {
-    storage.set(HIDDEN, hidden() ? "" : "1")
-    setHidden(!hidden())
+  const [listOff, setListOff] = createSignal(storage.get(LIST_HIDDEN) === "1")
+  const [detailsOff, setDetailsOff] = createSignal(storage.get(DETAILS_HIDDEN) === "1")
+  const home = () => openId() === null
+  // On Home the threads are on the sheet, so the list is a rail. The choice is kept for pages.
+  const listHidden = () => home() || listOff()
+  const detailsHidden = () => detailsOff()
+  const remember = (key: string, off: boolean) => storage.set(key, off ? "1" : "")
+  const toggleList = () => {
+    if (home()) return
+    remember(LIST_HIDDEN, !listOff())
+    setListOff(!listOff())
   }
+  const toggleDetails = () => {
+    remember(DETAILS_HIDDEN, !detailsOff())
+    setDetailsOff(!detailsOff())
+  }
+  // \ closes both, or opens both again.
+  const toggleBoth = () => {
+    const off = !(listOff() && detailsOff())
+    remember(LIST_HIDDEN, off)
+    remember(DETAILS_HIDDEN, off)
+    setListOff(off)
+    setDetailsOff(off)
+  }
+  // Home lists what needs you, whatever tab the address names; "With agent" is a line under it.
+  createEffect(
+    on(home, (isHome) => {
+      if (isHome && state().tab !== "needs" && !state().awayView) choose("needs")
+    }),
+  )
   // A page that is put away hands over to its neighbour in the list.
   onCleanup(
     moveInPlace((id) => {
@@ -39,145 +63,51 @@ export function Desk() {
   )
   useDeskKeys({
     ids: () => deskList(state()).map((e) => e.thread.id),
-    toggleList: toggle,
-    showList: () => hidden() && toggle(),
+    toggleList,
+    toggleDetails,
+    toggleBoth,
   })
   return (
     <InDesk.Provider value={true}>
-      <div class="desk" classList={{ "no-list": hidden() }}>
+      <div class="desk" classList={{ "no-list": listHidden(), "no-details": detailsHidden() }}>
         <ListPane
           state={state()}
-          choose={choose}
-          chooseSessions={chooseSessions}
-          reread={reread}
+          home={home()}
+          hidden={listHidden()}
           current={openId()}
-          onHide={toggle}
+          reread={reread}
+          chooseSessions={chooseSessions}
+          onHide={toggleList}
+          onStart={startThread}
         />
-        <Show when={hidden()}>
-          <button
-            type="button"
-            class="desk-toggle desk-show"
-            title="Show the list ([)"
-            onClick={toggle}
-          >
-            <Icon name="chev" />
-            <span class="sr-only">Show the list</span>
-          </button>
-        </Show>
         <main class="desk-main">
           <Show
             when={openId()}
             keyed
-            fallback={<Home state={state()} chooseSessions={chooseSessions} reread={reread} />}
+            fallback={
+              <HomeThreads state={state()} chooseSessions={chooseSessions} reread={reread} />
+            }
           >
             {(id) => <Page id={id} />}
           </Show>
         </main>
+        <Show when={home()}>
+          <TodayPane feed={state().feed} />
+        </Show>
+        <button
+          type="button"
+          class="desk-toggle desk-details-toggle"
+          title={detailsHidden() ? "Show details (])" : "Hide details (])"}
+          aria-label={detailsHidden() ? "Show details" : "Hide details"}
+          aria-expanded={!detailsHidden()}
+          onClick={toggleDetails}
+        >
+          <Icon name="panelRight" />
+          <Show when={!home() && detailsHidden() && deskStops().length > 0}>
+            <b>{deskStops().length}</b>
+          </Show>
+        </button>
       </div>
     </InDesk.Provider>
-  )
-}
-
-// Nothing open: Today, or a list of what is put away.
-function Home(props: {
-  state: HomeSnapshot
-  chooseSessions: (ids: string[]) => void
-  reread: () => void
-}) {
-  return (
-    <>
-      <ActivityDot entries={() => props.state.all} />
-      <div class="desk-bar text-small text-muted-foreground">
-        {new Date().toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}
-      </div>
-      <div class="desk-column">
-        <Show when={props.state.awayView} keyed fallback={<Today state={props.state} />}>
-          {(view) => (
-            <AwayList
-              view={view}
-              entries={props.state.away}
-              sessions={props.state.sessions}
-              picked={props.state.picked}
-              onPick={props.chooseSessions}
-              reread={props.reread}
-            />
-          )}
-        </Show>
-      </div>
-      <Agents state={props.state} />
-      <Snackbar />
-    </>
-  )
-}
-
-function Today(props: { state: HomeSnapshot }) {
-  return (
-    <>
-      <h1 class="font-serif text-display font-semibold tracking-tight">Today</h1>
-      <div class="mt-8">
-        <Feed items={props.state.feed} show={30} />
-      </div>
-    </>
-  )
-}
-
-// What needs nothing from the user: with the agent, and coming back.
-function Agents(props: { state: HomeSnapshot }) {
-  return (
-    <aside class="desk-pane desk-right" aria-label="With agent">
-      <div class="desk-bar" />
-      <div class="desk-scroll px-5 py-5">
-        <h2 class="text-ui font-semibold">With agent</h2>
-        <ul class="desk-list">
-          <For each={props.state.moving}>
-            {(e) => (
-              <li>
-                <a href={`/thread/${encodeURIComponent(e.thread.id)}`} class="desk-item">
-                  <span class="mt-1.5 size-2 shrink-0 rounded-full bg-foreground" />
-                  <span class="min-w-0 flex-1">
-                    <span class="block font-medium">{e.thread.title}</span>
-                    <span class="block truncate text-small text-muted-foreground">
-                      {e.thread.summary}
-                    </span>
-                  </span>
-                  <time class="text-small text-muted-foreground tabular-nums">
-                    {clock(e.latestNote?.at ?? e.thread.updatedAt)}
-                  </time>
-                </a>
-              </li>
-            )}
-          </For>
-        </ul>
-        <Show when={props.state.moving.length === 0}>
-          <p class="mt-2 text-small text-muted-foreground">Nothing moving.</p>
-        </Show>
-        <Show when={props.state.snoozed.length > 0}>
-          <h2 class="mt-7 text-ui font-semibold">Coming back</h2>
-          <ul class="desk-list">
-            <For each={comingBack(props.state)}>
-              {(back) => (
-                <li>
-                  <a href={`/thread/${encodeURIComponent(back.id)}`} class="desk-item">
-                    <span class="w-24 shrink-0 text-small text-muted-foreground">{back.when}</span>
-                    <span class="min-w-0 flex-1">{back.title}</span>
-                  </a>
-                </li>
-              )}
-            </For>
-          </ul>
-        </Show>
-      </div>
-      <Hints
-        keys={[
-          ["J K", "move"],
-          ["↵", "open"],
-          ["S", "snooze"],
-          ["E", "archive"],
-          ["C", "start"],
-          ["Z", "undo"],
-          ["[", "list"],
-        ]}
-      />
-    </aside>
   )
 }
