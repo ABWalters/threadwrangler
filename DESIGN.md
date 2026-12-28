@@ -490,10 +490,17 @@ only once the bar is in use, as in the web viewer. Buttons stay at the bottom as
   one use of cobalt beyond the agent's own marks: a link is a hand-off to the world. A web link
   that leaves the app carries a small raised arrow and opens in a new tab; anchors and in-app links
   have no arrow. Focus shows the usual 2px cobalt ring.
-- **Alerts are state marks, not panels.** A 4px left bar, a quiet tint, an icon and a title, so
-  colour is never the only cue. Note is neutral, Tip `--tone-done`, Important `--tone-attention`
-  (cobalt, for what the reader must act on), Warning `--tone-warn` (amber) and Caution
-  `--tone-caution` (the destructive red). Tokens: `--tone-warn[-bar]`, `--tone-caution[-bar]`.
+- **Alerts are state marks, not panels.** A rounded box (12px radius) in a quiet tint, with a
+  straight 3px bar inside it, 10px in from the left and 12px short of the top and bottom. The bar is a
+  child, not a border: a one-sided border on a rounded box bends into a crescent. The icon and the
+  title come first, so colour is never the only cue. Note is neutral, Tip `--tone-done`, Important
+  `--tone-attention` (cobalt, for what the reader must act on), Warning `--tone-warn` (amber) and
+  Caution `--tone-caution` (the destructive red). Tokens per tone: `--tone-<tone>` (the tint),
+  `--tone-<tone>-bar` (the bar) and `--tone-<tone>-mark` (the icon). The icon is darker than the bar
+  for Note, Tip and Warning, so it keeps contrast on the tint. The iOS app draws the same box and
+  shows SF Symbols for the icons (`info.circle`, `lightbulb`, `exclamationmark.shield`,
+  `exclamationmark.triangle`, `exclamationmark.octagon`). Board:
+  [docs/design/2026-12-28-callouts](docs/design/2026-12-28-callouts/README.md).
 - **`<details>` is a bordered row**, not a tinted panel: a chevron that turns, the summary in
   medium weight, the body below. It eases open where the browser supports animating its content
   box; reduced motion opens it at once.
