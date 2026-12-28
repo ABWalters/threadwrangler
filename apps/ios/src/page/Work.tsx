@@ -44,7 +44,13 @@ export function WorkRow(props: { block: BlockView; title: string; children: Reac
 }
 
 // Over the first of neighbouring rows.
-export function WorkHead(props: { count: number; stopped: Stopped | null; titles: string[] }) {
+export function WorkHead(props: {
+  count: number
+  stopped: Stopped | null
+  // A question or action waits on the page, so the head does not say nothing is due.
+  asking: boolean
+  titles: string[]
+}) {
   const { count, stopped } = props
   const { page, snapshot } = usePage()
   const { start, origin: server } = useHub()
@@ -53,7 +59,7 @@ export function WorkHead(props: { count: number; stopped: Stopped | null; titles
     return (
       <View style={styles.head}>
         <T style={[card.headText, card.grow]}>In progress{count > 1 ? ` · ${count}` : ""}</T>
-        <T style={[type.caption, type.muted]}>Nothing for you to do</T>
+        {!props.asking && <T style={[type.caption, type.muted]}>Nothing for you to do</T>}
       </View>
     )
   }

@@ -481,6 +481,8 @@ export type HomeEntry = {
   changes: ReadCounts
   sent: SentSummary | null
   stale: Stale | null
+  // The agent is running work on the page now (see isWorking): the Agent list shows a spinner.
+  working: boolean
   nudge: NudgeView | null
 }
 

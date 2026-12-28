@@ -1,7 +1,7 @@
 // One thread. What it says comes from the core's rowModel; this only draws it.
 import type { HomeEntry } from "@threadwrangler/contract"
 import { backLine, backUnseen, rowModel, unsentLine } from "@threadwrangler/core"
-import { Pressable, StyleSheet, View } from "react-native"
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native"
 import { PlanStrip } from "../page/Plan.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, Pill, T } from "../ui/kit.tsx"
@@ -38,6 +38,7 @@ export function Card({ entry, selected, onOpen, from }: Props) {
           <T style={styles.title} numberOfLines={1}>
             {w.title}
           </T>
+          {card.working && <ActivityIndicator size="small" color={color.agent} />}
           <T style={styles.time}>{card.age}</T>
         </View>
         {!!unsent && <T style={[styles.line, styles.unsent]}>{unsent}</T>}

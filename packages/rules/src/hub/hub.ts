@@ -22,6 +22,7 @@ import {
   type Interactive,
   isBatchId,
   isFileId,
+  isWorking,
   type Notification,
   type NudgeView,
   needsYou,
@@ -474,6 +475,10 @@ export class Hub {
           changes: readCounts(this.pageText(page), this.store.loadReads(page.id)),
           sent: sentSummary(this.sendsOf(page.id)),
           stale: this.staleFor(page, events, turn),
+          working: isWorking(
+            page.blocks.map((ref) => ref.kind),
+            this.stoppedFor(page, events),
+          ),
           nudge: this.nudgesFor(page.id).at(-1) ?? null,
         })
       } catch (error) {

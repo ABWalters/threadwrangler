@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-28 | [While the agent works](2026-12-28-working-view/README.md) | One quiet version: the work list in a thin card; the rest of the page folds under "Show the page". |
 | 2026-12-28 | [Callouts, five ways](2026-12-28-callouts/README.md) | Open; the board recommends A, a soft tinted box without a bar. |
 | 2026-12-28 | [A clearer Finished block](2026-12-28-finished/README.md) | B1, one block with a drawn underline; built on the web and in the app. |
 | 2026-12-28 | [Home header, four ways](2026-12-28-home-header/README.md) | A, the title is the filter; built on the web and in the app. |

@@ -9,8 +9,23 @@ export function FoldRow(props: {
   count: number
   label: string
   when?: string
+  // Quiet: a plain text row with no pill, rule or count. The page folds this way while work runs.
+  quiet?: boolean
   onToggle: () => void
 }) {
+  if (props.quiet) {
+    return (
+      <button
+        type="button"
+        aria-expanded={props.open}
+        onClick={props.onToggle}
+        class="mt-5 inline-flex items-center gap-1.5 self-start rounded-md px-0.5 py-1 text-small text-muted-foreground hover:text-foreground"
+      >
+        {props.open ? `Hide ${props.label}` : `Show ${props.label}`}
+        <Icon name="down" class={`size-3.5 ${props.open ? "rotate-180" : ""}`} />
+      </button>
+    )
+  }
   return (
     <div class="flex items-center gap-2.5">
       <button

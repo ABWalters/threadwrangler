@@ -42,6 +42,21 @@
   stroke-dasharray: 14 100;
   transform-origin: 9px 9px;
 }
+/* A thread card's spinner: the same arc at 14px. */
+.work-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.work-spinner .work-hand {
+  stroke: var(--foreground);
+  stroke-dasharray: 14 100;
+  transform-origin: 9px 9px;
+}
 .work-row[data-stopped] .work-hand {
   display: none;
 }
@@ -58,10 +73,19 @@
     transform: rotate(360deg);
   }
 }
-/* Neighbouring blocks join into one list; the last one closes it. */
-[data-work="joined"] {
-  margin-top: -2rem;
+/* The work list: one thin card, the border the page's other cards have. Its head and a stopped
+   notice sit inside the border, so they take no rule of their own. */
+.work-card {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 0 20px;
 }
-[data-work-last] {
-  border-bottom: 1px solid var(--border);
+.work-card > .work-head,
+.work-card > .work-halt {
+  border-top: 0;
+}
+@media (max-width: 640px) {
+  .work-card {
+    padding: 0 16px;
+  }
 }
