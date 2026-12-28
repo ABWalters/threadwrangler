@@ -39,36 +39,75 @@ export function Link(props: { url: string; title?: string; children: JSX.Element
   )
 }
 
+// Each tone: a tint for the box, a straight bar inside it, and a darker icon colour (DESIGN.md,
+// Markdown). The classes are whole strings so Tailwind sees them.
 const ALERTS: Record<
   string,
-  { title: string; icon: Component<Record<string, unknown>>; tone: string }
+  {
+    title: string
+    icon: Component<Record<string, unknown>>
+    tint: string
+    bar: string
+    mark: string
+  }
 > = {
-  note: { title: "Note", icon: Info, tone: "border-tone-neutral-bar bg-tone-neutral" },
-  tip: { title: "Tip", icon: Lightbulb, tone: "border-tone-done-bar bg-tone-done" },
+  note: {
+    title: "Note",
+    icon: Info,
+    tint: "bg-tone-neutral",
+    bar: "bg-tone-neutral-bar",
+    mark: "text-tone-neutral-mark",
+  },
+  tip: {
+    title: "Tip",
+    icon: Lightbulb,
+    tint: "bg-tone-done",
+    bar: "bg-tone-done-bar",
+    mark: "text-tone-done-mark",
+  },
   important: {
     title: "Important",
     icon: ShieldAlert,
-    tone: "border-tone-attention-bar bg-tone-attention",
+    tint: "bg-tone-attention",
+    bar: "bg-tone-attention-bar",
+    mark: "text-tone-attention-mark",
   },
-  warning: { title: "Warning", icon: TriangleAlert, tone: "border-tone-warn-bar bg-tone-warn" },
+  warning: {
+    title: "Warning",
+    icon: TriangleAlert,
+    tint: "bg-tone-warn",
+    bar: "bg-tone-warn-bar",
+    mark: "text-tone-warn-mark",
+  },
   caution: {
     title: "Caution",
     icon: OctagonAlert,
-    tone: "border-tone-caution-bar bg-tone-caution",
+    tint: "bg-tone-caution",
+    bar: "bg-tone-caution-bar",
+    mark: "text-tone-caution-mark",
   },
 }
 
-// `> [!NOTE]` and its kin: an icon and a title, so colour is never the only cue.
+// `> [!NOTE]` and its kin: an icon and a title, so colour is never the only cue. The bar is a
+// child, not a border: a one-sided border on a rounded box bends into a crescent at each corner.
 export function Alert(props: { kind: string; children: JSX.Element }) {
   const spec = () => ALERTS[props.kind] ?? (ALERTS.note as (typeof ALERTS)[string])
   return (
     <aside
-      class={`my-3 rounded-md border-l-4 px-4 py-3 text-body text-foreground ${spec().tone}`}
+      class={`relative my-3 rounded-md py-3 pr-4 pl-6 text-body text-foreground ${spec().tint}`}
       data-alert={props.kind}
       aria-label={spec().title}
     >
+      <span
+        aria-hidden="true"
+        class={`absolute inset-y-3 left-2.5 w-0.75 rounded-full ${spec().bar}`}
+      />
       <p class="mb-1 flex items-center gap-1.5 text-small font-semibold">
-        <Dynamic component={spec().icon} class="size-4" aria-hidden="true" />
+        <Dynamic
+          component={spec().icon}
+          class={`size-4 shrink-0 ${spec().mark}`}
+          aria-hidden="true"
+        />
         {spec().title}
       </p>
       <div class="md-alert-body [&>:first-child]:mt-0 [&>:last-child]:mb-0">{props.children}</div>

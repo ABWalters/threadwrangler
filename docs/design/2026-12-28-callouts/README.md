@@ -40,4 +40,5 @@ data only.
 - DESIGN.md, "Markdown", describes a 4px left bar, so A, B, C and E need that rule changed.
 - Dark colours for the side panel are not drawn.
 
-**Chosen:** open.
+**Chosen:** D, bar inside. It is built on the web and in the iOS app, as [DESIGN.md](../../../DESIGN.md#markdown)
+describes. The iOS app draws the same box and uses SF Symbols for the tone icons.
