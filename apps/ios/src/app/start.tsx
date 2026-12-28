@@ -18,10 +18,7 @@ export default function Start() {
   const params = useLocalSearchParams<{ retry?: string; server?: string }>()
   const { retry } = params
   const servers = useServers()
-  const can = useMemo(
-    () => servers.entries.filter((e) => e.signedIn),
-    [servers.entries],
-  )
+  const can = useMemo(() => servers.entries.filter((e) => e.signedIn), [servers.entries])
   const [origin, setOrigin] = useState(() => {
     const wanted = params.server ?? deviceStorage.get(LAST)
     return (can.find((e) => e.server.origin === wanted) ?? can[0])?.server.origin
