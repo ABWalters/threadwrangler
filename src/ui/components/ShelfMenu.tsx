@@ -143,7 +143,7 @@ export function ShelfMenu(props: {
 
 // The real day and time behind each choice; a week away gets its date too.
 function when({ label, at }: { label: string; at: Date }): string {
-  if (label === "3 hours") return hhmm(at)
+  if (label === "1 hour" || label === "3 hours") return hhmm(at)
   const date = label === "Next week" ? ` ${at.getDate()} ${month(at)}` : ""
   return `${weekday(at)}${date} ${hhmm(at)}`
 }

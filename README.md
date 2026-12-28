@@ -141,7 +141,7 @@ agent working on a thread):
 The user can put a thread away from Home or its page. Snoozed and archived ones are not counted,
 not stale and send no push; both are listed under the cards.
 
-- **Snooze** lasts 3 hours, until tomorrow or next Monday at 09:00, until a picked time, or until
+- **Snooze** lasts 1 hour, 3 hours, until tomorrow or next Monday at 09:00, until a picked time, or until
   the agent replies. A new question from the agent ends it and sends the usual push.
 - **Until the agent replies** has no time. Agents have no separate reply tool, so a reply is
   `resolve_comments` closing an open comment, or, once the agent was given something you sent,
