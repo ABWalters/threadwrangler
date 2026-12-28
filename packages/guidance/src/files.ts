@@ -28,6 +28,7 @@ import routing from "../text/hints/routing.md" with { type: "text" }
 import title from "../text/hints/title.md" with { type: "text" }
 import upkeep from "../text/hints/upkeep.md" with { type: "text" }
 import wake from "../text/hints/wake.md" with { type: "text" }
+import workProse from "../text/hints/work-prose.md" with { type: "text" }
 import instructionsPanel from "../text/instructions/panel.md" with { type: "text" }
 import instructionsServer from "../text/instructions/server.md" with { type: "text" }
 import toolArchiveThread from "../text/tools/archive_thread.md" with { type: "text" }
@@ -67,6 +68,7 @@ export const FILES = {
   "hints/upkeep": upkeep,
   "hints/archived": archived,
   "hints/wake": wake,
+  "hints/work-prose": workProse,
   "hints/answers-event": answersEvent,
   "help/start": helpStart,
   "help/work": helpWork,

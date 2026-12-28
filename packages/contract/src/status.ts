@@ -1,5 +1,5 @@
 // How the hub and every client read a thread's wire record.
-import type { ThreadState, Turn } from "./types.ts"
+import type { Stopped, ThreadState, Turn } from "./types.ts"
 
 // The one status a thread shows, everywhere: the page header, Home cards and tabs, pills and the
 // Today rail. It reads the stored state and the derived turn, so "Waiting on you" never shows while
@@ -14,6 +14,12 @@ export function displayStatus(state: ThreadState, turn: Turn): Display {
   if (turn.turn === "you") return { kind: "needs", label: "Waiting on you", since: turn.since }
   if (turn.turn === "agent") return { kind: "agent", label: "With agent", since: turn.since }
   return { kind: "active", label: "Active", since: null }
+}
+
+// Whether the agent is running work on a page now: a WorkInProgress block is on it, and the hub does
+// not say the work may have stopped. Drives the page's fold and the spinner in the Agent list.
+export function isWorking(kinds: readonly string[], stopped: Stopped | null): boolean {
+  return stopped === null && kinds.includes("WorkInProgress")
 }
 
 // "12 min", "2 h", "1 d": how long, in the largest whole unit.

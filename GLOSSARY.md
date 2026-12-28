@@ -69,7 +69,7 @@ A user's request to wake an idle agent. The server delivers it to the session.
 
 ### Work in progress
 
-The `WorkInProgress` block: one line saying what the agent is doing now, with a timer. It never asks the user for anything.
+The `WorkInProgress` block: one line saying what the agent is doing now, with a timer. It never asks the user for anything. Its rows sit in a work card; while work runs, the rest of the page folds under "Show the page".
 
 - **Is not:** [Steps](#steps), the plan. Work in progress is the current act.
 - **Related:** [Steps](#steps), [Note](#note).

@@ -20,6 +20,7 @@ export function deskRow(entry: HomeEntry, now = Date.now()) {
     old: card.old,
     age: card.age,
     orb: card.orb,
+    working: card.working,
     unread: card.isNew || card.updated !== null,
     // One item waiting is what the list is for, so only more than one is counted.
     alert: card.blocked ? "Blocked" : entry.needsYou > 1 ? card.needs : null,

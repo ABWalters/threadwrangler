@@ -206,11 +206,21 @@ messages become one row with Show.
 
 ## Work in progress
 
-A plain list between rules, never a card: title, one line, and the time running at the right. A
-spinner that stands still under reduced motion. It asks nothing, takes no comments and shows no
-change mark; the result that replaces it shows as Updated. When it may have stopped, the spinner
-stops, the time becomes a start time and one line over the list offers Nudge, or "Hand to a
-session" when the session has ended.
+A list in a thin card, the same border as the page's other cards. Its head says "In progress" (with
+a count when there are several) and, when no question waits, "Nothing for you to do". Each row
+gives a spinner, the title, one line and the time running at the right. Neighbouring rows share one
+card. A spinner that stands still under reduced motion. It asks nothing, takes no comments and shows
+no change mark; the result that replaces it shows as Updated.
+
+While work runs, the card and any question or action stay in view. The rest of the page folds under
+one quiet row, "Show the page": plain text, no pill, no count. A new question stays above the row.
+
+A thread with work running shows a small spinner after its title in the Agent list. A thread
+waiting on you does not. The spinner belongs to the list only, not to the thread's page.
+
+When it may have stopped, the spinner stops, the time becomes a start time and one line over the
+list offers Nudge, or "Hand to a session" when the session has ended. The thread stays under Agent
+with that warning, and the page does not fold.
 
 ## Changes since you last read
 
