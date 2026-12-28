@@ -103,9 +103,10 @@ row only. It never notifies you or marks the thread unread.
 
 ## Skills and cleanup tools
 
-The process and judgment live in two skills, one copy each as `skills/<name>/SKILL.md`:
+The process and judgment live in three skills, one copy each as `skills/<name>/SKILL.md`:
 
 - `threads`: when to open a thread, how to ask, read answers and keep the page current.
+- `move-to-threads`: sweep a chat's open topics, user actions and questions onto threads.
 - `thread-cleanup`: find finished, stale, abandoned, duplicate and long-waiting threads,
   then fix them with the user's agreement.
 

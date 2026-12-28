@@ -3,12 +3,14 @@ import { cardView } from "@threadwrangler/mcp"
 import sans from "../../../../design/fonts/hanken-grotesk-latin-wght-normal.woff2"
 import serif from "../../../../design/fonts/newsreader-latin-opsz-normal.woff2"
 import card from "../../../../packages/mcp/src/card.html"
+import moveToThreads from "../../../../skills/move-to-threads/SKILL.md"
 import cleanup from "../../../../skills/thread-cleanup/SKILL.md"
 import threads from "../../../../skills/threads/SKILL.md"
 
 const base64 = (bytes: ArrayBuffer) => Buffer.from(bytes).toString("base64")
 
 export const prompts = [
+  { name: "move-to-threads", text: moveToThreads },
   { name: "thread-cleanup", text: cleanup },
   { name: "threads", text: threads },
 ]

@@ -41,7 +41,7 @@ test("an agent works a page through, and a nudge reaches its subscription", {
     "set_state",
     "unarchive_thread",
   ])
-  expect((await client.listPrompts()).prompts).toHaveLength(2)
+  expect((await client.listPrompts()).prompts).toHaveLength(3)
 
   await call("help", { topics: ["asking"] })
   await call("create_thread", { id: "tools", title: "Tools" })
