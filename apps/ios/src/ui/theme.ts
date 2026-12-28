@@ -59,4 +59,7 @@ export const sheetShadow = Platform.select({
   default: {},
 })
 
+// A thread page's side padding, which its top, sheet and swipe rows step out of to reach the edges.
+export const INSET = 16
+
 export const SIDE_WIDTH = 350

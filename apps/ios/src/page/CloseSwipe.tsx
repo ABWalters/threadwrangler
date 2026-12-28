@@ -10,7 +10,7 @@ import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable"
 import { Icon, T } from "../ui/kit.tsx"
-import { color, font, pt } from "../ui/theme.ts"
+import { color, font, INSET, pt } from "../ui/theme.ts"
 import { usePage } from "./context.ts"
 
 // Whether a block can be swiped to Done here: the page is open, not finished, and the block closable.
@@ -33,7 +33,16 @@ export function CloseSwipe({ block, children }: { block: BlockView; children: Re
   )
   return (
     <View accessibilityActions={[{ name: label }]} onAccessibilityAction={close}>
-      <ReanimatedSwipeable ref={row} renderRightActions={tray} overshootRight={false}>
+      {/* The swipe row draws the tray behind its content at all times and clips to its own box. So the
+          content is opaque, and the row reaches the sheet's edges to keep the change bar, which sits
+          in the margin, inside it. */}
+      <ReanimatedSwipeable
+        ref={row}
+        renderRightActions={tray}
+        overshootRight={false}
+        containerStyle={styles.row}
+        childrenContainerStyle={styles.content}
+      >
         {children}
       </ReanimatedSwipeable>
     </View>
@@ -55,7 +64,9 @@ function Action(props: { icon: SFSymbol; label: string; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  tray: { flexDirection: "row", paddingLeft: 8 },
+  row: { marginHorizontal: -INSET },
+  content: { paddingHorizontal: INSET, backgroundColor: color.background },
+  tray: { flexDirection: "row", paddingLeft: 8, paddingRight: INSET },
   action: {
     width: 88,
     borderRadius: 14,
