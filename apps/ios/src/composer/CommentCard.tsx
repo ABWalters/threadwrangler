@@ -7,6 +7,7 @@ import { boxLine, type Reply, voiceKeys } from "@threadwrangler/core"
 import type { SFSymbol } from "expo-symbols"
 import { type ComponentRef, useEffect, useRef, useState } from "react"
 import { Pressable, StyleSheet, TextInput, View } from "react-native"
+import { keepFocus } from "../logic/keep-focus.ts"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, Icon, T } from "../ui/kit.tsx"
 import { color, pt } from "../ui/theme.ts"
@@ -44,11 +45,15 @@ export function CommentCard({ reply, assets }: { reply: Reply; assets: string })
     caret.current = { start: at, end: at }
     if (send) card.add()
   })
+  const [guard] = useState(() => keepFocus(() => field.current?.focus()))
   useEffect(() => {
     // The web view still has the focus of the tap: ask once it has let go.
     const timer = setTimeout(() => field.current?.focus(), 50)
-    return () => clearTimeout(timer)
-  }, [])
+    return () => {
+      clearTimeout(timer)
+      guard.stop()
+    }
+  }, [guard])
   const { box } = state
   if (!box) return null
   const voice = into.view(state.undo !== null, "add")
@@ -114,6 +119,7 @@ export function CommentCard({ reply, assets }: { reply: Reply; assets: string })
               style={bar.field}
               value={state.text}
               onChangeText={card.type}
+              onBlur={guard.blurred}
               onSelectionChange={(e) => {
                 caret.current = e.nativeEvent.selection
               }}
