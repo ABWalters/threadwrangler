@@ -4,6 +4,9 @@ name: ipad-screenshots
 
 on:
   workflow_dispatch:
+  # TEMP proof run on this branch only; removed before review.
+  push:
+    branches: [ci/ipad-screenshot-check]
 
 concurrency:
   group: ipad-screenshots
