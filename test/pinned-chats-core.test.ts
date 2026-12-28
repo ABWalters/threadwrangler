@@ -48,6 +48,7 @@ const entry = (
   sent: null,
   stale: null,
   nudge: null,
+  working: false,
   pinned: o.pinned ?? false,
 })
 
