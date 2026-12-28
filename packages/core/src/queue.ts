@@ -1,7 +1,7 @@
 // The one queue that moving between threads reads: what waits on you, then the finished threads you
 // have not read, each in Home's order and honouring the session filter. A pass is one walk through it
 // from Home: a finished thread leaves the queue once read, and Previous still leads back to it.
-import { type HomeEntry, needsYou } from "@threadwrangler/contract"
+import { type HomeEntry, homeOrder, needsYou } from "@threadwrangler/contract"
 import type { StoragePort } from "./ports.ts"
 import { entryKey } from "./servers.ts"
 import { filterEntries } from "./session-filter.ts"
@@ -10,10 +10,6 @@ export type Neighbours = { previous: string | null; next: string | null }
 
 // With several servers the entries say which, and pages are named by server and id.
 type Entry = HomeEntry & { server?: string }
-
-// The order Home lists threads in: the last write, or when it came back.
-export const rank = ({ thread: w }: HomeEntry) =>
-  w.back && w.back.at > w.updatedAt ? w.back.at : w.updatedAt
 
 const finished = (e: Entry) => e.thread.state === "finished"
 const away = (e: Entry) => !!(e.thread.archived || e.thread.snoozed)
@@ -29,9 +25,7 @@ export function queueOrder<T extends Entry>(
   also: (key: string) => boolean = () => false,
 ): T[] {
   const list = filterEntries(entries, sessions)
-  const done = list
-    .filter((e) => finished(e) && (unread(e) || also(entryKey(e))))
-    .sort((a, b) => rank(b).localeCompare(rank(a)))
+  const done = list.filter((e) => finished(e) && (unread(e) || also(entryKey(e)))).sort(homeOrder)
   return [...list.filter(waiting), ...done]
 }
 

@@ -44,7 +44,12 @@ export function arrange(
   const groups = [...byProject]
     .map(([name, list]) => ({ name, sessions: list }))
     .sort((a, b) => a.name.localeCompare(b.name))
-  return { recent: q ? [] : matches.filter(selectable).slice(0, RECENT), groups }
+  // Pinned chats lead Recent; each keeps its place among the others.
+  const recent = matches
+    .filter(selectable)
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned))
+    .slice(0, RECENT)
+  return { recent: q ? [] : recent, groups }
 }
 
 // The page bar's name for the session a thread belongs to. `state` is said only when the

@@ -38,6 +38,7 @@ const session = (id: string, title: string) => ({
   directory: "",
   threadCount: 1,
   needsYouCount: 1,
+  pinned: false,
 })
 
 function source(origin: string, name: string, home: HomeEntry[]): ServerSource {

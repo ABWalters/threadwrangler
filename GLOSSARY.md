@@ -26,7 +26,16 @@ One piece of a page, with a lowercase id. Each kind is an MDX component such as 
 The agent run (an OpenCode session) that reads and writes a thread.
 
 - **Is not:** [Thread](#thread). One session can write to several threads.
-- **Related:** [Thread](#thread), [Turn](#turn).
+- **Related:** [Thread](#thread), [Turn](#turn), [Pin](#pin).
+
+### Pin
+
+The user's mark on a [session](#session), which lifts its threads to the top of Home, the desk
+list, Next and the To picker's Recent. It ends with the session's last thread that is not archived.
+
+- **Is not:** a priority or a flag. It orders threads; it does not alert, and it does not get
+  through quiet hours.
+- **Related:** [Session](#session), [Thread](#thread).
 
 ### Server
 

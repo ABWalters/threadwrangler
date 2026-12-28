@@ -131,6 +131,8 @@ export class SessionBook {
         const probe = await this.probe(c.id)
         return {
           id: c.id,
+          // The desk marks the pinned chats when it answers.
+          pinned: false,
           title: probe.title || `session ${c.id.slice(-6)}`,
           directory: probe.directory,
           project: probe.directory ? basename(probe.directory) : "",

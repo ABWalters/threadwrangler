@@ -10,6 +10,7 @@ const CARRY = "threadwrangler:undo"
 const CARRY_MS = 3000
 
 export const shelve = shelfActions.shelve
+export const pinChat = shelfActions.pin
 
 // From a page, which closes: on the phone, Home shows the Undo notice once it has loaded.
 export async function shelveAndLeave(

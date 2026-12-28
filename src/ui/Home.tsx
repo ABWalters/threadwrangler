@@ -2,7 +2,13 @@
 // behind pill tabs (You, Agent), and the Today rail with the latest note of each thread. A view over the core's Home controller
 // (packages/core/src/home.ts): what Home shows and does is decided there.
 
-import type { HomeEntry, KnownSession, Stale, ThreadState } from "@threadwrangler/contract"
+import type {
+  HomeEntry,
+  KnownSession,
+  SessionSummary,
+  Stale,
+  ThreadState,
+} from "@threadwrangler/contract"
 import {
   backLine,
   backUnseen,
@@ -30,6 +36,7 @@ import { SessionFilter } from "./SessionFilter.tsx"
 import { TopBar } from "./Shell.tsx"
 import { StartPill } from "./StartPill.tsx"
 import { notSent } from "./sends.ts"
+import { pinChat } from "./shelf.ts"
 import { state as start } from "./startDraft.ts"
 import { useHome } from "./useHome.ts"
 import "./shelf.css"
@@ -86,6 +93,7 @@ export function Home(props: { session?: KnownSession }) {
                   sessions={state().sessions}
                   selected={state().picked}
                   onChange={chooseSessions}
+                  onPin={(id, pinned) => void pinChat(id, pinned, reread)}
                 >
                   <div class="mt-5">
                     <Tabs active={state().tab} counts={state().counts} onChoose={choose} />
@@ -106,7 +114,14 @@ export function Home(props: { session?: KnownSession }) {
             <Show when={state().fresh.length > 0}>
               <div class="mt-5 flex flex-col gap-2.5">
                 <For each={state().fresh}>
-                  {(entry) => <Row entry={entry} now={state().now} reread={reread} />}
+                  {(entry) => (
+                    <Row
+                      entry={entry}
+                      now={state().now}
+                      sessions={state().sessions}
+                      reread={reread}
+                    />
+                  )}
                 </For>
               </div>
             </Show>
@@ -254,7 +269,14 @@ function Cards(props: {
   return (
     <div class="mt-5 flex flex-col gap-2.5">
       <For each={props.state.shown}>
-        {(entry) => <Row entry={entry} now={props.state.now} reread={props.reread} />}
+        {(entry) => (
+          <Row
+            entry={entry}
+            now={props.state.now}
+            sessions={props.state.sessions}
+            reread={props.reread}
+          />
+        )}
       </For>
       <Show when={props.state.shown.length === 0}>
         <div class="py-6 text-body text-muted-foreground">
@@ -278,7 +300,14 @@ function Cards(props: {
             Finished
           </h2>
           <For each={props.state.finished}>
-            {(entry) => <Row entry={entry} now={props.state.now} reread={props.reread} />}
+            {(entry) => (
+              <Row
+                entry={entry}
+                now={props.state.now}
+                sessions={props.state.sessions}
+                reread={props.reread}
+              />
+            )}
           </For>
         </section>
       </Show>
@@ -307,12 +336,25 @@ function NeedsEmpty(props: { moving: number; onChoose: (tab: HomeTab) => void })
 
 // One thread: the whole card is the link and the hover surface. The title (with its status, badges
 // and the status line's age), then the status line, clamped to two lines.
-function Row(props: { entry: HomeEntry; now: number; reread: () => void }) {
+function Row(props: {
+  entry: HomeEntry
+  now: number
+  sessions: SessionSummary[]
+  reread: () => void
+}) {
   const w = () => props.entry.thread
   const card = () => rowModel(props.entry, props.now)
   const back = () => backUnseen(w(), storage)
+  const owner = w().owner
+  const chat = owner
+    ? {
+        session: owner,
+        title: props.sessions.find((s) => s.id === owner)?.title ?? "this chat",
+        pinned: props.entry.pinned,
+      }
+    : undefined
   return (
-    <ShelfCard id={w().id} title={w().title} reread={props.reread}>
+    <ShelfCard id={w().id} title={w().title} reread={props.reread} pin={chat}>
       <a
         draggable={false}
         href={pageHref(w().id)}
@@ -321,6 +363,11 @@ function Row(props: { entry: HomeEntry; now: number; reread: () => void }) {
         <Tile id={w().id} state={card().orb} />
         <div class="min-w-0 flex-1">
           <div class="flex items-center gap-2.5">
+            <Show when={props.entry.pinned}>
+              <span class="pin-mark" role="img" aria-label="Pinned">
+                <Icon name="pin" class="size-3.5" />
+              </span>
+            </Show>
             <span class="row-title truncate text-strong font-semibold">{w().title}</span>
             <Show when={card().working}>
               <WorkSpinner />

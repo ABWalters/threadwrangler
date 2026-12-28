@@ -128,6 +128,17 @@ export function createShelfActions(transport: TransportPort, notices: Notices) {
       offerUndo(id, archivedNotice(title), reread)
       reread()
     },
+    // Pins or unpins a chat. False when the hub refused it, and the refusal is said.
+    async pin(session: string, pinned: boolean, reread: () => void): Promise<boolean> {
+      try {
+        await transport.pinChat(session, pinned)
+      } catch (error) {
+        fail(error)
+        return false
+      }
+      reread()
+      return true
+    },
     // Without a notice here: the caller leaves the screen and offers the Undo on the next one.
     async put(id: string, action: ShelfAction, until?: string): Promise<boolean> {
       try {
@@ -140,6 +151,10 @@ export function createShelfActions(transport: TransportPort, notices: Notices) {
     },
   }
 }
+
+// The row that pins a chat, named for the chat. Pinning a chat pins all of its threads.
+export const pinWords = (title: string, pinned: boolean) =>
+  pinned ? `Unpin ${title}` : `Pin ${title}`
 
 // What a thread's own menu offers, as the web's ⋯ and its "put away" line do.
 export function shelfChoices(w: { snoozed?: unknown; archived?: unknown }) {

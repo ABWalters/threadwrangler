@@ -163,6 +163,14 @@ appeared after 15 minutes, so you can try again.
 - **Tidy up** archives finished threads, nudges quiet agents and archives ones that stay
   silent. It never touches anything waiting on you. Change or turn off each rule in Settings.
 
+## Pinned chats
+
+Pin a chat to keep its threads at the top. Use **⋯** on a thread, the first row says **Pin** and
+the chat's name, or use the pin beside a chat in the session filter under Home's title. A pinned
+chat shows a small grey pin next to its threads. Pinned threads lead their groups on Home, in the
+desk list, and in **Next**. A pin lasts until every thread in that chat is archived. It is stored
+on the server, so every device shows the same pins. Pinned chats do not get through quiet hours.
+
 ## Moving a chat onto threads
 
 Ask an agent to "move to threads" (the `move-to-threads` skill) when a chat has open topics,

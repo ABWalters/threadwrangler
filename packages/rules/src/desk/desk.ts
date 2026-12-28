@@ -56,7 +56,10 @@ export class Desk {
   private async known(): Promise<KnownSession[]> {
     const recipients = this.requests.all().map((r) => r.to)
     const chats = await this.options.chats?.list(this.options.pages(), recipients)
-    return this.listening.recipients(chats ?? [], this.options.live)
+    const pinned = new Set(this.options.pinned())
+    return this.listening
+      .recipients(chats ?? [], this.options.live)
+      .map((s) => ({ ...s, pinned: pinned.has(s.id) }))
   }
 
   // The main chat a session belongs to, as the picker would list it, or undefined.

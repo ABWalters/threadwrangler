@@ -225,6 +225,15 @@ export class Store implements HubStore {
     return now
   }
 
+  readPins(): string[] {
+    const kept = readJsonFile<{ sessions: unknown }>(join(this.root, "pins.json")).sessions
+    return Array.isArray(kept) ? kept.filter((s): s is string => typeof s === "string") : []
+  }
+
+  writePins(sessions: string[]): void {
+    writeJsonFile(join(this.root, "pins.json"), { sessions })
+  }
+
   loadReads(id: string): ReadRecord | null {
     return loadReads(this.dir(id))
   }

@@ -45,6 +45,7 @@ const session = (id: string, title: string, project: string, status: KnownSessio
     lastSeen: "2026-12-21T09:00:00Z",
     status,
     threads: 1,
+    pinned: false,
   }) satisfies KnownSession
 
 const SESSIONS: SessionsResponse = {

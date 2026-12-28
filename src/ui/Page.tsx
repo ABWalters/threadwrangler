@@ -528,7 +528,13 @@ export function Page(props: { id: string }) {
                   past={past()}
                   around={around()}
                   menu={
-                    <ShelfButton thread={v().thread} head={head()} reread={() => void refetch()} />
+                    <ShelfButton
+                      thread={v().thread}
+                      head={head()}
+                      reread={() => void refetch()}
+                      chat={v().session?.title ?? null}
+                      pinned={v().pinned}
+                    />
                   }
                 />
                 <div class="thread-top">

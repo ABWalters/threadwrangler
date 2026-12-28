@@ -5,6 +5,7 @@ import { createSignal, For, type JSX, onMount, Show } from "solid-js"
 import { Portal } from "solid-js/web"
 import { useCoarse } from "../pointer.ts"
 import { Sheet } from "./Sheet.tsx"
+import { Icon } from "./ui.tsx"
 
 export function ShelfMenu(props: {
   // A page's own lines and links, above the choices.
@@ -15,6 +16,8 @@ export function ShelfMenu(props: {
   onArchive: () => void
   onEnd: () => void
   onRestore?: () => void
+  // The chat's pin: its row leads the choices, named for the chat.
+  pin?: { label: string; pinned: boolean; onPin: () => void }
   onClose: () => void
 }) {
   const coarse = useCoarse()
@@ -48,6 +51,19 @@ export function ShelfMenu(props: {
     // biome-ignore lint/a11y/noStaticElementInteractions: arrow keys move between the items
     <div ref={list} onKeyDown={keys}>
       <Show when={!custom()}>{props.facts}</Show>
+      <Show when={!custom() && props.pin}>
+        {(pin) => (
+          <>
+            <button type="button" role="menuitem" class="shelf-item" onClick={pin().onPin}>
+              <span class="pin-mark" classList={{ on: pin().pinned }} aria-hidden="true">
+                <Icon name="pin" class="size-3.5" />
+              </span>
+              {pin().label}
+            </button>
+            <div class="mx-3 my-1.5 border-t border-border" />
+          </>
+        )}
+      </Show>
       <div class="flex min-h-11 items-center justify-between px-3">
         <h2 class="font-serif text-lede font-medium text-foreground">{title()}</h2>
         <Show when={narrow()}>

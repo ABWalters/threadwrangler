@@ -10,6 +10,7 @@ import { Orb } from "../ui/Orb.tsx"
 import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useOrbId } from "../ui/servers.tsx"
 import { color, font, pt, shadow } from "../ui/theme.ts"
+import { pinMenu } from "./actions.ts"
 
 type Props = {
   entry: HomeEntry
@@ -30,6 +31,7 @@ export function Card({ entry, selected, onOpen, from }: Props) {
     <Pressable
       accessibilityRole="button"
       onPress={() => onOpen(w.id)}
+      onLongPress={() => pinMenu(hub, w)}
       style={[styles.card, selected && styles.selected]}
     >
       <Orb id={orb} />
@@ -38,6 +40,7 @@ export function Card({ entry, selected, onOpen, from }: Props) {
           <T style={styles.title} numberOfLines={1}>
             {w.title}
           </T>
+          {entry.pinned && <Icon name="pin.fill" size={12} tint={color.mutedForeground} />}
           {card.working && <ActivityIndicator size="small" color={color.agent} />}
           <T style={styles.time}>{card.age}</T>
         </View>

@@ -18,6 +18,8 @@ export class ReadOnlyStore extends Store {
   override writeBatch = refuse
   override uploadAsset = refuse
   override htmlAsset = refuse
+  // Pins are only tidied by a writer; a reader shows the pins as they are.
+  override writePins = (): void => {}
   override importAsset = refuse
   override saveReads = refuse
 

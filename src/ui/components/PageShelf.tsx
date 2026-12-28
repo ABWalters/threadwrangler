@@ -1,15 +1,22 @@
 import type { Thread } from "@threadwrangler/contract"
-import { type PageHead, seeBack } from "@threadwrangler/core"
+import { type PageHead, pinWords, seeBack } from "@threadwrangler/core"
 // A thread page's ⋯ at the end of its bar (S and E on the keyboard): what the page is about, its
 // earlier version, and Snooze and Archive.
 import { createEffect, createSignal, onCleanup, onMount, Show } from "solid-js"
 import { storage } from "../platform.ts"
-import { shelfKey, shelve, shelveAndLeave } from "../shelf.ts"
+import { pinChat, shelfKey, shelve, shelveAndLeave } from "../shelf.ts"
 import { PageFacts } from "./PageFacts.tsx"
 import { ShelfIcon } from "./ShelfIcon.tsx"
 import { ShelfMenu } from "./ShelfMenu.tsx"
 
-type Props = { thread: Thread; head: PageHead; reread: () => void }
+type Props = {
+  thread: Thread
+  head: PageHead
+  reread: () => void
+  // The chat's name and whether the user pinned it (the page response says).
+  chat: string | null
+  pinned: boolean
+}
 
 // The popover takes its width and place from the nearest positioned ancestor: the bar's row.
 export function ShelfButton(props: Props) {
@@ -50,6 +57,18 @@ export function ShelfButton(props: Props) {
           facts={<PageFacts thread={w().id} head={props.head} />}
           snoozed={!!w().snoozed}
           archivable={!w().archived}
+          pin={
+            w().owner
+              ? {
+                  label: pinWords(props.chat ?? "this chat", props.pinned),
+                  pinned: props.pinned,
+                  onPin: () => {
+                    setMenu(false)
+                    void pinChat(w().owner ?? "", !props.pinned, props.reread)
+                  },
+                }
+              : undefined
+          }
           onSnooze={(until) => {
             setMenu(false)
             void shelveAndLeave(w().id, "snooze", until)

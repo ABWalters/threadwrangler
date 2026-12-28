@@ -3,7 +3,13 @@
 // the chosen sessions while a filter is on. Ticks apply at once.
 
 import type { SessionSummary } from "@threadwrangler/contract"
-import { lastSegment, sessionNames, toggleSession } from "@threadwrangler/core"
+import {
+  lastSegment,
+  orderSessions,
+  pinWords,
+  sessionNames,
+  toggleSession,
+} from "@threadwrangler/core"
 import { createMemo, createSignal, For, onCleanup, onMount, type ParentProps, Show } from "solid-js"
 import { Icon } from "./components/ui.tsx"
 import "./SessionFilter.css"
@@ -19,6 +25,8 @@ export function SessionFilter(
     sessions: SessionSummary[]
     selected: string[]
     onChange: (sessions: string[]) => void
+    // A chat's pin, from its row.
+    onPin: (session: string, pinned: boolean) => void
   }>,
 ) {
   let chevron!: HTMLButtonElement
@@ -27,9 +35,10 @@ export function SessionFilter(
   const chosen = () => props.selected.length
   const names = () => sessionNames(props.selected, props.sessions)
   const matches = createMemo(() => {
+    const ordered = orderSessions(props.sessions)
     const q = query().trim().toLowerCase()
-    if (!q) return props.sessions
-    return props.sessions.filter((s) => `${s.title} ${s.directory}`.toLowerCase().includes(q))
+    if (!q) return ordered
+    return ordered.filter((s) => `${s.title} ${s.directory}`.toLowerCase().includes(q))
   })
   const toggle = (id: string) => props.onChange(toggleSession(props.selected, id))
   const close = () => {
@@ -131,28 +140,41 @@ export function SessionFilter(
             <div class="session-options">
               <For each={matches()}>
                 {(s) => (
-                  <label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-md px-2.5 py-1.5 hover:bg-accent">
-                    <input
-                      type="checkbox"
-                      checked={props.selected.includes(s.id)}
-                      onChange={() => toggle(s.id)}
-                      class="size-5 shrink-0 accent-primary"
-                    />
-                    <span class="min-w-0 flex-1">
-                      <span class="line-clamp-2 break-words text-small font-medium text-foreground">
-                        {s.title}
+                  <div class="pin-row group flex min-h-12 items-center rounded-md hover:bg-accent">
+                    <label class="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 px-2.5 py-1.5">
+                      <input
+                        type="checkbox"
+                        checked={props.selected.includes(s.id)}
+                        onChange={() => toggle(s.id)}
+                        class="size-5 shrink-0 accent-primary"
+                      />
+                      <span class="min-w-0 flex-1">
+                        <span class="line-clamp-2 break-words text-small font-medium text-foreground">
+                          {s.title}
+                        </span>
+                        <span class="block truncate text-caption text-muted-foreground">
+                          {lastSegment(s.directory)} · {plural(s.threadCount, "thread")}
+                        </span>
                       </span>
-                      <span class="block truncate text-caption text-muted-foreground">
-                        {lastSegment(s.directory)} · {plural(s.threadCount, "thread")}
-                      </span>
-                    </span>
-                    <Show when={s.needsYouCount > 0}>
-                      <span class="inline-flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground">
-                        <span class="size-1.5 rounded-full bg-agent" aria-hidden="true" />
-                        {s.needsYouCount} {s.needsYouCount === 1 ? "needs" : "need"} you
-                      </span>
-                    </Show>
-                  </label>
+                      <Show when={s.needsYouCount > 0}>
+                        <span class="inline-flex shrink-0 items-center gap-1.5 text-caption text-muted-foreground">
+                          <span class="size-1.5 rounded-full bg-agent" aria-hidden="true" />
+                          {s.needsYouCount} {s.needsYouCount === 1 ? "needs" : "need"} you
+                        </span>
+                      </Show>
+                    </label>
+                    <button
+                      type="button"
+                      class="pin-toggle hit"
+                      classList={{ on: s.pinned }}
+                      aria-pressed={s.pinned}
+                      aria-label={pinWords(s.title, s.pinned)}
+                      title={pinWords(s.title, s.pinned)}
+                      onClick={() => props.onPin(s.id, !s.pinned)}
+                    >
+                      <Icon name="pin" class="size-4" />
+                    </button>
+                  </div>
                 )}
               </For>
               <Show when={matches().length === 0}>

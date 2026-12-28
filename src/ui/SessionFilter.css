@@ -52,3 +52,32 @@
   overflow-y: auto;
   max-height: 20.5rem;
 }
+
+/* A chat's pin in the session filter. A pinned chat shows a filled pin; on a pointer, the others
+   show an outline only on hover or focus, and a phone shows all of them. */
+.pin-toggle {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: 999px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.pin-toggle:hover,
+.pin-toggle.on {
+  color: var(--foreground);
+}
+.pin-toggle.on svg {
+  fill: currentColor;
+}
+@media (hover: hover) {
+  .pin-toggle:not(.on) {
+    opacity: 0;
+  }
+  .pin-row:hover .pin-toggle,
+  .pin-toggle:focus-visible {
+    opacity: 1;
+  }
+}

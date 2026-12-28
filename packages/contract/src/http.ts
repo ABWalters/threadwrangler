@@ -18,6 +18,12 @@ export type HubApi = {
   "GET /api/home": { params: never; body: never; response: HomeResponse }
   "GET /api/threads/:id": { params: { id: string }; body: never; response: ThreadView }
   "GET /api/threads": { params: never; body: never; response: Thread[] }
+  // Pins or unpins a chat (its session). 204 with no body.
+  "POST /api/sessions/:id/pin": {
+    params: { id: string }
+    body: { pinned: boolean }
+    response: void
+  }
   "POST /api/threads": { params: never; body: CreateThreadBody; response: Thread }
   "POST /api/threads/:thread/batches": {
     params: { thread: string }
@@ -48,6 +54,8 @@ export function hubClient(fetch: Fetch, base = "") {
       headers: { "content-type": "application/json" },
       ...(input.body === undefined ? {} : { body: JSON.stringify(input.body) }),
     })
+    // A success with no body (204) has nothing to read.
+    if (response.ok && response.status === 204) return undefined as HubApi[K]["response"]
     const data = await response.json()
     if (!response.ok) throw new Error((data as ErrorBody).error ?? `HTTP ${response.status}`)
     return data as HubApi[K]["response"]
