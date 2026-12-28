@@ -91,6 +91,9 @@ jobs:
           done
           curl -sf "http://localhost:$EXPO_PORT/status" | grep -q running
       - name: Run the flow and take screenshots
+        # The first run builds and starts Maestro's driver on a fresh simulator: about two minutes.
+        env:
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "360000"
         run: maestro test --test-output-dir "$WORK/shots" scripts/ipad-check/flow.yaml
       - name: Capture the simulator screen
         if: always()
