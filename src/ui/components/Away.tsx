@@ -66,19 +66,16 @@ export function AwayList(props: {
       >
         ‹ Home
       </a>
-      <h1 class="font-serif text-display font-semibold tracking-tight text-foreground">
-        {shown().length || "Nothing"} {props.view}.{" "}
-        <span class="font-medium text-muted-foreground">
-          {props.view === "snoozed" ? next() : shown().length ? "Nothing is deleted." : ""}
-        </span>
-      </h1>
       <SessionFilter
+        title={`${shown().length || "Nothing"} ${props.view}.`}
         sessions={props.sessions}
         selected={props.picked}
         onChange={props.onPick}
-        count={shown().length}
       >
-        <div class="inline-flex rounded-pill bg-muted p-1">
+        <p class="mt-2 text-small text-muted-foreground">
+          {props.view === "snoozed" ? next() : shown().length ? "Nothing is deleted." : ""}
+        </p>
+        <div class="mt-5 inline-flex rounded-pill bg-muted p-1">
           <For each={["snoozed", "archived"] as const}>
             {(view) => (
               <a
