@@ -1,7 +1,7 @@
-// A thread page's one bar: the way back, the status over the owning session, the queue's previous
-// and next and the page's ⋯ menu. From 640 px the status and session share one line. The native app
-// draws its own back, arrows and menu, so it hides what is marked web-chrome
-// (apps/ios/src/logic/chrome.ts) and keeps the status and the session.
+// A thread page's one bar: the way back, the status, the queue's previous and next and the page's ⋯
+// menu. The title joins the status once the page's own title has scrolled away. The session is in
+// the header's opened line (ThreadHead). The native app draws its own back, arrows and menu, so it
+// hides what is marked web-chrome (apps/ios/src/logic/chrome.ts) and keeps the status and title.
 import type { Neighbours, PageHead } from "@threadwrangler/core"
 import { Show } from "solid-js"
 import { homeHref, panelSession } from "../panel.ts"
@@ -42,9 +42,18 @@ function Mark(props: { tone: PageHead["tone"] }) {
   )
 }
 
-export function PageBar(props: { head: PageHead; around: Neighbours; menu: unknown }) {
+export function PageBar(props: {
+  head: PageHead
+  title: string
+  past: boolean
+  around: Neighbours
+  menu: unknown
+}) {
   return (
-    <header class="page-bar page-single">
+    <header
+      class="page-bar page-single sticky top-0 z-20 bg-side"
+      classList={{ "border-b border-border": props.past }}
+    >
       <div class="relative flex min-h-14 items-center gap-1 sm:gap-3">
         <a
           href={homeHref()}
@@ -71,17 +80,14 @@ export function PageBar(props: { head: PageHead; around: Neighbours; menu: unkno
               <span class="hidden sm:inline">· {props.head.time}</span>
             </Show>
           </p>
-          <p
-            class="w-full min-w-0 truncate text-caption text-muted-foreground sm:w-auto sm:flex-1"
-            data-session
-            title={props.head.owner}
-          >
-            {props.head.session}
-            <Show when={props.head.project}>
-              <span class="hidden sm:inline"> · {props.head.project}</span>
-            </Show>
-            <Show when={props.head.sessionState}> · {props.head.sessionState}</Show>
-          </p>
+          <Show when={props.past}>
+            <p
+              data-bar-title
+              class="w-full min-w-0 truncate text-caption font-semibold text-foreground sm:w-auto sm:flex-1"
+            >
+              {props.title}
+            </p>
+          </Show>
         </div>
         <QueueButtons around={props.around} />
         <span class="contents">{props.menu as never}</span>

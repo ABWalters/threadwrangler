@@ -1,0 +1,43 @@
+---
+title: D, tray at the bottom
+board: ./d.stories.tsx
+---
+
+# Tray at the bottom
+
+Status leaves the top. It sits on the reply bar and grows upwards.
+
+You can scroll each screen and tap to open it.
+
+<Carousel>
+
+<Frame id="rest" device="phone">A question is waiting.</Frame>
+
+<Frame id="scrolled" device="phone">Scrolled.</Frame>
+
+<Frame id="open" device="phone">Opened: goal, milestones, server and session.</Frame>
+
+<Frame id="finished" device="phone">Finished.</Frame>
+
+<Frame id="bare" device="phone">No goal, and a server nobody has named. Opened.</Frame>
+
+</Carousel>
+
+<For>
+
+- The top is just a title. Content starts at 212 pt.
+- State, note and progress stay in view, within reach of a thumb.
+
+</For>
+
+<Against>
+
+- The page is 54 pt shorter at all times, not only at the top.
+- The bottom gets busy: pending comments, the changes pill, Undo and the keyboard are there too.
+- It moves the clutter more than it removes it.
+
+</Against>
+
+## iPad mini
+
+<Frame id="mini">Upright.</Frame>

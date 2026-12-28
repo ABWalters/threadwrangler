@@ -121,13 +121,13 @@ async function open(state: string) {
 }
 
 describe("a finished page", () => {
-  test("the Finished card is the only status, and a reply field reopens the thread", async () => {
+  test("the bar says Finished once; the header carries the summary and the time", async () => {
     const { host, dispose } = await open("finished")
     const text = host.textContent ?? ""
-    expect(host.querySelectorAll("[data-finished-card]").length).toBe(1)
-    // The bar says it too; on the page itself only the card does.
-    expect(text.match(/Finished/g)?.length).toBe(2)
-    expect(host.querySelector(".page-column")?.textContent?.match(/Finished/g)?.length).toBe(1)
+    expect(host.querySelector("[data-finished-card]")).toBeNull()
+    // The status is in the bar only: no second "Finished" headline on the page.
+    expect(host.querySelector("header")?.textContent).toContain("Finished")
+    expect(host.querySelector(".thread-sheet")?.textContent).not.toContain("Finished")
     expect(text).toContain("Plan table rebuilt")
     expect(text).toContain("took 2 h 14 min")
     for (const gone of ["updated", "Mark all seen", "You sent", "the agent replied", "Waiting"]) {

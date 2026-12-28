@@ -1,0 +1,43 @@
+---
+title: C, ring in the bar
+board: ./c.stories.tsx
+---
+
+# Ring in the bar
+
+The middle of the bar becomes one button with a progress ring. It opens a card over the page.
+
+You can scroll each screen and tap to open it.
+
+<Carousel>
+
+<Frame id="rest" device="phone">A question is waiting.</Frame>
+
+<Frame id="scrolled" device="phone">Scrolled.</Frame>
+
+<Frame id="open" device="phone">Opened: goal, milestones, server and session.</Frame>
+
+<Frame id="finished" device="phone">Finished.</Frame>
+
+<Frame id="bare" device="phone">No goal, and a server nobody has named. Opened.</Frame>
+
+</Carousel>
+
+<For>
+
+- The top is just a bar and a title. Content starts at 212 pt.
+- State and progress stay in view at any scroll position.
+
+</For>
+
+<Against>
+
+- The note is hidden, so a new one is easy to miss.
+- The ring is a new mark to learn, and it is close to the thread’s orb.
+- The bar is tight on iPhone: the title is cut to two words once you scroll.
+
+</Against>
+
+## iPad mini
+
+<Frame id="mini">Upright.</Frame>

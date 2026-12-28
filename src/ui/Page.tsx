@@ -20,7 +20,6 @@ import {
   nextThread,
   pageHead,
   pendingCount,
-  planView,
   readsFor,
   searchWith,
   sessionNames,
@@ -62,7 +61,6 @@ import { createChanges } from "./changes.ts"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { ChangesPill } from "./components/ChangesPill.tsx"
 import { FilterStrip } from "./components/FilterStrip.tsx"
-import { FinishedCard } from "./components/FinishedCard.tsx"
 import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
 import { NeedsYouSliver } from "./components/NeedsYouSliver.tsx"
@@ -73,6 +71,7 @@ import { PictureSizesContext } from "./components/picture-sizes.ts"
 import { RemovedLine } from "./components/RemovedLine.tsx"
 import { SentCard, SentReceipt } from "./components/SentCard.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
+import { ThreadHead } from "./components/ThreadHead.tsx"
 import { clock } from "./components/Updates.tsx"
 import { WorkHead } from "./components/WorkInProgress.tsx"
 import { Dock } from "./Dock.tsx"
@@ -91,14 +90,12 @@ import { PageLoader } from "./loader/PageLoader.tsx"
 import { NativeComments } from "./NativeComments.tsx"
 import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
-import { Goal, PlanList } from "./Plan.tsx"
 import { createWebPage } from "./pageController.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
 import { storage, tabStorage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
-import { StatusSay } from "./StatusSay.tsx"
 import { REVEAL } from "./sent.ts"
 import "./components/message.css"
 import "./components/work.css"
@@ -211,6 +208,8 @@ export function Page(props: { id: string }) {
   const versions = new Map<string, number>()
   // What changed since the user last read the page (changes.ts).
   const [listOpen, setListOpen] = createSignal(false)
+  // The thread title has scrolled away: the bar shows it.
+  const [past, setPast] = createSignal(false)
   const changes = createChanges(
     page.changes,
     // A list, a comment or the phone's comment sheet hides the page.
@@ -492,56 +491,66 @@ export function Page(props: { id: string }) {
             )
             return (
               <>
+                {/* The bar sticks at the top, tinted. Below it the top is tinted too, and the page is a
+                    white sheet over that (DESIGN.md). */}
                 <PageBar
                   head={head()}
+                  title={v().thread.title}
+                  past={past()}
                   around={around()}
                   menu={
                     <ShelfButton thread={v().thread} head={head()} reread={() => void refetch()} />
                   }
                 />
-                <FilterStrip
-                  names={filtered()}
-                  alone={!!home() && !around().previous && !around().next}
-                  onClear={showAll}
-                />
-                <div class="page-single pb-6" classList={{ "opening-in": opening().shown }}>
+                <div class="thread-top">
+                  <FilterStrip
+                    names={filtered()}
+                    alone={!!home() && !around().previous && !around().next}
+                    onClear={showAll}
+                  />
+                  <div class="page-single">
+                    <div class="page-column min-w-0">
+                      <ThreadHead
+                        thread={v().thread}
+                        head={head()}
+                        note={v().notes[0]}
+                        stale={v().stale}
+                        finishedAt={finished() ? finishedAt(v().thread, v().events) : null}
+                        words={!pendingPhase()}
+                        onPast={setPast}
+                      />
+                      <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
+                        <div class="mt-3 flex flex-wrap items-center gap-2.5">
+                          <Show when={!v().stopped && v().stale}>
+                            {(stale) => (
+                              <NudgeButton
+                                thread={props.id}
+                                stale={stale()}
+                                nudge={v().nudges.at(-1) ?? null}
+                              />
+                            )}
+                          </Show>
+                          <Show when={v().undelivered.length > 0}>
+                            <span class="text-small text-muted-foreground">
+                              {onlyUnread(sends())
+                                ? "No agent has read your items yet. They are kept here."
+                                : noListener()
+                                  ? "No agent is listening. Your items are kept here and arrive when one subscribes."
+                                  : "Not delivered: no session to wake. Your items are kept here."}
+                            </span>
+                          </Show>
+                        </div>
+                      </Show>
+                    </div>
+                  </div>
+                </div>
+                <div
+                  class="thread-sheet page-single pb-6"
+                  classList={{ "opening-in": opening().shown }}
+                >
                   <div class="page-column min-w-0">
-                    <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
-                      {v().thread.title}
-                    </h1>
-                    <Show when={!finished()}>
-                      <Goal goal={v().thread.goal} />
-                    </Show>
-                    <Show when={!finished() && !pendingPhase()}>
-                      <StatusSay thread={v().thread} note={v().notes[0]} stale={v().stale} />
-                    </Show>
-                    <Show when={!finished() && (v().stale || v().undelivered.length > 0)}>
-                      <div class="mt-3 flex flex-wrap items-center gap-2.5">
-                        <Show when={!v().stopped && v().stale}>
-                          {(stale) => (
-                            <NudgeButton
-                              thread={props.id}
-                              stale={stale()}
-                              nudge={v().nudges.at(-1) ?? null}
-                            />
-                          )}
-                        </Show>
-                        <Show when={v().undelivered.length > 0}>
-                          <span class="text-small text-muted-foreground">
-                            {onlyUnread(sends())
-                              ? "No agent has read your items yet. They are kept here."
-                              : noListener()
-                                ? "No agent is listening. Your items are kept here and arrive when one subscribes."
-                                : "Not delivered: no session to wake. Your items are kept here."}
-                          </span>
-                        </Show>
-                      </div>
-                    </Show>
-                    <Show when={!finished()}>
-                      <PlanList thread={v().thread} turn={v().turn} stale={v().stale} />
-                    </Show>
                     <FilesContext.Provider value={files}>
-                      <div class="mt-4 flex flex-col gap-8">
+                      <div class="flex flex-col gap-8">
                         <Show when={pendingPhase()}>
                           {(p) => (
                             <SentCard
@@ -559,15 +568,6 @@ export function Page(props: { id: string }) {
                         </Show>
                         <Show when={!finished() && phase() === "receipt" && receipt()}>
                           {(send) => <SentReceipt send={send()} />}
-                        </Show>
-                        <Show when={finished()}>
-                          <FinishedCard
-                            id={props.id}
-                            summary={v().thread.summary}
-                            plan={planView(v().thread, { stale: null, needs: false })}
-                            createdAt={v().thread.createdAt}
-                            at={finishedAt(v().thread, v().events)}
-                          />
                         </Show>
                         {removedLine(null)}
                         {/* By position: a re-read makes new runs, and the blocks must stay. */}

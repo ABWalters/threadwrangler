@@ -42,8 +42,10 @@ thread.
 
 ## The top of a page
 
-The bar says whose turn it is, with the owning session under it. Below it are the title, the
-[status line](#status-line) and the content. **⋯** holds the rest: the session and its project, since when the page has that status,
+The bar says whose turn it is. Once the title scrolls away, the title shows under that in the bar.
+Below it are the title, the [status line](#status-line) and one small line: a mark for each
+milestone, the count and the time. Tap the line to open the goal, the milestones, the server and the
+owning session. The content sits on a white sheet below the top. **⋯** holds the rest: the session and its project, since when the page has that status,
 its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
 the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the status line.
 
@@ -92,8 +94,8 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
 ## Goal and milestones
 
 For work of several steps, the agent gives a thread a goal and up to 12 milestones. Home shows one
-piece for each milestone and a count. The page shows the goal under the title and the list under the
-status line. It folds to the strip while something needs you. A milestone under way goes hollow when
+piece for each milestone and a count. The page's line under the status line opens to the goal and the list. The
+list folds to the strip while something needs you. A milestone under way goes hollow when
 the thread goes quiet. A finished thread says what was left open. Only the agent edits them: to
 change one, comment or reply. Reaching one sends no notification. An agent that adds several steps
 to a thread with no milestones is reminded once to set them. The goal and milestones stay optional.

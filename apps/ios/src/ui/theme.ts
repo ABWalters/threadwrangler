@@ -48,4 +48,15 @@ export const shadow = Platform.select({
   default: {},
 })
 
+// The white sheet over a thread page's tinted top: its shadow falls upward, not down.
+export const sheetShadow = Platform.select({
+  ios: {
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: -4 },
+  },
+  default: {},
+})
+
 export const SIDE_WIDTH = 350

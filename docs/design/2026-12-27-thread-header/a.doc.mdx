@@ -1,0 +1,47 @@
+---
+title: A, one line
+board: ./a.stories.tsx
+---
+
+# One line
+
+The note stays under the title. Everything else folds into one small line, which opens in place.
+
+You can scroll each screen and tap to open it.
+
+<Carousel>
+
+<Frame id="rest" device="phone">A question is waiting.</Frame>
+
+<Frame id="scrolled" device="phone">Scrolled.</Frame>
+
+<Frame id="open" device="phone">Opened: goal, milestones, server and session.</Frame>
+
+<Frame id="finished" device="phone">Finished.</Frame>
+
+<Frame id="bare" device="phone">No goal, and a server nobody has named. Opened.</Frame>
+
+</Carousel>
+
+<For>
+
+- The note is the one line that changes between visits, and it is still the first thing under the title.
+- Content starts at 267 pt instead of 400 pt.
+- Every button stays where it is. Once the title scrolls away, the bar shows it.
+- Opening pushes the page down, so nothing covers it.
+
+</For>
+
+<Against>
+
+- The goal, the server and the session are one tap away.
+- It saves the least room of the four.
+- A note that repeats the first sentence of the page still repeats it.
+
+</Against>
+
+## iPad mini
+
+<Frame id="mini">Upright.</Frame>
+
+<Frame id="mini-wide">On its side, beside the list.</Frame>
