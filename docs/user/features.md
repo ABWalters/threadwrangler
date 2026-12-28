@@ -33,6 +33,11 @@ agent changes an approved message, you have to approve it again.
 
 Removed or replaced blocks move to **Earlier version**, with their comments.
 
+**While the agent works:** the work list sits in a box at the top of the page, and the rest of the
+page folds under "Show the page". A question still shows above that row. A thread with work running
+has a small spinner in the Agent list; a thread waiting on you does not. If the work may have
+stopped, the box says so and the page is not folded.
+
 **Done with a block:** swipe a text block or a question to the left (or tick it in the margin, on a
 computer) when you are finished with it. A question is skipped and closed in one go. The block
 leaves the page and is listed at the end as "N done", with **Reopen** beside it. The agent is told

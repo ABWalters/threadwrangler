@@ -33,6 +33,7 @@ const entry = (id: string, owner: string | null): HomeEntry => ({
   changes: { opened: true, fresh: 0, updated: 0 },
   sent: null,
   stale: null,
+  working: false,
   nudge: null,
 })
 

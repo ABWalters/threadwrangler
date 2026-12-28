@@ -4,13 +4,16 @@
 import { onlyNoListener, onlyUnread, sentPhase } from "@threadwrangler/contract"
 import {
   finishedAt,
-  foldSegments,
   headerServer,
   isClosed,
+  isRun,
   type PageSnapshot,
   pageHead,
+  pageWorking,
   pendingCount,
   unmentioned,
+  workCards,
+  workSegments,
   workTitle,
 } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
@@ -76,9 +79,14 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
   const doneNow = (b: (typeof blocks)[number]) =>
     !finished && isClosed(b, snapshot.drafts.closes[b.id])
   const closed = blocks.filter(doneNow)
-  const segments = foldSegments(
+  // While the agent works, the work card and questions stay in view and the rest folds (working-view).
+  const working = !finished && pageWorking({ blocks: view.blocks, stopped: view.stopped })
+  // Whether a question or action waits on the user: the work card then drops "Nothing for you".
+  const asking = blocks.some((b) => !doneNow(b) && pendingCount(b) > 0)
+  const segments = workSegments(
     blocks.filter((b) => b.id !== "finished" && !doneNow(b)),
     (b) => !finished && (pendingCount(b) > 0 || !!b.work),
+    working,
   )
   const otherFiles = unmentioned(view.blocks, view.files ?? [])
   const removed = Object.values(snapshot.changes.marks).filter((m) => m.kind === "removed")
@@ -99,53 +107,52 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
       </View>
     )
   }
-  // Neighbouring work rows are one list, with its head over the first.
-  const running = (i: number) => {
-    let n = 0
-    while (blocks[i + n]?.work) n++
-    return blocks[i]?.work && !blocks[i - 1]?.work ? n : 0
-  }
   const card = !!(phase && (phase !== "receipt" || receipt))
   // A block that opens with a heading brings the heading's own space with it.
   const top = (block: (typeof blocks)[number]) => {
     if (card || block !== blocks[0]) return null
     return block.tree.children?.[0]?.type === "heading" ? styles.firstHeading : styles.first
   }
-  const draw = (list: typeof blocks) =>
-    list.map((block) => (
-      <View
-        key={block.id}
-        style={[
-          block.work && blocks[blocks.indexOf(block) - 1]?.work ? null : styles.block,
-          top(block),
-        ]}
-        onLayout={(e) => onPlace(block.id, e.nativeEvent.layout.y)}
-      >
-        {running(blocks.indexOf(block)) > 0 && (
-          <WorkHead
-            count={running(blocks.indexOf(block))}
-            stopped={view.stopped}
-            titles={blocks
-              .slice(blocks.indexOf(block), blocks.indexOf(block) + running(blocks.indexOf(block)))
-              .map(workTitle)}
-          />
-        )}
-        {swipeToClose(block, finished) ? (
-          <CloseSwipe block={block}>
-            <MarkedBlock
-              block={block}
-              {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}
-            />
-          </CloseSwipe>
-        ) : (
+  // One block's view. Inside a work card the card gives its space, so the block adds none.
+  const blockView = (block: (typeof blocks)[number], inCard: boolean) => (
+    <View
+      key={block.id}
+      style={[inCard ? null : styles.block, inCard ? null : top(block)]}
+      onLayout={(e) => onPlace(block.id, e.nativeEvent.layout.y)}
+    >
+      {swipeToClose(block, finished) ? (
+        <CloseSwipe block={block}>
           <MarkedBlock
             block={block}
             {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}
           />
-        )}
-        {removedAfter(block.id)}
-      </View>
-    ))
+        </CloseSwipe>
+      ) : (
+        <MarkedBlock
+          block={block}
+          {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}
+        />
+      )}
+      {removedAfter(block.id)}
+    </View>
+  )
+  // Neighbouring work rows sit in one card, with its head over them.
+  const draw = (list: typeof blocks) =>
+    workCards(list).map((item) =>
+      isRun(item) ? (
+        <View key={item.run[0]?.id} style={[styles.block, styles.workCard]}>
+          <WorkHead
+            count={item.run.length}
+            stopped={view.stopped}
+            asking={asking}
+            titles={item.run.map(workTitle)}
+          />
+          {item.run.map((block) => blockView(block, true))}
+        </View>
+      ) : (
+        blockView(item, false)
+      ),
+    )
   return (
     <>
       <View
@@ -199,16 +206,17 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
         <View onLayout={(e) => onPlace("", e.nativeEvent.layout.y)}>{removedAfter(null)}</View>
         {/* Every block is a child of one list, so its place is measured from the same top. */}
         {segments.map((run) =>
-          run.fold && (waiting || finished) && !open ? (
+          run.fold && (waiting || finished || working) && !open ? (
             <Pressable
               key={run.blocks[0]?.id}
               accessibilityRole="button"
               onPress={() => setOpen(true)}
-              style={styles.fold}
+              style={working && !waiting && !finished ? styles.quietFold : styles.fold}
             >
               <T style={[type.small, type.muted]}>
-                Show {finished ? "the page" : "the page as you sent it"} · {run.blocks.length}{" "}
-                {run.blocks.length === 1 ? "block" : "blocks"}
+                {working && !waiting && !finished
+                  ? "Show the page"
+                  : `Show ${finished ? "the page" : "the page as you sent it"} · ${run.blocks.length} ${run.blocks.length === 1 ? "block" : "blocks"}`}
               </T>
             </Pressable>
           ) : (
@@ -258,6 +266,14 @@ const styles = StyleSheet.create({
   cards: { marginBottom: 4 },
   first: { marginTop: 16 },
   firstHeading: { marginTop: 2 },
+  // The work card: one thin border, as the page's other cards have.
+  workCard: {
+    borderWidth: 1,
+    borderColor: color.border,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+  },
+  quietFold: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", marginTop: 20 },
   fold: {
     alignSelf: "center",
     minHeight: 40,
