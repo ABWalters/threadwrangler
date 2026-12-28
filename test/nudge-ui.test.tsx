@@ -92,6 +92,7 @@ function entry(over: Partial<HomeEntry> & { state?: "active" | "finished" } = {}
     sent: null,
     stale: stale(200),
     nudge: null,
+    pinned: false,
     ...rest,
   }
 }

@@ -1,6 +1,7 @@
 // Snooze and Archive from a swipe or a menu: the native sheet over the core's actions and times.
 import { type Thread, UNTIL_REPLY } from "@threadwrangler/contract"
 import {
+  pinWords,
   REPLY_CHOICE,
   type ShelfAction,
   sayTime,
@@ -33,6 +34,33 @@ export function chooseSnooze(hub: Hub, id: string, after?: () => void) {
   )
 }
 
+// The chat a thread belongs to, as the hub last listed it: its id, name and whether it is pinned.
+export function chatOf(hub: Hub, thread: Thread) {
+  if (!thread.owner) return null
+  const state = hub.home.getSnapshot()
+  return {
+    session: thread.owner,
+    title: state.sessions.find((s) => s.id === thread.owner)?.title ?? "this chat",
+    pinned: state.all.find((e) => e.thread.id === thread.id)?.pinned ?? false,
+  }
+}
+
+// Pins or unpins the chat of a thread from a long press on its card.
+export function pinMenu(hub: Hub, thread: Thread) {
+  const chat = chatOf(hub, thread)
+  if (!chat) return
+  ActionSheetIOS.showActionSheetWithOptions(
+    {
+      title: chat.title,
+      options: [pinWords(chat.title, chat.pinned), "Cancel"],
+      cancelButtonIndex: 1,
+    },
+    (index) => {
+      if (index === 0) void hub.shelf.pin(chat.session, !chat.pinned, hub.home.refresh)
+    },
+  )
+}
+
 // A page's menu: what it is about, its earlier version, and what can be done with it now.
 export function pageMenu(
   hub: Hub,
@@ -49,9 +77,18 @@ export function pageMenu(
         ],
       ]
     : []
+  const chat = chatOf(hub, thread)
   const items: [string, () => void][] = [
     ...earlier,
     ["Reload page", reload],
+    ...(chat
+      ? [
+          [
+            pinWords(chat.title, chat.pinned),
+            () => void hub.shelf.pin(chat.session, !chat.pinned, reload),
+          ] as [string, () => void],
+        ]
+      : []),
     [choices.snooze, () => chooseSnooze(hub, thread.id, after)],
   ]
   if (choices.end) items.push(["End snooze", back("end")])

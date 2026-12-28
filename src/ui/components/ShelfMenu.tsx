@@ -5,6 +5,7 @@ import { createSignal, For, type JSX, onMount, Show } from "solid-js"
 import { Portal } from "solid-js/web"
 import { useCoarse } from "../pointer.ts"
 import { Sheet } from "./Sheet.tsx"
+import { Icon } from "./ui.tsx"
 
 export function ShelfMenu(props: {
   // A page's own lines and links, above the choices.
@@ -15,6 +16,8 @@ export function ShelfMenu(props: {
   onArchive: () => void
   onEnd: () => void
   onRestore?: () => void
+  // The chat's pin: its row leads the choices, named for the chat.
+  pin?: { label: string; pinned: boolean; onPin: () => void }
   onClose: () => void
 }) {
   const coarse = useCoarse()
@@ -57,6 +60,16 @@ export function ShelfMenu(props: {
         </Show>
       </div>
       <Show when={!custom()} fallback={<Custom onPick={props.onSnooze} />}>
+        <Show when={props.pin}>
+          {(pin) => (
+            <button type="button" role="menuitem" class="shelf-item" onClick={pin().onPin}>
+              <span class="pin-mark" classList={{ on: pin().pinned }} aria-hidden="true">
+                <Icon name="pin" class="size-3.5" />
+              </span>
+              {pin().label}
+            </button>
+          )}
+        </Show>
         <For each={snoozeTimes(new Date())}>
           {(t) => (
             <button

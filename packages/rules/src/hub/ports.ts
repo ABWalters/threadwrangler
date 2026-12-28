@@ -70,6 +70,9 @@ export type HubStore = {
   writeBatch(batch: Batch): void
   // When tidying first ran; `now` the first time.
   tidyStartedAt(now: number): number
+  // The sessions of the chats the user pinned, for every device.
+  readPins(): string[]
+  writePins(sessions: string[]): void
   loadReads(id: string): ReadRecord | null
   saveReads(id: string, record: ReadRecord): void
   // Where a stored asset is (a path or a key), for whoever serves it.
@@ -127,4 +130,6 @@ export type DeskDeps = {
   emit: (change: RequestChange) => void
   // The owner and holder of every thread page.
   pages: () => { owner: string | null; holder: Holder | null | undefined }[]
+  // The sessions of the chats the user pinned.
+  pinned: () => string[]
 }

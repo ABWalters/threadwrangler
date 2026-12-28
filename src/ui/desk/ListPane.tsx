@@ -2,7 +2,7 @@
 // Closed, it is a thin rail with the count and one mark per thread. On Home the threads are on the
 // sheet, so the sidebar stays a rail there. "With agent" and "Finished" are closed lines under the
 // list.
-import type { HomeEntry, Stale } from "@threadwrangler/contract"
+import type { HomeEntry, SessionSummary, Stale } from "@threadwrangler/contract"
 import { deskRow, type HomeSnapshot, withStarting } from "@threadwrangler/core"
 import { createEffect, For, on, Show } from "solid-js"
 import { AwayLinks } from "../components/Away.tsx"
@@ -12,6 +12,7 @@ import { RequestCard } from "../components/RequestCard.tsx"
 import { ShelfCard } from "../components/ShelfCard.tsx"
 import { Icon } from "../components/ui.tsx"
 import { SessionFilter } from "../SessionFilter.tsx"
+import { pinChat } from "../shelf.ts"
 import { state as start } from "../startDraft.ts"
 import { ComingBack, DeskFold } from "./DeskFold.tsx"
 import { deskStops } from "./stops.ts"
@@ -67,6 +68,7 @@ export function ListPane(props: {
             sessions={props.state.sessions}
             selected={props.state.picked}
             onChange={props.chooseSessions}
+            onPin={(id, pinned) => void pinChat(id, pinned, props.reread)}
           />
           <button
             type="button"
@@ -92,6 +94,7 @@ export function ListPane(props: {
                 entry={entry}
                 now={props.state.now}
                 current={props.current}
+                sessions={props.state.sessions}
                 reread={props.reread}
               />
             )}
@@ -119,6 +122,7 @@ export function ListPane(props: {
                     entry={entry}
                     now={props.state.now}
                     current={props.current}
+                    sessions={props.state.sessions}
                     reread={props.reread}
                   />
                 )}
@@ -134,6 +138,7 @@ export function ListPane(props: {
                     entry={entry}
                     now={props.state.now}
                     current={props.current}
+                    sessions={props.state.sessions}
                     reread={props.reread}
                   />
                 )}
@@ -183,14 +188,24 @@ export function Row(props: {
   current?: string | null
   // On Home the row also says when and what it asks: the list beside a page says neither.
   home?: boolean
+  // The chats, to name the one that owns this row in its Pin choice.
+  sessions: SessionSummary[]
   reread: () => void
 }) {
   const row = () => deskRow(props.entry, props.now)
   const here = () => props.current === row().id
   const count = () =>
     row().blocked ? "Blocked" : props.entry.needsYou > 1 ? String(props.entry.needsYou) : null
+  const owner = props.entry.thread.owner
+  const chat = owner
+    ? {
+        session: owner,
+        title: props.sessions.find((s) => s.id === owner)?.title ?? "this chat",
+        pinned: props.entry.pinned,
+      }
+    : undefined
   return (
-    <ShelfCard id={row().id} title={row().title} reread={props.reread}>
+    <ShelfCard id={row().id} title={row().title} reread={props.reread} pin={chat}>
       <a
         draggable={false}
         href={`/thread/${encodeURIComponent(row().id)}`}
@@ -198,6 +213,13 @@ export function Row(props: {
         data-row={row().id}
         aria-current={here() ? "true" : undefined}
       >
+        <span class="pin-slot">
+          <Show when={props.entry.pinned}>
+            <span class="pin-mark" role="img" aria-label="Pinned">
+              <Icon name="pin" class="size-3.5" />
+            </span>
+          </Show>
+        </span>
         <span
           class={`truncate text-ui ${row().unread ? "font-bold" : "font-medium"}`}
           classList={{ "font-serif": here() }}

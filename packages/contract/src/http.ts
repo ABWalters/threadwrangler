@@ -18,6 +18,12 @@ export type HubApi = {
   "GET /api/home": { params: never; body: never; response: HomeResponse }
   "GET /api/threads/:id": { params: { id: string }; body: never; response: ThreadView }
   "GET /api/threads": { params: never; body: never; response: Thread[] }
+  // Pins or unpins a chat (its session). 204 with no body.
+  "POST /api/sessions/:id/pin": {
+    params: { id: string }
+    body: { pinned: boolean }
+    response: void
+  }
   "POST /api/threads": { params: never; body: CreateThreadBody; response: Thread }
   "POST /api/threads/:thread/batches": {
     params: { thread: string }

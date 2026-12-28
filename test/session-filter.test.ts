@@ -34,6 +34,7 @@ const entry = (id: string, owner: string | null): HomeEntry => ({
   sent: null,
   stale: null,
   nudge: null,
+  pinned: false,
 })
 
 describe("Home session filter", () => {

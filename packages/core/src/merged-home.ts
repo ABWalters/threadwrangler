@@ -1,11 +1,16 @@
 // Home over several servers: each is read by its own createHome, and this puts the readings
 // together as one list, newest first. A server that cannot be reached shows what it showed last;
 // a signed-out or outdated one shows nothing.
-import type { HomeEntry, HomeResponse, RequestView, SessionSummary } from "@threadwrangler/contract"
+import {
+  type HomeEntry,
+  type HomeResponse,
+  homeOrder,
+  type RequestView,
+  type SessionSummary,
+} from "@threadwrangler/contract"
 import { deriveHome, type HomeTab, parseRoute } from "./home-model.ts"
 import { nextThread } from "./next.ts"
 import type { StoragePort } from "./ports.ts"
-import { rank } from "./queue.ts"
 import { narrowOf } from "./server-filter.ts"
 import { entryKey } from "./servers.ts"
 import { toggleSession } from "./session-filter.ts"
@@ -72,9 +77,7 @@ export function deriveServers(readings: ServerReading[], filter: ServerFilter, r
   const tag = <T extends object>(list: T[] | undefined, server: string) =>
     (list ?? []).map((item) => ({ ...item, server }))
   const entries = (of: (read: HomeResponse) => HomeEntry[] | undefined): ServerEntry[] =>
-    usable
-      .flatMap((r) => (r.read ? tag(of(r.read), r.origin) : []))
-      .sort((a, b) => rank(b).localeCompare(rank(a)))
+    usable.flatMap((r) => (r.read ? tag(of(r.read), r.origin) : [])).sort(homeOrder)
   const read: HomeResponse | undefined = usable.some((r) => r.read)
     ? {
         home: entries((x) => x.home),

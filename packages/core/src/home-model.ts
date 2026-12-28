@@ -5,6 +5,7 @@ import {
   type HomeEntry,
   type HomeResponse,
   needsYou,
+  rank,
   type SessionSummary,
   type ThreadState,
 } from "@threadwrangler/contract"
@@ -45,6 +46,9 @@ export function parseRoute(hash: string): { tab: HomeTab; awayView: AwayView | n
 }
 
 const finished = (e: HomeEntry) => e.thread.state === "finished"
+// Not read yet: no change was seen, or one came after the last read.
+const unreadFinished = (e: HomeEntry) =>
+  !e.changes.opened || e.changes.fresh + e.changes.updated > 0
 const startedForYou = (e: HomeEntry) => !!e.thread.request && !e.changes.opened
 
 // A tone from a status: a stored state, or a display kind (the feed uses the display kind).
@@ -208,6 +212,11 @@ export function deriveHome(
   }
   const away = (data?.away ?? []).filter(by.shows)
   const shown = groups[route.tab]
+  // Finished: a pinned chat's unread thread comes first, then the newest. A read one is not lifted.
+  const lifted = (e: HomeEntry) => e.pinned && unreadFinished(e)
+  groups.finished.sort(
+    (a, b) => Number(lifted(b)) - Number(lifted(a)) || rank(b).localeCompare(rank(a)),
+  )
   // Shown under the You tab's cards, under a "Finished" heading. Nothing on the Agent tab, and
   // nothing in the Snoozed or Archived lists.
   const finishedShown = route.tab === "needs" && !route.awayView ? groups.finished : []

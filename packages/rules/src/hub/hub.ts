@@ -19,6 +19,7 @@ import {
   type HomeEntry,
   type HomeResponse,
   type HubEvent,
+  homeOrder,
   type Interactive,
   isBatchId,
   isFileId,
@@ -99,6 +100,7 @@ import { goalOf, relist, type Ticks, tick } from "./milestones.ts"
 import { nudgesOf, nudgeViewOf } from "./nudge.ts"
 import { outdatedHint } from "./outdated.ts"
 import { pictureSizes } from "./picture-sizes.ts"
+import { endPinIfDone } from "./pins.ts"
 import { addsPlanWork, PLAN_HINT_TEXT } from "./plan-hint.ts"
 import type {
   DeskDeps,
@@ -317,6 +319,7 @@ export class Hub {
           const page = this.store.readPage(id)
           return { owner: page.owner, holder: page.holder }
         }),
+      pinned: () => this.store.readPins(),
     })
   }
 
@@ -475,15 +478,35 @@ export class Hub {
           sent: sentSummary(this.sendsOf(page.id)),
           stale: this.staleFor(page, events, turn),
           nudge: this.nudgesFor(page.id).at(-1) ?? null,
+          pinned: false,
         })
       } catch (error) {
         this.note({ event: "error", where: "read_thread", thread: id }, error)
       }
     }
-    // One that just came back goes to the top, as if it had been written.
-    const rank = ({ thread: w }: HomeEntry) =>
-      w.back && w.back.at > w.updatedAt ? w.back.at : w.updatedAt
-    return entries.sort((a, b) => rank(b).localeCompare(rank(a)))
+    // Pinned chats' threads first, then the newest; one that just came back counts as written.
+    const pinned = this.pinnedChats(entries)
+    return entries
+      .map((e) => ({ ...e, pinned: e.thread.owner !== null && pinned.has(e.thread.owner) }))
+      .sort(homeOrder)
+  }
+
+  // The chats pinned now: the stored pins whose chat still has a thread that is not archived.
+  // Archiving a chat's last thread drops its pin from storage (pins.ts).
+  private pinnedChats(entries: HomeEntry[]): Set<string> {
+    const open = new Set(entries.filter((e) => !e.thread.archived).map((e) => e.thread.owner))
+    return new Set(this.store.readPins().filter((session) => open.has(session)))
+  }
+
+  // The user pins or unpins a chat. Its threads come first in Home, the desk list and Next.
+  pinChat(session: string, pinned: boolean): void {
+    const owned = this.list().some((e) => e.thread.owner === session && !e.thread.archived)
+    if (!owned) throw new HubError(`${session} has no thread that is not archived to pin`, 409)
+    const stored = new Set(this.store.readPins())
+    if (pinned) stored.add(session)
+    else stored.delete(session)
+    this.store.writePins([...stored])
+    for (const listener of this.listeners) listener({ thread: "", home: true })
   }
 
   // Home's payload: every thread, and the main chats that own them with their counts. A session
@@ -506,6 +529,7 @@ export class Hub {
           directory: info?.directory ?? "",
           threadCount: 0,
           needsYouCount: 0,
+          pinned: entry.pinned,
         }
         sessions.set(owner, summary)
       }
@@ -516,7 +540,10 @@ export class Hub {
     return {
       home: entries,
       away,
-      sessions: [...sessions.values()].sort((a, b) => a.title.localeCompare(b.title)),
+      // Pinned chats first, then by name.
+      sessions: [...sessions.values()].sort(
+        (a, b) => Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title),
+      ),
       requests: await this.desk.views(),
     }
   }
@@ -1136,6 +1163,7 @@ export class Hub {
     page.archived = { at: this.stamp().toISOString(), reason: why }
     page.snoozed = undefined
     this.store.writePage(page)
+    endPinIfDone(this.store, page.owner)
     this.changed(id)
     return toThread(page)
   }
@@ -2061,7 +2089,9 @@ export class Hub {
     const view = this.view(id)
     const { owner } = view.thread
     const session = owner ? ((await this.desk.session(owner)) ?? null) : null
-    return { ...view, session, sizes: this.sizesOf(id, view.blocks) }
+    // A page that is not archived keeps its chat open, so a stored pin is in force.
+    const pinned = owner !== null && !view.thread.archived && this.store.readPins().includes(owner)
+    return { ...view, session, pinned, sizes: this.sizesOf(id, view.blocks) }
   }
 
   block(id: string, block: string): BlockView {

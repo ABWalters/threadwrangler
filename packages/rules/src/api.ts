@@ -51,6 +51,15 @@ export async function hubRoute(hub: Hub, request: ApiRequest): Promise<ApiReply 
     const body = (await hub.home()) satisfies HubApi["GET /api/home"]["response"]
     return { status: 200, body }
   }
+  // The user pins or unpins a chat: its threads come first in Home.
+  if (head === "sessions" && action === "pin" && length === 3) {
+    const wrong = method(request, "POST")
+    if (wrong) return wrong
+    const { pinned } = await request.read(1024)
+    if (typeof pinned !== "boolean") throw new HubError('"pinned" must be true or false')
+    hub.pinChat(String(id), pinned)
+    return { status: 204 }
+  }
   if (head === "sessions" || head === "requests" || head === "uploads") {
     return onDesk(hub, request)
   }

@@ -25,6 +25,7 @@ const session = (id: string, title: string) => ({
   directory: `/home/user/dev/${id}`,
   threadCount: 2,
   needsYouCount: 1,
+  pinned: false,
 })
 
 function show(start: string[]) {
@@ -37,6 +38,7 @@ function show(start: string[]) {
         title="2 threads need you"
         sessions={[session("trail", "Trail notes"), session("choir", "Choir site")]}
         selected={selected()}
+        onPin={() => {}}
         onChange={setSelected}
       />
     ),
@@ -59,7 +61,9 @@ describe("session filter button and names line", () => {
     const { host, selected } = show([])
     expect(host.textContent).not.toContain("Clear")
     button().click()
-    const box = win.document.querySelector('input[type="checkbox"]') as unknown as HTMLInputElement
+    const box = [...win.document.querySelectorAll('input[type="checkbox"]')].find((i) =>
+      i.closest("label")?.textContent?.includes("Trail notes"),
+    ) as unknown as HTMLInputElement
     box.click()
     expect(selected()).toEqual(["trail"])
     win.document.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape" }))

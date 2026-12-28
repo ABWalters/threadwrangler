@@ -4,6 +4,7 @@
 import { UNTIL_REPLY } from "@threadwrangler/contract"
 import { guide } from "@threadwrangler/guidance"
 import { HubError, notFound } from "../errors.ts"
+import { endPinIfDone } from "./pins.ts"
 import type { HubStore, Page } from "./ports.ts"
 
 // How long after the user archives the agent is told: the 6 s Undo window and one spare second.
@@ -163,6 +164,7 @@ export class Shelf {
 
   private save(page: Page): void {
     this.deps.store.writePage(page)
+    if (page.archived) endPinIfDone(this.deps.store, page.owner)
     this.arm(page.id)
     this.deps.changed(page.id, true)
   }

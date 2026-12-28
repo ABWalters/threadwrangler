@@ -34,6 +34,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS asset_parts (thread TEXT NOT NULL, name TEXT NOT NULL,
     part INTEGER NOT NULL, bytes BLOB NOT NULL, PRIMARY KEY (thread, name, part))`,
   "CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS pins (session TEXT PRIMARY KEY)",
   `CREATE TABLE IF NOT EXISTS listeners (id TEXT PRIMARY KEY, thread TEXT NOT NULL,
     session TEXT NOT NULL, seen_at INTEGER NOT NULL)`,
 ]
@@ -151,6 +152,15 @@ export function sqliteStore(
       return sql
         .exec<{ value: number }>("SELECT value FROM settings WHERE name = 'tidyStartedAt'")
         .one().value
+    },
+    readPins: () =>
+      sql
+        .exec<{ session: string }>("SELECT session FROM pins")
+        .toArray()
+        .map((r) => r.session),
+    writePins(sessions) {
+      sql.exec("DELETE FROM pins")
+      for (const session of sessions) sql.exec("INSERT INTO pins (session) VALUES (?)", session)
     },
     loadReads: (id) => rows<ReadRecord>("SELECT json FROM reads WHERE thread = ?", id)[0] ?? null,
     saveReads(id, record) {

@@ -1,5 +1,5 @@
 // What to show: whole servers, single sessions from any server, or both.
-import { lastSegment, splitKey } from "@threadwrangler/core"
+import { lastSegment, pinWords, splitKey } from "@threadwrangler/core"
 import { router } from "expo-router"
 import type { ReactNode } from "react"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
@@ -12,8 +12,14 @@ const threads = (n: number) => `${n} ${n === 1 ? "thread" : "threads"}`
 const needs = (n: number) => `${n} ${n === 1 ? "needs" : "need"} you`
 
 export default function Filter() {
-  const { home } = useServers()
+  const { home, entries } = useServers()
   const state = useServersHome()
+  // A chat is pinned on the server it came from.
+  const pinSession = (key: string, id: string, pinned: boolean) => {
+    const server = splitKey(key).server
+    const hub = entries.find((e) => e.server.origin === server)?.hub
+    void hub?.shelf.pin(id, pinned, home.refresh)
+  }
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -65,6 +71,11 @@ export default function Filter() {
               }
               count={s.needsYouCount}
               onPress={() => home.toggleSession(s.key)}
+              pin={{
+                pinned: s.pinned,
+                label: pinWords(s.title, s.pinned),
+                onPin: () => pinSession(s.key, s.id, !s.pinned),
+              }}
             />
           ))}
         </>
@@ -85,6 +96,7 @@ function Check(props: {
   note: ReactNode
   count: number
   onPress: () => void
+  pin?: { pinned: boolean; label: string; onPin: () => void }
 }) {
   return (
     <Pressable
@@ -104,6 +116,20 @@ function Check(props: {
         {typeof props.note === "string" ? <T style={styles.meta}>{props.note}</T> : props.note}
       </View>
       {props.count > 0 && <T style={styles.meta}>{needs(props.count)}</T>}
+      {props.pin && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={props.pin.label}
+          onPress={props.pin.onPin}
+          style={styles.pin}
+        >
+          <Icon
+            name={props.pin.pinned ? "pin.fill" : "pin"}
+            size={18}
+            tint={props.pin.pinned ? color.foreground : color.mutedForeground}
+          />
+        </Pressable>
+      )}
     </Pressable>
   )
 }
@@ -115,6 +141,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52 },
   grow: { flex: 1 },
   included: { opacity: 0.5 },
+  pin: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
   meta: { fontSize: pt(13), color: color.mutedForeground },
   from: { flexDirection: "row", alignItems: "center", gap: 8 },
   rest: { flexShrink: 1 },

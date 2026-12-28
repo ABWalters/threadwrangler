@@ -192,3 +192,19 @@ button.shelf-scrim:not(.gutter) {
     transition: none;
   }
 }
+
+/* A pinned chat's mark: one small grey pin. Every row keeps the slot, so the titles line up. */
+.pin-slot {
+  display: inline-grid;
+  place-items: center;
+  width: 0.875rem;
+  flex: none;
+}
+.pin-mark {
+  display: inline-grid;
+  place-items: center;
+  color: var(--muted-foreground);
+}
+.pin-mark svg {
+  fill: currentColor;
+}

@@ -35,6 +35,7 @@ export type View = {
   stopped: Stopped | null
   nudges: NudgeView[]
   session: PageSession | null
+  pinned: boolean
   files?: FileEntry[]
   sizes?: PictureSizes
 }

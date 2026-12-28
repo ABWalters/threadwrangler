@@ -1,7 +1,9 @@
 // A Home card that can be put away: a swipe (touch or pen) shows Snooze and Archive, and a button
 // opens the same choices for a pointer, a keyboard or a screen reader.
+
+import { pinWords } from "@threadwrangler/core"
 import { createEffect, createSignal, onCleanup, type ParentProps, Show } from "solid-js"
-import { reducedMotion, type ShelfAction, shelfKey, shelve } from "../shelf.ts"
+import { pinChat, reducedMotion, type ShelfAction, shelfKey, shelve } from "../shelf.ts"
 import { ShelfIcon } from "./ShelfIcon.tsx"
 import { ShelfMenu } from "./ShelfMenu.tsx"
 
@@ -13,7 +15,15 @@ const LEAVE_MS = 200
 // One card is open at a time.
 const [opened, setOpened] = createSignal<string | null>(null)
 
-export function ShelfCard(props: ParentProps<{ id: string; title: string; reread: () => void }>) {
+// `pin` is the chat that owns the card: its name and whether it is pinned. Without one, no Pin row.
+export function ShelfCard(
+  props: ParentProps<{
+    id: string
+    title: string
+    reread: () => void
+    pin?: { session: string; title: string; pinned: boolean }
+  }>,
+) {
   const [menu, setMenu] = createSignal(false)
   const [drag, setDrag] = createSignal<number | null>(null)
   const [leaving, setLeaving] = createSignal(false)
@@ -159,6 +169,16 @@ export function ShelfCard(props: ParentProps<{ id: string; title: string; reread
         <ShelfMenu
           snoozed={false}
           archivable
+          pin={
+            props.pin && {
+              label: pinWords(props.pin.title, props.pin.pinned),
+              pinned: props.pin.pinned,
+              onPin: () => {
+                setMenu(false)
+                void pinChat(props.pin?.session ?? "", !props.pin?.pinned, props.reread)
+              },
+            }
+          }
           onSnooze={(until) => void act("snooze", until)}
           onArchive={() => void act("archive")}
           onEnd={() => void act("end")}

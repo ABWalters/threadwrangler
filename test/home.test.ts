@@ -42,6 +42,7 @@ describe("Home sessions", () => {
         directory: "/home/user/dev/alpha",
         threadCount: 2,
         needsYouCount: 1,
+        pinned: false,
       },
       {
         id: "ses_beta",
@@ -50,6 +51,7 @@ describe("Home sessions", () => {
         threadCount: 1,
         // Waiting hands the turn to the user, which is what the Needs you tab counts.
         needsYouCount: 1,
+        pinned: false,
       },
     ])
   })
@@ -69,6 +71,7 @@ describe("Home sessions", () => {
         directory: "",
         threadCount: 1,
         needsYouCount: 0,
+        pinned: false,
       },
     ])
   })

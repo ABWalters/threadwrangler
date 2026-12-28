@@ -38,6 +38,7 @@ import {
   PanelRight,
   Pencil,
   PencilLine,
+  Pin,
   Plus,
   Quote,
   Search,
@@ -60,6 +61,7 @@ import { Dynamic } from "solid-js/web"
 // One icon set (Lucide) at one stroke width. Sizes come from the Tailwind size classes.
 const ICONS = {
   plus: Plus,
+  pin: Pin,
   plan: ListChecks,
   decision: GitFork,
   finding: Search,

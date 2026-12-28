@@ -10,6 +10,7 @@ import { Snackbar } from "../components/Snackbar.tsx"
 import { Feed } from "../components/Updates.tsx"
 import { SessionFilter } from "../SessionFilter.tsx"
 import { StartPill } from "../StartPill.tsx"
+import { pinChat } from "../shelf.ts"
 import { state as start } from "../startDraft.ts"
 import { ComingBack, DeskFold } from "./DeskFold.tsx"
 import { Row } from "./ListPane.tsx"
@@ -33,6 +34,7 @@ export function HomeThreads(props: {
               sessions={props.state.sessions}
               selected={props.state.picked}
               onChange={props.chooseSessions}
+              onPin={(id, pinned) => void pinChat(id, pinned, props.reread)}
             />
             <div class="mt-6">
               <For each={withStarting(props.state.requests, start(), props.state.now)}>
@@ -43,7 +45,15 @@ export function HomeThreads(props: {
                 )}
               </For>
               <For each={open()}>
-                {(entry) => <Row entry={entry} now={props.state.now} home reread={props.reread} />}
+                {(entry) => (
+                  <Row
+                    entry={entry}
+                    now={props.state.now}
+                    home
+                    sessions={props.state.sessions}
+                    reread={props.reread}
+                  />
+                )}
               </For>
               <Show when={open().length === 0}>
                 <p class="py-4 text-small text-muted-foreground">
@@ -55,7 +65,13 @@ export function HomeThreads(props: {
               <DeskFold label="With agent" count={props.state.moving.length}>
                 <For each={props.state.moving}>
                   {(entry) => (
-                    <Row entry={entry} now={props.state.now} home reread={props.reread} />
+                    <Row
+                      entry={entry}
+                      now={props.state.now}
+                      home
+                      sessions={props.state.sessions}
+                      reread={props.reread}
+                    />
                   )}
                 </For>
               </DeskFold>
@@ -65,7 +81,13 @@ export function HomeThreads(props: {
               <DeskFold label="Finished" count={props.state.finished.length}>
                 <For each={props.state.finished}>
                   {(entry) => (
-                    <Row entry={entry} now={props.state.now} home reread={props.reread} />
+                    <Row
+                      entry={entry}
+                      now={props.state.now}
+                      home
+                      sessions={props.state.sessions}
+                      reread={props.reread}
+                    />
                   )}
                 </For>
               </DeskFold>

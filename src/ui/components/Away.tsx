@@ -13,7 +13,7 @@ import {
 import { createSignal, For, Show } from "solid-js"
 import { pageHref } from "../panel.ts"
 import { SessionFilter } from "../SessionFilter.tsx"
-import { shelve } from "../shelf.ts"
+import { pinChat, shelve } from "../shelf.ts"
 import { Orb } from "./Orb.tsx"
 import { ShelfIcon } from "./ShelfIcon.tsx"
 import { ShelfMenu } from "./ShelfMenu.tsx"
@@ -71,6 +71,7 @@ export function AwayList(props: {
         sessions={props.sessions}
         selected={props.picked}
         onChange={props.onPick}
+        onPin={(id, pinned) => void pinChat(id, pinned, props.reread)}
       >
         <p class="mt-2 text-small text-muted-foreground">
           {props.view === "snoozed" ? next() : shown().length ? "Nothing is deleted." : ""}

@@ -88,6 +88,8 @@ export class Listening {
           project: "Listening chats",
           lastSeen: new Date(c.seenAt).toISOString(),
           status: "unknown",
+          // The desk marks the pinned chats when it answers.
+          pinned: false,
           threads: 0,
         },
         c.name,

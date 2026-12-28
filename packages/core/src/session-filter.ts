@@ -50,6 +50,13 @@ export function toggleSession(picked: string[], id: string): string[] {
   return picked.includes(id) ? picked.filter((s) => s !== id) : [...picked, id]
 }
 
+// The order the session filter lists chats in: pinned first, then by name.
+export function orderSessions(sessions: SessionSummary[]): SessionSummary[] {
+  return [...sessions].sort(
+    (a, b) => Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title),
+  )
+}
+
 // The chosen sessions by name; the ones the hub no longer lists are counted together.
 export function sessionNames(picked: string[], sessions: SessionSummary[]): string {
   const known = picked.flatMap((id) => sessions.find((s) => s.id === id)?.title ?? [])

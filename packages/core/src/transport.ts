@@ -145,6 +145,11 @@ export function createHttpTransport(fetch: FetchLike, base = "") {
         (res) => res.ok,
         () => false,
       ),
+    // Pins or unpins a chat (its session). Its threads come first in Home, the desk and Next.
+    pinChat: async (session: string, pinned: boolean): Promise<void> => {
+      const res = await send(`/api/sessions/${part(session)}/pin`, "POST", { pinned })
+      if (res.status !== 204) throw await refused(res)
+    },
     shelf: async (thread: string, action: string, until?: string): Promise<void> => {
       const res = await send(`/api/threads/${part(thread)}/shelf`, "POST", {
         action,

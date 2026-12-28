@@ -33,7 +33,16 @@ const entry = (id: string, updatedAt: string, owner = "ses_a"): HomeEntry =>
 const reading = (home: HomeEntry[]): HomeResponse => ({
   home,
   away: [],
-  sessions: [{ id: "ses_a", title: "Garden", directory: "", threadCount: 1, needsYouCount: 1 }],
+  sessions: [
+    {
+      id: "ses_a",
+      title: "Garden",
+      directory: "",
+      threadCount: 1,
+      needsYouCount: 1,
+      pinned: false,
+    },
+  ],
   requests: [],
 })
 

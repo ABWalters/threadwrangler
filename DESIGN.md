@@ -304,6 +304,15 @@ reply** and **Copy** are in the selection menu.
   **Clear**. It never wraps. The line is always reserved, so the list does not move when a filter
   turns on.
 - A line under the list says how many need you in other sessions.
+- Each row has a pin button at its end. A pinned session shows a filled pin; the others show an
+  outline on hover or focus only, and a phone shows all of them.
+
+## Pinned chats
+
+- A pinned chat's threads carry one small grey filled pin, in the margin before the title. Every
+  row keeps that slot, so titles line up whether or not they are pinned. No other colour or badge
+  marks a pin.
+- The pin row in a menu is named for the chat (**Pin Trail map app**) and leads the choices.
 
 ## Collapsible headings (page)
 

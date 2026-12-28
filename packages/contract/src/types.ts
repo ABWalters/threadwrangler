@@ -482,6 +482,8 @@ export type HomeEntry = {
   sent: SentSummary | null
   stale: Stale | null
   nudge: NudgeView | null
+  // The user pinned this thread's chat (its owner session), so the thread comes first (order.ts).
+  pinned: boolean
 }
 
 // A main chat (root session) that owns threads, as Home filters them. `title` and `directory`
@@ -492,6 +494,8 @@ export type SessionSummary = {
   directory: string
   threadCount: number
   needsYouCount: number
+  // The user pinned this chat, and it still has a thread that is not archived (order.ts).
+  pinned: boolean
 }
 
 // A session the hub has met, as the To picker lists it. `status` is what the local OpenCode server
@@ -509,11 +513,15 @@ export type KnownSession = {
   threads: number
   // A chat whose subscription gave its name: a message reaches it now or when it is back.
   listening?: true
+  // The user pinned this chat (the To picker lists pinned chats first in Recent).
+  pinned: boolean
 }
 // The session a page belongs to (its owner's main chat). Null in PageResponse when it has none.
 export type PageSession = Pick<KnownSession, "id" | "title" | "project" | "status">
 export type PageResponse = ThreadView & {
   session: PageSession | null
+  // The user pinned this thread's chat (and the thread is not archived).
+  pinned: boolean
   // Absent on a hub from before it sent them.
   sizes?: PictureSizes
 }
