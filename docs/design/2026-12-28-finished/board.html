@@ -1,21 +1,29 @@
 <!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>A clearer Finished block</title>
-<style>
+<link rel="stylesheet" href="ui.css"><style>
 @font-face{font-family:N;font-weight:200 800;src:url(../fonts/newsreader-latin-opsz-normal.woff2)}
 @font-face{font-family:H;font-weight:100 900;src:url(../fonts/hanken-grotesk-latin-wght-normal.woff2)}
 *{box-sizing:border-box}body{margin:0;background:#fff;color:#1d1a17;font:400 17px/1.55 H,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 main{max-width:1240px;margin:auto;padding:56px 32px 96px}h1,h2{font-family:N,serif;font-weight:500;letter-spacing:-.016em;margin:0}h1{font-size:44px;line-height:1.1}h2{font-size:31px;line-height:1.15}
 h2 span{font:600 13px/1 H;letter-spacing:0;background:#1a1816;color:#fff;border-radius:99px;padding:6px 12px;margin-left:10px;vertical-align:6px;white-space:nowrap}
-p,ul{max-width:720px;margin:14px 0 0}ul{padding-left:20px}li{margin:8px 0}section{margin-top:76px}section>p{color:#62656d}
+main>p,section>p,section>ul{max-width:720px;margin:14px 0 0}section>ul{padding-left:20px}li{margin:8px 0}section{margin-top:76px}section>p{color:#62656d}
 figure{margin:24px 0 0}img{display:block;width:100%;height:auto}.w img{border:1px solid #e4e4e7;border-radius:12px}figcaption{font-size:15px;color:#62656d;margin-top:10px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.scroll{overflow-x:auto}.scroll img{min-width:920px;max-width:1140px}.one img{width:390px;max-width:100%}
-@media(max-width:760px){main{padding:32px 16px 72px}h1{font-size:34px}.two{grid-template-columns:1fr;gap:0}.scroll{margin-inline:-16px;padding-inline:8px}}
+.live{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:22px}.stage{position:static;overflow:visible;height:auto;background:none;max-width:100%}.stage.web{width:600px;font-size:17px;line-height:27px}.stage.app{width:358px;font-size:15px;line-height:23px}
+.live>div{max-width:100%}.live small{display:block;font-size:13px;color:#62656d;margin-bottom:8px}.btn{font:600 15px/1 H;height:44px;padding:0 20px;border:1px solid #d4d4d8;border-radius:22px;background:#fff;color:inherit;margin-top:18px;cursor:pointer}.sw{display:inline-flex;gap:10px;align-items:center;min-height:44px;margin-top:10px;cursor:pointer}.sw input{width:20px;height:20px;accent-color:#1a1816}
+.pair{display:grid;grid-template-columns:2.1fr 1fr;gap:24px;align-items:start}
+@media(max-width:760px){.pair{grid-template-columns:1fr;gap:0}.pair figure+figure img{max-width:390px}main{padding:32px 16px 72px}h1{font-size:34px}.two{grid-template-columns:1fr;gap:0}.scroll{margin-inline:-16px;padding-inline:8px}}
 </style><main>
 <h1>A clearer Finished block</h1>
-<p>A finished thread now shows its result in the header, above an almost empty page. Each option puts a block at the top of the page, built from the parts of the Sent card: the thin border, the ring, the serif line and the hairlines. The only new colour is the small green tick.</p>
-<p><b>Recommended: B.</b> One block says it is finished, how long it took, what came out of it, and opens the page.</p>
+<p><b>B is chosen:</b> one block, with the page in its foot. Now it gets a hand-drawn mark, made with the pen that underlines “Sent.”: the same 2-pixel round line, drawn in 0.6 seconds after a short pause. Only the colour differs, green instead of cobalt.</p>
+<p><b>Recommended: B1.</b> The same gesture then closes both moments: you send, and the agent finishes.</p>
+<p>The cards below are live. Each mark draws once when you reach it.</p>
+<label class="sw"><input type="checkbox" id="still">Show them with reduced motion</label>
+<div id="marks"></div>
+<section><h2>When it draws</h2><ul><li>Once, the first time you see that finish. Later visits show the mark already drawn.</li><li>With reduced motion the finished mark is there at once.</li><li>Nothing else on the page moves, and the text is readable from the start.</li><li>The app’s Sent card has no underline today. B1 should add it there too, so the pair matches.</li></ul></section>
+<section><h2>The first round</h2><p>B was picked from these three. The archive notice names its thread, as agreed.</p></section>
 <section><h2>Today</h2><div class="two"><figure class="w"><img src="shots/today-web.webp" alt="Today on the web"></figure><figure class="one"><img src="shots/today-phone.webp" alt="Today on iPhone"></figure></div></section>
 <section><h2>A. The Sent card’s twin</h2><p>The same rows as Sent, with a tick in place of the arrow. It is the closest match. A label row for a single result is a little formal, and “Finished” appears twice in the card.</p><div id="A"></div></section>
-<section><h2>B. One block, with the page in its foot <span>Recommended</span></h2><p>The last row of the card opens the page, so the loose button and its line go. The result has the full width. The time it finished stays in the small line under the title.</p><div id="B"></div></section>
+<section><h2>B. One block, with the page in its foot <span>Chosen</span></h2><p>The last row of the card opens the page, so the loose button and its line go. The result has the full width. The time it finished stays in the small line under the title.</p><div id="B"></div></section>
 <section><h2>C. The result first</h2><p>A small “Finished” label, then the result in serif, like a question card. It is best for reading the result, but it looks least like Sent, and a long result gets heavy.</p><div id="C"></div></section>
 <section><h2>Reply, reopen and undo</h2><p>These work the same in every option; B is drawn.</p>
 <figure class="w"><img src="shots/reopened-web.webp" alt="After a reply, on the web"><figcaption>A reply reopens the thread. The Sent card takes the block’s place, and the thread moves to “With agent”.</figcaption></figure>
@@ -25,6 +33,12 @@ figure{margin:24px 0 0}img{display:block;width:100%;height:auto}.w img{border:1p
 <li>The result moves from the header into the block, so it is said once.</li>
 <li>The block stays white. There is no green fill, and no coloured border.</li>
 <li>A result is shown whole. It has at most 200 characters.</li>
-<li>The tick draws once, the first time you see it. With reduced motion it is simply there.</li>
 <li>The reply box and Next stay where they are.</li></ul></section></main>
-<script>for(const v of "ABC")document.getElementById(v).innerHTML=`<figure class="w"><img src="shots/${v}-web-short.webp" alt="${v} on the web"><figcaption>Web, a short result</figcaption></figure><div class="two"><figure class="w"><img src="shots/${v}-web-long.webp" alt="${v}, long result"><figcaption>A long result</figcaption></figure><figure class="w"><img src="shots/${v}-web-open.webp" alt="${v}, page shown"><figcaption>The page shown</figcaption></figure></div><figure class="scroll"><img src="shots/${v}-phone.webp" alt="${v} on iPhone"></figure><figcaption>iPhone: a short result, a long one, and the page shown</figcaption>`</script></html>
+<script src="screens.js"></script><script>
+const W=[["Sent’s underline","The same stroke under “Finished.”, a little longer. The ring and its tick stay still, so this is the closest pair to Sent."],["A drawn tick","The tick in the ring is written by hand. It is the quietest: at rest you hardly notice the change."],["A loose tick","The ring goes and a larger tick stands on its own. It has the most character, but it loses the ring it shares with Sent."],["One stroke","The underline runs on and turns up into a tick. It is the most playful, and the word and the tick become one mark. The headline moves to the left edge, unlike Sent."]]
+document.getElementById("marks").innerHTML=W.map(([t,d],i)=>{const v="B"+(i+1);return `<section data-v><h2>${v}. ${t}${i?"":" <span>Recommended</span>"}</h2><p>${d}</p><div class="live"><div><small>Live, web size</small><div class="stage web">${V[v](SHORT)}</div></div><div><small>Live, iPhone size</small><div class="stage app">${V[v](SHORT)}</div></div></div><button class="btn">Replay</button><div class="pair"><figure class="w"><img src="shots/${v}-web.webp" alt="${v} on the web"><figcaption>Web, after it has drawn</figcaption></figure><figure><img src="shots/${v}-phone.webp" alt="${v} on iPhone"><figcaption>iPhone, after it has drawn</figcaption></figure></div></section>`}).join("")
+const play=(s)=>{const l=s.querySelector(".live");l.classList.remove("play");void l.offsetWidth;l.classList.add("play")}
+const seen=new IntersectionObserver((es)=>es.forEach((e)=>{if(e.isIntersecting){seen.unobserve(e.target);play(e.target.closest("section"))}}),{threshold:.6})
+for(const s of document.querySelectorAll("[data-v]")){seen.observe(s.querySelector(".stage"));s.querySelector(".btn").onclick=()=>play(s)}
+document.getElementById("still").onchange=(e)=>document.body.classList.toggle("still",e.target.checked)
+for(const v of "ABC")document.getElementById(v).innerHTML=`<figure class="w"><img src="shots/${v}-web-short.webp" alt="${v} on the web"><figcaption>Web, a short result</figcaption></figure><div class="two"><figure class="w"><img src="shots/${v}-web-long.webp" alt="${v}, long result"><figcaption>A long result</figcaption></figure><figure class="w"><img src="shots/${v}-web-open.webp" alt="${v}, page shown"><figcaption>The page shown</figcaption></figure></div><figure class="scroll"><img src="shots/${v}-phone.webp" alt="${v} on iPhone"></figure><figcaption>iPhone: a short result, a long one, and the page shown</figcaption>`</script></html>

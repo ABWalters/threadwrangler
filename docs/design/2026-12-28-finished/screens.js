@@ -8,6 +8,16 @@ const SHORT = "All nine map packs are live, and they work with no signal."
 const LONG = "All nine map packs are live, and they work with no signal. Level 15 is an extra download. Six regions still say “unchecked”, because their trail data has not been compared with the park maps."
 const TOOK = "2 h 14 min", AT = "22:59"
 const pill = (open) => `<div class="fold"><span>${open ? "Hide the page" : "Show the page · 3 blocks"}${ic("down", 14, open ? "up" : "")}</span></div>`
+// B with a hand-drawn mark. One pen, as under "Sent.": 2 px, round ends, 600 ms ease-out after 120 ms.
+const pen = (c, w, h, d) => `<svg class="pen ${c}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><path pathLength="1" d="${d}"/></svg>`
+const UNDER = pen("under", 84, 10, "M2 6c16-3 36-4 55-2 8 .8 15 1.4 23 0")
+const HEAD = {
+  1: `<span class="ring">${ic("check")}</span><h3><span class="word">Finished.${UNDER}</span> <span class="mut">Took ${TOOK}.</span></h3>`,
+  2: `<span class="ring">${pen("", 24, 24, "M5 12.8c1.7 1.1 3.2 2.8 4.3 4.9C11.300 13 14.700 8.700 20 5.300")}</span><h3>Finished. <span class="mut">Took ${TOOK}.</span></h3>`,
+  3: `${pen("loose", 34, 32, "M3 17.500c3.200 1.900 6 5 8 9.200C14.800 17.500 21.500 9.500 31 4")}<h3>Finished. <span class="mut">Took ${TOOK}.</span></h3>`,
+  4: `<h3><span class="word one-go">Finished.${pen("stroke", 106, 38, "M2 30c18-3 40-3.500 58-1.800 9 .9 16 2.800 21.500 7.300C85 25.500 91.500 16 103 8")}</span> <span class="mut">Took ${TOOK}.</span></h3>`,
+}
+const drawn = (n) => (sum, open) => V.B(sum, open).replace(/<div class="top">.*?<\/h3>/s, `<div class="top">${HEAD[n]}`)
 const V = {
   A: (sum, open) => `<div class="card A"><div class="top"><span class="ring">${ic("check")}</span><h3>Finished. <span class="mut">Took ${TOOK}.</span></h3></div>
     <div class="rows"><div><span>Result</span><p>${sum}</p></div></div><p class="meta"><i class="dot"></i>Finished at ${AT}</p></div>${pill(open)}`,
@@ -15,6 +25,7 @@ const V = {
     <p class="sum">${sum}</p><div class="foot">${open ? "Hide the page" : "Show the page"} <span class="mut">${open ? "" : "3 blocks"}</span>${ic("down", 18, open ? "up" : "")}</div></div>`,
   C: (sum, open) => `<div class="card C"><p class="kick">${ic("check", 16)}<b>Finished</b><span class="mut">${AT} · took ${TOOK}</span></p><p class="say">${sum}</p></div>${pill(open)}`,
 }
+for (const n of [1, 2, 3, 4]) V[`B${n}`] = drawn(n)
 const SENT = `<div class="card"><div class="top"><span class="ring ag">${ic("up")}</span><h3>Sent. <span class="mut">With the agent.</span></h3></div>
   <div class="rows"><div><span>Reply</span><p>Add the two island regions as well.</p></div></div><p class="meta"><i class="dot ag"></i>Sent at 23:06</p></div>`
 const blocks = `<div class="blk"><h2>What shipped</h2><p>Nine packs, 48 MB each. A walker picks a region and downloads it before leaving home.</p></div>
@@ -26,7 +37,7 @@ function parts(f) {
   const old = v === "today", sent = s === "sent", open = s === "open"
   const body = old ? pill() : sent ? SENT + `<div class="fold"><span>Show the page as you sent it · 3 blocks${ic("down", 14)}</span></div>` : V[v](s === "long" ? LONG : SHORT, open) + (open ? blocks : "")
   // The card says the result, so the header drops it. B leaves the clock time to the header line.
-  const head = `<h1>${TITLE}</h1>${old ? `<p class="words">${SHORT}</p>` : ""}<div class="seg"><i></i><i></i><i></i><span>3 of 3${old ? ` · ${AT} · took ${TOOK}` : v === "B" ? ` · ${sent ? "23:06" : AT}` : ""}</span>${ic("down", 14)}</div>`
+  const head = `<h1>${TITLE}</h1>${old ? `<p class="words">${SHORT}</p>` : ""}<div class="seg"><i></i><i></i><i></i><span>3 of 3${old ? ` · ${AT} · took ${TOOK}` : v[0] === "B" ? ` · ${sent ? "23:06" : AT}` : ""}</span>${ic("down", 14)}</div>`
   const note = sent ? snk("Sent a reply") : s === "next" ? snk("Archived: Search finds closed trails") : old ? snk("Archived: finished") : ""
   return { body, head, note, sent }
 }
@@ -41,4 +52,4 @@ const web = (f) => { const x = parts(f), here = `<p class="here">${TITLE}</p>`
   <div class="col">${x.head}<div class="body">${x.body}</div></div><div class="fade"></div><div class="dock">${x.note}<div class="bar">Reply…<b>Next <i>· 11 need you</i>${ic("next", 16)}</b></div></div>
   <div class="right"><b>Goal</b>Walkers can open a map with no signal.<b></b><p>${ic("check", 15)}Build the map packs</p><p>${ic("check", 15)}Walk a trail with no signal</p><p>${ic("check", 15)}Release to everyone</p><b>Also in this session</b><p>Search finds closed trails</p><p>Elevation profile draws gaps</p></div></div></div>` }
 const q = new URLSearchParams(location.search), f = (q.get("f") || "B-short").split(",")
-document.body.innerHTML = q.get("p") === "web" ? web(f[0]) : `<div class="strip">${f.map(phone).join("")}</div>`
+if ("frames" in document.body.dataset) document.body.innerHTML = q.get("p") === "web" ? web(f[0]) : `<div class="strip">${f.map(phone).join("")}</div>`

@@ -53,3 +53,11 @@ h1,h2,h3{font-family:N,serif;font-weight:500}
 .web .rows p,.web .B .sum{font-size:17px;line-height:26px}.web .rows span{line-height:26px;width:70px}.web .C .say{font-size:22px;line-height:30px}.web .blk h2{font-size:26px;line-height:32px}
 .web .dock{position:absolute;left:118px;width:600px;bottom:24px;z-index:2}.web .fade{position:absolute;inset:auto 264px 0 0;height:150px;background:linear-gradient(#fff0,#fff 55%)}
 .right{position:absolute;top:60px;right:0;width:264px;padding:20px 20px 0 12px;font-size:14px;line-height:20px;color:var(--mut)}.right b{display:block;color:var(--ink);font-weight:600;margin:0 0 6px}.right b:not(:first-child){margin-top:28px}.right p{display:flex;gap:9px;padding:4px 0}.right p svg{color:var(--ok);margin-top:2px}
+/* Hand-drawn marks. Drawn whole at rest; .play draws them once; reduced motion never does. */
+.pen{overflow:visible}.pen path{fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1.1}
+.word{position:relative;display:inline-block}.under{position:absolute;left:-2px;bottom:-6px}.loose{margin:-2px 0 0 1px}
+.one-go{margin-right:24px}.top:has(.one-go){padding-bottom:5px}.stroke{position:absolute;left:-2px;top:0}
+.play .pen path{animation:draw 600ms ease-out 120ms both}
+@keyframes draw{from{stroke-dashoffset:1.1}to{stroke-dashoffset:0}}
+.still .pen path{animation:none}
+@media(prefers-reduced-motion:reduce){.play .pen path{animation:none}}
