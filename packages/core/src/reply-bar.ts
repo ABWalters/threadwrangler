@@ -15,6 +15,7 @@ const parts = (c: Staged) => [
   ...some(c.skips, "skip"),
   ...(c.marked ? [`${c.marked} marked sent`] : []),
   ...(c.done ? [`${c.done} done`] : []),
+  ...some(c.closes, "closed block"),
   ...(c.left ? [`${c.left} left out`] : []),
   ...some(c.comments, "comment"),
 ]
@@ -22,7 +23,7 @@ const parts = (c: Staged) => [
 const listed = (words: string[]) =>
   words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`
 
-// Everything besides the message that Send carries.
+// What Send carries that makes it a send. A closed block only rides along: alone it is not sent.
 export const carried = (c: Staged) =>
   c.answers + c.approvals + c.rejections + c.skips + c.marked + c.done + c.left + c.comments
 

@@ -7,6 +7,7 @@ import { partKey, partWord } from "@threadwrangler/contract"
 import {
   type BlockPart,
   blockLead,
+  closable,
   comparedParts,
   foldId,
   partsOf,
@@ -134,6 +135,13 @@ export function BlockFrame(props: {
     })
   })
 
+  // Done with a block: a tick in the right margin. On an open Ask it is "Skip and close".
+  const canClose = () => !props.readOnly && !!props.actions.close && closable(props.block)
+  const closeLabel = () =>
+    props.block.interactive && props.block.interactive.type !== "action" && !props.block.answered
+      ? "Skip and close"
+      : "Done with this block"
+
   const tools = (part: BlockPart) => (
     <>
       <Show when={!props.coarse && !props.readOnly}>
@@ -155,7 +163,7 @@ export function BlockFrame(props: {
     // The row's hover box includes the gutter to its left, so moving onto the "+" keeps it shown.
     <div
       ref={root}
-      class={`group/block relative -ml-10 pl-10 ${props.arrival === "new" ? "block-enter" : ""} ${props.arrival ? "block-flash" : ""}`}
+      class={`group/block relative -ml-10 pl-10 ${canClose() && !props.coarse ? "-mr-10 pr-10" : ""} ${props.arrival === "new" ? "block-enter" : ""} ${props.arrival ? "block-flash" : ""}`}
       id={`block-${props.block.id}`}
       data-block={props.block.id}
       data-lead={blockLead(props.block.tree)}
@@ -168,12 +176,22 @@ export function BlockFrame(props: {
         {(m) => (
           <ChangeMark
             mark={m()}
-            at={props.block.updatedAt}
             diffOpen={diffOpen()}
             onDiff={() => setDiffOpen(!diffOpen())}
             onUnread={() => props.onUnread?.()}
           />
         )}
+      </Show>
+      <Show when={canClose()}>
+        <button
+          type="button"
+          aria-label={closeLabel()}
+          title={closeLabel()}
+          onClick={() => props.actions.close?.(props.block, "close")}
+          class={`margin-mark done-tick absolute z-10 size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-float ${props.coarse ? `-top-7 right-0 ${shown() ? "flex" : "hidden"}` : "top-1 right-0 hidden group-focus-within/block:flex group-hover/block:flex"}`}
+        >
+          <Icon name="check" class="size-3.5" />
+        </button>
       </Show>
       <Show when={!props.coarse && !props.readOnly && parts().size === 0}>
         <button

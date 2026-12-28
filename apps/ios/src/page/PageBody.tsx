@@ -6,6 +6,7 @@ import {
   finishedAt,
   foldSegments,
   headerServer,
+  isClosed,
   type PageSnapshot,
   pageHead,
   pendingCount,
@@ -19,7 +20,9 @@ import { T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { useServers } from "../ui/servers.tsx"
 import { color, sheetShadow } from "../ui/theme.ts"
+import { CloseSwipe, swipeToClose } from "./CloseSwipe.tsx"
 import { usePage } from "./context.ts"
+import { DoneList } from "./DoneList.tsx"
 import { FileRows } from "./FileRows.tsx"
 import { MarkedBlock } from "./Marked.tsx"
 import { RemovedLine } from "./Removed.tsx"
@@ -68,8 +71,13 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
     (n) => ![...blocks, ...(view.files ?? [])].some((b) => b.id === n.place.block),
   )
   const receipt = sends.find((s) => s.ackedAt)
+  // A block the user is done with leaves the page and is listed at its end. A finished page takes no
+  // closes, so it shows every block.
+  const doneNow = (b: (typeof blocks)[number]) =>
+    !finished && isClosed(b, snapshot.drafts.closes[b.id])
+  const closed = blocks.filter(doneNow)
   const segments = foldSegments(
-    blocks.filter((b) => b.id !== "finished"),
+    blocks.filter((b) => b.id !== "finished" && !doneNow(b)),
     (b) => !finished && (pendingCount(b) > 0 || !!b.work),
   )
   const otherFiles = unmentioned(view.blocks, view.files ?? [])
@@ -122,10 +130,19 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
               .map(workTitle)}
           />
         )}
-        <MarkedBlock
-          block={block}
-          {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}
-        />
+        {swipeToClose(block, finished) ? (
+          <CloseSwipe block={block}>
+            <MarkedBlock
+              block={block}
+              {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}
+            />
+          </CloseSwipe>
+        ) : (
+          <MarkedBlock
+            block={block}
+            {...(problems.blocks[block.id] ? { error: problems.blocks[block.id] } : {})}
+          />
+        )}
         {removedAfter(block.id)}
       </View>
     ))
@@ -197,6 +214,9 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
           ) : (
             draw(run.blocks)
           ),
+        )}
+        {closed.length > 0 && (
+          <DoneList blocks={closed} onReopen={(block) => page.closeBlock(block, "reopen")} />
         )}
         {stray.map((note) => (
           <SpokenNote key={note.id} note={note} />

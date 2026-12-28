@@ -16,6 +16,7 @@ import {
   FILTER_KEY,
   finishedAt,
   foldSegments,
+  isClosed,
   nextPending,
   nextThread,
   pageHead,
@@ -60,6 +61,7 @@ import { BlockFrame } from "./BlockFrame.tsx"
 import { createChanges } from "./changes.ts"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { ChangesPill } from "./components/ChangesPill.tsx"
+import { DoneList } from "./components/DoneList.tsx"
 import { FilterStrip } from "./components/FilterStrip.tsx"
 import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
@@ -236,9 +238,13 @@ export function Page(props: { id: string }) {
     pendingCount(settled().find((b) => b.id === block.id) ?? block) > 0
   // A finished page is read only: nothing needs you, so every block folds under the Finished card.
   const isFinished = () => view()?.thread.state === "finished"
+  // A block the user is done with leaves the page and is listed at its end. A finished page shows
+  // every block: it takes no closes.
+  const isDone = (block: BlockView) =>
+    view()?.thread.state !== "finished" && isClosed(block, actions.closeDraft?.(block))
   const segments = () =>
     foldSegments(
-      view()?.blocks.filter((b) => b.id !== "finished") ?? [],
+      view()?.blocks.filter((b) => b.id !== "finished" && !isDone(b)) ?? [],
       // Running work stays in view too: it is what is new while you wait.
       (b) => !isFinished() && (needsYou(b) || !!b.work),
     )
@@ -598,6 +604,12 @@ export function Page(props: { id: string }) {
                             </Show>
                           )}
                         </Index>
+                        <Show when={(view()?.blocks ?? []).some(isDone)}>
+                          <DoneList
+                            blocks={(view()?.blocks ?? []).filter(isDone)}
+                            onReopen={(block) => actions.close?.(block, "reopen")}
+                          />
+                        </Show>
                       </div>
                       <Show when={otherFiles().length > 0}>
                         <section class="mt-8">

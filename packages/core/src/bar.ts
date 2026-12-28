@@ -84,6 +84,7 @@ export function sendTip(c: Counts): string {
     ...(c.skips ? [n(c.skips, "skip", "skips")] : []),
     ...(c.marked ? [`${c.marked} marked sent`] : []),
     ...(c.done ? [`${c.done} marked done`] : []),
+    ...(c.closes ? [n(c.closes, "closed block", "closed blocks")] : []),
     ...(c.left ? [`${c.left} left out`] : []),
     ...(c.comments ? [n(c.comments, "comment", "comments")] : []),
     ...(c.reply ? ["your reply"] : []),
