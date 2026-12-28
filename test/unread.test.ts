@@ -21,7 +21,7 @@ async function sent(options: { listen: boolean }) {
     now: () => new Date(now),
   })
   hub.create({ id: "late", title: "Late", owner: "ses_owner" })
-  if (options.listen) await hub.listen("sub_1", "late", "ses_owner")
+  if (options.listen) await hub.listen("sub_1", { thread: "", session: "ses_owner" })
   const batch = hub.submitBatch("late", reply)
   now += 1000
   await hub.runDue()
@@ -53,13 +53,15 @@ test("reading it, or writing to the thread, ends that", async () => {
   expect(view().undelivered).toEqual([])
 })
 
-test("trying again sends it afresh under a new batch number, once", async () => {
+test("trying again sends it afresh to the same subscription again, once", async () => {
   const { hub, batch, later, view } = await sent({ listen: true })
+  const scope = { thread: "", session: "ses_owner" }
+  const first = await hub.answersAfter(scope, "0")
   later(6)
   hub.retry(batch.id)
   await new Promise((done) => setTimeout(done, 10))
-  const read = await hub.answersAfter("late", "ses_owner", String(batch.seq))
-  expect(read.events.map((e) => e.data.batch)).toContain(batch.seq + 1)
+  const read = await hub.answersAfter(scope, first.cursor)
+  expect(read.events.map((e) => e.data.batch)).toEqual([batch.seq])
   expect(view().undelivered).toEqual([])
 })
 

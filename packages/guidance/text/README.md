@@ -48,7 +48,7 @@ and fences it explains; validation errors point at it).
 - [`files`](help/files.md): attach_file and file paths in a block: which files may be attached and how comments on them come back. Load it before you attach a plan or other file to a thread.
 - [`images`](help/images.md): Image, Html and put_asset: showing pictures and live previews, and which paths and addresses are allowed. Load it before you show a picture or preview on a page.
 - [`limits`](help/limits.md): Every length limit on blocks, titles, notes and pages, and what a length error says. Load it when a write is rejected or warns about length.
-- [`listening`](help/listening.md): Subscribing to the answers event after create_thread, and which session gets a batch. Load it when you create a thread or set up listening.
+- [`listening`](help/listening.md): Subscribing to the answers event once per chat, and which session gets a batch. Load it when you create a thread or set up listening.
 - [`markdown`](help/markdown.md): What is particular to our Markdown: links, callouts, folds, the allowed HTML, pictures, and the context rule for writing. Load it before you write prose in a block.
 - [`messages`](help/messages.md): Message blocks: an email or chat you draft for the user, and the approval steps before anything is sent. Load it before you write a Message or act on a message response.
 - [`nudges`](help/nudges.md): What a nudge is and the one thing to do about it: finish, ask, report a block, or give a status line. Load it when a nudge arrives.

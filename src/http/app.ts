@@ -148,51 +148,9 @@ function changes(req: IncomingMessage, res: ServerResponse, hub: Hub) {
 
 async function api(req: IncomingMessage, res: ServerResponse, hub: Hub, url: URL, voice: Voice) {
   const parts = url.pathname.split("/").slice(2).map(decodeURIComponent)
-  if (parts[0] === "sessions" && parts.length === 1) {
-    if (req.method !== "GET") return json(res, 405, { error: "use GET" })
-    return json(res, 200, await hub.desk.sessions())
-  }
-  if (parts[0] === "sessions" && parts.length === 2) {
-    if (req.method !== "GET") return json(res, 405, { error: "use GET" })
-    const found = await hub.desk.knownSession(parts[1] as string)
-    return found ? json(res, 200, found) : json(res, 404, { error: "unknown session" })
-  }
-  if (parts[0] === "requests") {
-    if (parts.length === 1) {
-      if (req.method !== "POST") return json(res, 405, { error: "use POST" })
-      const body = await readJson(req)
-      const sent = await hub.desk.submit(body)
-      const holdMs = hub.holdLeft(sent.holdUntil)
-      return json(res, 201, { request: sent.id, holdUntil: sent.holdUntil, holdMs })
-    }
-    if (parts.length === 2 && req.method === "DELETE") {
-      hub.desk.undo(parts[1] as string)
-      res.writeHead(204)
-      res.end()
-      return
-    }
-    if (parts.length === 3 && parts[2] === "retry" && req.method === "POST") {
-      const body = await readJson(req)
-      await hub.desk.retry(parts[1] as string, body.to)
-      res.writeHead(202)
-      res.end()
-      return
-    }
-    return json(res, 405, { error: "use POST, or DELETE on a request" })
-  }
   if (parts[0] === "transcribe" && parts.length === 1) {
     if (req.method !== "POST") return json(res, 405, { error: "use POST" })
     return json(res, 200, await voice.handle(await readJson(req, MAX_BODY_BYTES)))
-  }
-  if (parts[0] === "uploads") {
-    if (req.method === "GET" && parts[1] && parts.length === 2) {
-      return asset(res, hub.desk.uploadPath(parts[1]))
-    }
-    if (req.method === "POST" && parts.length === 1) {
-      const { name, base64 } = upload(await readJson(req, UPLOAD_LIMIT))
-      return json(res, 201, { asset: hub.desk.putUpload(name, base64) })
-    }
-    return json(res, 405, { error: "use POST, or GET on an upload" })
   }
   const [head, id, sub, file] = parts
   if (head === "threads" && id && isThreadId(id) && sub === "files" && file) {

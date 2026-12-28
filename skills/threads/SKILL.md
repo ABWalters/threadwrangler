@@ -115,7 +115,8 @@ payment can charge twice unless the call is idempotent.
 
 ## Reading answers
 
-Subscribe to the thread's `answers` event when you open it (`help` topic `listening`). The
+Subscribe to the `answers` event once per chat, when you first open or take up a thread (`help`
+topic `listening`). One subscription covers all your threads. The
 event says a batch of answers is ready. Then:
 
 1. Call `get_responses` for the thread. Pass `since` with the last cursor to see only new items.

@@ -8,7 +8,6 @@ import type {
   Holder,
   HubEvent,
   PageSession,
-  RequestView,
   SessionStatus,
   Thread,
 } from "@threadwrangler/contract"
@@ -93,7 +92,8 @@ export type SessionInfo = { title: string; directory: string }
 export type SessionInfoOf = (session: string) => Promise<SessionInfo | undefined>
 
 // The live `answers` subscriptions, by subscription id. A Map does; a hub that is evicted between
-// calls keeps them in storage.
+// calls keeps them in storage. Each names a session (all its threads) or one thread; the other
+// field is "".
 export type Listener = { thread: string; session: string }
 export type ListenerBook = {
   get(id: string): Listener | undefined
@@ -112,23 +112,14 @@ export type FilePort = {
   commentTarget(id: string, file: string, anchor?: string): { file: string; lines?: string }
 }
 
-// Home's "start a thread" requests and the sessions they go to.
-export type DeskPort = {
-  seen(session: string): void
-  check(request: string): void
-  start(request: string, thread: string): void
-  views(): Promise<RequestView[]>
-  flushHeld(): Promise<void>
-  // A picture sent with a request, where the desk keeps them.
-  uploadPath?(name: string): string | undefined
-  // The session a page's answers go to, as the page header names it.
-  session?(owner: string): Promise<PageSession>
-}
-
 export type RequestChange = { id: string; state: string; thread?: string }
 
 // What the desk needs from the hub that owns it.
 export type DeskDeps = {
+  // Whether the chat's `answers` subscription is there now.
+  live: (session: string) => boolean
+  // A delivery number, shared with the answers.
+  ticket: () => number
   holdMs: () => number
   graceMs: number
   roots: RootOf

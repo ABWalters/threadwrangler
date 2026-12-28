@@ -2,7 +2,7 @@
 // that has ended stays in its group, greyed, and cannot be chosen.
 
 import type { KnownSession } from "@threadwrangler/contract"
-import { agoText, arrange, selectable } from "@threadwrangler/core"
+import { agoText, arrange, selectable, statusText } from "@threadwrangler/core"
 import { createSignal, For, Show } from "solid-js"
 import { Icon } from "./ui.tsx"
 
@@ -48,7 +48,7 @@ export function SessionList(props: {
         <Show when={view().groups.length === 0}>
           <p class="px-3 py-4 text-small text-muted-foreground">
             {props.sessions.length === 0
-              ? "The server has not met a session yet. Ask an agent to open a thread first."
+              ? "Nothing to send to yet. Ask an agent to open a thread first."
               : "No session matches."}
           </p>
         </Show>
@@ -85,8 +85,7 @@ function Row(props: {
       <span class="min-w-0 flex-1">
         <span class="block truncate text-ui font-semibold text-foreground">{props.s.title}</span>
         <span class="block truncate text-caption text-muted-foreground">
-          {gone() ? "ended" : props.s.status === "online" ? "online" : "status unknown"} ·{" "}
-          {agoText(props.s.lastSeen, props.now)}
+          {statusText(props.s)} · {agoText(props.s.lastSeen, props.now)}
           {props.s.threads > 0 ? ` · ${props.s.threads} threads` : ""}
         </span>
       </span>

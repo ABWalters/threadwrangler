@@ -1,10 +1,12 @@
-// What one `answers` subscription is told, as a pure read of a thread's batches. The cursor is
-// a batch number. A batch is visible to a subscription only once its hold is over (its state has
-// left "held"), only when it was routed to that subscription, and only until the agent has read it
-// with get_responses. An undone batch is never visible. The payload carries ids and a count, never
-// the answers: the agent reads those with get_responses.
+// What one `answers` subscription is told, as a pure read of the batches routed to it, across
+// threads, and of the new messages for its chat (desk/listening.ts). The cursor is a delivery number: a batch takes a new one each time it is routed, so
+// one that is routed late or again is still ahead of every cursor. A batch is visible only until
+// the agent has read it with get_responses. The payload carries ids and a count, never the
+// answers: the agent reads those with get_responses.
 import type { Batch } from "@threadwrangler/contract"
 import { guide } from "@threadwrangler/guidance"
+import type { RequestDelivery } from "./desk/listening.ts"
+import type { Listener } from "./hub/ports.ts"
 
 export type AnswersEvent = {
   eventId: string
@@ -14,102 +16,101 @@ export type AnswersEvent = {
   data: { thread: string; batch: number; count: number; kind?: "nudge"; text?: string }
 }
 
-export type AnswersRead = { events: AnswersEvent[]; cursor: string; hasMore: boolean }
+export type SessionEvent = AnswersEvent | RequestDelivery["event"]
+
+export type AnswersRead = { events: SessionEvent[]; cursor: string; hasMore: boolean }
 
 export type AnswersQuery = {
-  thread: string
-  // The subscription's session id, or "" when it named none.
-  listener: string
+  // What the subscription named: a session (all its threads) or one thread.
+  scope: Listener
+  messages?: RequestDelivery[]
   cursor: string | null
   maxEvents?: number
   // The client wants no event older than this many ms.
   maxAgeMs?: number
   now: Date
+  // A delivery number larger than every one given out so far.
+  ticket: () => number
 }
 
-// Not decided yet: still in its hold, or waiting for any listener. Nothing after it is read, so
-// events keep their batch order.
-// A nudge that was not delivered is decided: it is shown to the user, never retried.
-const undecided = (b: Batch) =>
-  b.state === "held" || (b.state === "undelivered" && b.nudge === undefined)
+// The batches routed to this subscription that the agent has not read, oldest delivery first.
+const forScope = (batches: Batch[], { session, thread }: Listener) =>
+  batches
+    .filter(
+      (b) =>
+        b.state === "sent" &&
+        b.delivery !== undefined &&
+        !b.pickedAt &&
+        b.listener === session &&
+        (!thread || b.thread === thread),
+    )
+    .sort((a, b) => delivery(a) - delivery(b))
 
-const forListener = (b: Batch, listener: string) =>
-  b.state === "sent" && b.listener === listener && !b.pickedAt
+const delivery = (b: Batch) => b.delivery ?? 0
 
 export function readAnswers(batches: Batch[], q: AnswersQuery): AnswersRead {
-  const ordered = [...batches].sort((a, b) => a.seq - b.seq)
-  const head = ordered.at(-1)?.seq ?? 0
+  const mine = forScope(batches, q.scope)
   const from = q.cursor === null ? Number.NaN : Number(q.cursor)
-  if (!Number.isInteger(from) || from < 0) {
-    // A new subscription starts from now, except that it still hears of the batches that are
-    // waiting for it: the cursor sits just before the first of them.
-    const first = ordered.find(
-      (b) =>
-        b.state !== "undone" &&
-        !b.nudge &&
-        !b.pickedAt &&
-        (undecided(b) || forListener(b, q.listener)),
-    )
-    return { events: [], cursor: String(first ? first.seq - 1 : head), hasMore: false }
+  if (!Number.isSafeInteger(from) || from < 0) {
+    // A new subscription starts from now, except that it still hears of the answers waiting for
+    // it: the cursor sits just before the first of them.
+    const first = mine.find((b) => !b.nudge)
+    const cursor = first ? delivery(first) - 1 : q.ticket()
+    return { events: [], cursor: String(cursor), hasMore: false }
   }
-
-  const mine: Batch[] = []
-  let cursor = from
-  for (const b of ordered) {
-    if (b.seq <= from) continue
-    if (undecided(b)) break
-    cursor = b.seq
-    if (forListener(b, q.listener)) mine.push(b)
+  const all = [
+    ...mine.map((batch) => ({ at: delivery(batch), batch, message: undefined })),
+    ...(q.messages ?? []).map((m) => ({ at: m.delivery, batch: undefined, message: m.event })),
+  ].sort((a, b) => a.at - b.at)
+  const fresh = all.filter((item) => item.at > from)
+  const page = fresh.slice(0, q.maxEvents ?? fresh.length)
+  return {
+    events: [
+      ...withFreshStale(
+        page.flatMap((item) => item.batch ?? []),
+        q,
+      ),
+      ...page.flatMap((item) => item.message ?? []),
+    ],
+    cursor: String(page.at(-1)?.at ?? from),
+    hasMore: fresh.length > page.length,
   }
-
-  const limit = q.maxEvents ?? mine.length
-  const page = mine.slice(0, limit)
-  const hasMore = mine.length > page.length
-  if (hasMore) cursor = page.at(-1)?.seq ?? from
-  return { events: withFreshStale(page, q), cursor: String(cursor), hasMore }
 }
 
-// An event older than maxAgeMs would be dropped by the client, so those batches are folded into
-// one fresh "answers pending" event that names the newest of them and counts all their items.
+// An event older than maxAgeMs would be dropped by the client, so a thread's old batches are
+// folded into one fresh "answers pending" event that names the newest and counts all their items.
 function withFreshStale(all: Batch[], q: AnswersQuery): AnswersEvent[] {
-  if (q.maxAgeMs === undefined) return all.map((b) => eventOf(b))
+  if (q.maxAgeMs === undefined) return all.map(eventOf)
   const oldest = q.now.getTime() - q.maxAgeMs
+  const old = (b: Batch) => Date.parse(b.holdUntil) < oldest
   // An old nudge is dropped: it would report an idle time that is no longer true.
-  const page = all.filter((b) => !b.nudge || Date.parse(b.holdUntil) >= oldest)
-  const events = page.map((b) => eventOf(b))
-  const stale = page.filter((b) => !b.nudge && Date.parse(b.holdUntil) < oldest)
-  if (stale.length === 0) return events
-  const last = stale.at(-1) as Batch
-  const pending: AnswersEvent = {
-    eventId: `${q.thread}:pending:${last.seq}`,
-    timestamp: q.now.toISOString(),
-    data: {
-      thread: q.thread,
-      batch: last.seq,
-      count: stale.reduce((n, b) => n + b.items, 0),
-    },
-  }
-  return [pending, ...page.filter((b) => !stale.includes(b)).map((b) => eventOf(b))]
+  const stale = all.filter((b) => !b.nudge && old(b))
+  const pending = [...new Set(stale.map((b) => b.thread))].map((thread): AnswersEvent => {
+    const mine = stale.filter((b) => b.thread === thread)
+    const last = mine.at(-1) as Batch
+    return {
+      eventId: `${thread}:pending:${delivery(last)}`,
+      timestamp: q.now.toISOString(),
+      data: { thread, batch: last.seq, count: mine.reduce((n, b) => n + b.items, 0) },
+    }
+  })
+  return [...pending, ...all.filter((b) => !old(b)).map(eventOf)]
 }
 
 function eventOf(b: Batch): AnswersEvent {
+  const head = { eventId: `${b.thread}:${delivery(b)}`, timestamp: b.holdUntil }
   if (b.nudge) {
-    return {
-      eventId: `${b.thread}:${b.seq}`,
-      timestamp: b.holdUntil,
-      data: { thread: b.thread, batch: b.seq, count: 0, kind: "nudge", text: b.prompt },
-    }
+    const data = { thread: b.thread, batch: b.seq, count: 0, kind: "nudge" as const }
+    return { ...head, data: { ...data, text: b.prompt } }
   }
+  const reopened = b.responses.some((r) => r.reopened)
   return {
-    eventId: `${b.thread}:${b.seq}`,
-    timestamp: b.holdUntil,
+    ...head,
     data: {
       thread: b.thread,
       batch: b.seq,
       count: b.items,
-      ...(b.responses.some((r) => r.reopened)
-        ? { text: guide("hints/wake").section("Reopened") }
-        : {}),
+      ...(reopened ? { text: guide("hints/wake").section("Reopened") } : {}),
     },
   }
 }

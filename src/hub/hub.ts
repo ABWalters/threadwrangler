@@ -5,6 +5,8 @@ import { join } from "node:path"
 import type { FileDetail, FileEntry, FileKind } from "@threadwrangler/contract"
 import { liveEvents } from "@threadwrangler/pages/view"
 import {
+  Desk,
+  type DeskDeps,
   HubError,
   type HubOptions,
   Hub as HubRules,
@@ -14,21 +16,34 @@ import {
   type Waker,
 } from "@threadwrangler/rules"
 import type { Store } from "../store/store.ts"
-import { Desk } from "./desk.ts"
+import { fileRequests, openCodeChats } from "./desk.ts"
 import { repoRoot } from "./file-read.ts"
 import { Files, listedPath } from "./files.ts"
 
 export type { Change, HubOptions } from "@threadwrangler/rules"
 
-export class Hub extends HubRules<Desk> {
+export class Hub extends HubRules {
   // Files the agent attached.
   private readonly attached: Files
 
   constructor(store: Store, wake: Waker, options: HubOptions = {}) {
     const probe: SessionProbe =
       options.probe ?? (async () => ({ title: "", directory: "", status: "unknown" }))
-    const desk = (deps: Parameters<ConstructorParameters<typeof HubRules<Desk>>[2]>[0]) =>
-      new Desk({ ...deps, root: store.root, wake, probe })
+    const desk = (deps: DeskDeps) => {
+      const chats = openCodeChats({
+        root: store.root,
+        wake,
+        probe,
+        roots: deps.roots,
+        now: deps.now,
+      })
+      return new Desk({
+        ...deps,
+        store: fileRequests(store.root),
+        chats,
+        redeliverMs: options.redeliverMs,
+      })
+    }
     const files = new Files(store, options.now ?? (() => new Date()))
     super(store, wake, desk, { ...options, files })
     this.attached = files

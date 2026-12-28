@@ -1,209 +1,141 @@
-// Home's "start a thread" desk: the sessions the user can send to, and the requests sent. The
-// hub owns one and passes it the facts it needs (who owns and holds the pages); the HTTP layer
-// calls it directly.
-import { existsSync } from "node:fs"
+// The local server's side of the desk: requests as files, and the OpenCode chats it can list and
+// wake. The rules are in @threadwrangler/rules (desk/).
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs"
 import { basename, join } from "node:path"
-import type {
-  Holder,
-  KnownSession,
-  PageSession,
-  RequestView,
-  SessionsResponse,
-} from "@threadwrangler/contract"
-import { IMAGE_NAME, imageList } from "@threadwrangler/contract"
-import { type DeskDeps, HubError, storeUpload } from "@threadwrangler/rules"
+import {
+  type ChatSessions,
+  type ListeningChat,
+  type RequestRecord,
+  type RequestStore,
+  type RootOf,
+  type SessionProbe,
+  storeUpload,
+} from "@threadwrangler/rules"
+import { writeAtomic } from "../store/store.ts"
 import { saveTo } from "./assets.ts"
-import { type RequestRecord, Requests } from "./requests.ts"
-import { SessionBook, type SessionProbe } from "./sessions.ts"
+import { SessionBook } from "./sessions.ts"
 import type { Waker } from "./wake.ts"
 
-export type DeskOptions = DeskDeps & {
-  root: string
-  wake: Waker
-  probe: SessionProbe
+// Directories without a page, so the thread listing skips them.
+export function fileRequests(root: string): RequestStore {
+  const dir = join(root, "_requests")
+  const uploads = join(root, "_uploads")
+  const listeners = join(root, "_listening.json")
+  mkdirSync(dir, { recursive: true })
+  const chats = (): ListeningChat[] => {
+    try {
+      return existsSync(listeners)
+        ? (JSON.parse(readFileSync(listeners, "utf8")) as ListeningChat[])
+        : []
+    } catch {
+      console.error("threadwrangler: could not read _listening.json; starting without it")
+      return []
+    }
+  }
+  return {
+    all() {
+      const found: RequestRecord[] = []
+      let names: string[] = []
+      try {
+        names = readdirSync(dir)
+      } catch {
+        // The directory is gone (the data root was removed): there are no requests.
+      }
+      for (const name of names) {
+        if (!name.endsWith(".json")) continue
+        try {
+          found.push(JSON.parse(readFileSync(join(dir, name), "utf8")) as RequestRecord)
+        } catch {
+          console.error(`threadwrangler: skipping an unreadable request ${name}`)
+        }
+      }
+      return found
+    },
+    write(record) {
+      writeAtomic(join(dir, `${record.id}.json`), `${JSON.stringify(record, null, 2)}\n`)
+    },
+    chats,
+    saveChat(chat) {
+      const others = chats().filter((c) => c.session !== chat.session)
+      writeAtomic(listeners, `${JSON.stringify([...others, chat])}\n`)
+    },
+    putUpload: (name, base64) => storeUpload(saveTo(uploads), name, base64),
+    uploadPath(name) {
+      const path = join(uploads, name)
+      return existsSync(path) ? path : undefined
+    },
+  }
 }
 
 const ROOT_RETRY_MS = 60 * 1000
 
-export class Desk {
-  private readonly book: SessionBook
-  private readonly requests: Requests
-  private readonly roots = new Map<string, { root: string; at: number; ok: boolean }>()
-
-  constructor(private readonly options: DeskOptions) {
-    this.book = new SessionBook(options.root, options.probe, options.now)
-    this.requests = new Requests(
-      options.root,
-      options.wake,
-      options.holdMs,
-      () => options.graceMs,
-      options.emit,
-      options.now,
-    )
-  }
-
-  // A call from this session: it counts as seen now.
-  seen(session: string): void {
-    this.book.seen(session)
-  }
+export function openCodeChats(options: {
+  root: string
+  wake: Waker
+  probe: SessionProbe
+  roots: RootOf
+  now: () => Date
+}): ChatSessions {
+  const book = new SessionBook(options.root, options.probe, options.now)
+  const roots = new Map<string, { root: string; at: number; ok: boolean }>()
 
   // The main chat a session belongs to; the session itself when OpenCode cannot say.
-  private async rootOf(session: string): Promise<string> {
-    const hit = this.roots.get(session)
-    const now = this.options.now().getTime()
+  const rootOf = async (session: string): Promise<string> => {
+    const hit = roots.get(session)
+    const now = options.now().getTime()
     if (hit && (hit.ok || now - hit.at < ROOT_RETRY_MS)) return hit.root
     try {
-      const root = await this.options.roots(session)
-      this.roots.set(session, { root, at: now, ok: true })
+      const root = await options.roots(session)
+      roots.set(session, { root, at: now, ok: true })
       return root
     } catch {
-      this.roots.set(session, { root: session, at: now, ok: false })
+      roots.set(session, { root: session, at: now, ok: false })
       return session
     }
   }
 
-  async sessions(): Promise<SessionsResponse> {
-    const known = await this.known()
-    const last = this.requests.lastRecipient()
-    const lastUsed = known.find((s) => s.id === last && s.status !== "gone")?.id ?? null
-    return { sessions: known, lastUsed }
-  }
-
-  // The session a page's answers go to, as the page header names it.
-  async session(owner: string): Promise<PageSession> {
-    const id = await this.rootOf(owner)
-    const probe = await this.book.info(id)
-    return {
-      id,
-      title: probe.title || `session ${id.slice(-6)}`,
-      project: probe.directory ? basename(probe.directory) : "",
-      status: probe.status,
-    }
-  }
-
-  private async known(): Promise<KnownSession[]> {
-    const candidates = new Map<string, { threads: number }>()
-    const add = async (session: string, threads = 0) => {
-      const root = await this.rootOf(session)
-      candidates.set(root, { threads: (candidates.get(root)?.threads ?? 0) + threads })
-    }
-    for (const page of this.options.pages()) {
-      if (page.owner) await add(page.owner, 1)
-      if (page.holder?.session) await add(page.holder.session)
-    }
-    for (const session of this.book.ids()) await add(session)
-    for (const record of this.requests.all()) await add(record.to)
-    // Each session's last call is the latest of its own and its subagents' (the book keys them).
-    const seen = new Map<string, string | null>()
-    for (const session of this.book.ids()) {
-      const root = await this.rootOf(session)
-      const at = this.book.lastSeen(session)
-      if (at && (seen.get(root) ?? "") < at) seen.set(root, at)
-    }
-    return this.book.list(
-      [...candidates].map(([id, c]) => ({
+  return {
+    wake: options.wake,
+    seen: (session) => book.seen(session),
+    info: async (session) => {
+      const probe = await book.info(session)
+      return { ...probe, title: probe.title || `session ${session.slice(-6)}` }
+    },
+    async session(owner) {
+      const id = await rootOf(owner)
+      const probe = await book.info(id)
+      return {
         id,
-        threads: c.threads,
-        lastSeen: seen.get(id) ?? null,
-      })),
-    )
-  }
-
-  // The main chat a session belongs to, as the picker would list it, or undefined.
-  async knownSession(id: string): Promise<KnownSession | undefined> {
-    const known = await this.known()
-    const root = await this.rootOf(id)
-    return known.find((s) => s.id === root)
-  }
-
-  async submit(input: Record<string, unknown>): Promise<RequestRecord> {
-    if (typeof input.to !== "string" || !input.to) throw new HubError("choose a session to send to")
-    if (typeof input.text !== "string") throw new HubError("write a message first")
-    const id = typeof input.id === "string" ? input.id : undefined
-    const known = id === undefined ? undefined : this.requests.repeat(id)
-    if (known) return known
-    const subject = typeof input.subject === "string" ? input.subject : ""
-    let images: string[]
-    try {
-      images = imageList(input.images)
-    } catch (error) {
-      throw new HubError((error as Error).message)
-    }
-    const missing = images.find((name) => !this.uploadPath(name))
-    if (missing) throw new HubError(`image "${missing}" was not uploaded; attach it again`)
-    await this.reachable(input.to)
-    // Asked again: a repeat may have been stored, or taken back, while that was looked up.
-    const stored = id === undefined ? undefined : this.requests.repeat(id)
-    if (stored) return stored
-    return this.requests.submit({ id, to: input.to, text: input.text, subject, images })
-  }
-
-  // A picture uploaded for a request: there is no thread to hold it yet, so it waits here.
-  putUpload(name: string, base64: string): string {
-    return storeUpload(saveTo(join(this.options.root, "_uploads")), name, base64)
-  }
-
-  uploadPath(name: string): string | undefined {
-    if (!IMAGE_NAME.test(name)) return undefined
-    const path = join(this.options.root, "_uploads", name)
-    return existsSync(path) ? path : undefined
-  }
-
-  undo(id: string): void {
-    this.requests.undo(id)
-  }
-
-  async retry(id: string, to?: unknown): Promise<void> {
-    if (to !== undefined && (typeof to !== "string" || !to)) throw new HubError("choose a session")
-    if (typeof to === "string") await this.reachable(to)
-    await this.requests.retry(id, to as string | undefined)
-  }
-
-  // A session the picker lists and that has not ended.
-  private async reachable(session: string): Promise<void> {
-    const found = (await this.known()).find((s) => s.id === session)
-    if (!found)
-      throw new HubError("the server does not know that session; choose one from the list")
-    if (found.status === "gone") {
-      throw new HubError(`"${found.title}" has ended; choose another session`, 409)
-    }
-  }
-
-  // The requests Home shows a card for: not yet started, not withdrawn.
-  async views(): Promise<RequestView[]> {
-    const open = this.requests
-      .all()
-      .filter((r) => ["held", "waiting", "undelivered"].includes(r.state))
-    return Promise.all(
-      open.map(async (r) => {
-        const probe = await this.book.info(r.to)
-        return {
-          id: r.id,
-          at: r.at,
-          state: r.state,
-          holdUntil: r.holdUntil,
-          to: r.to,
-          toTitle: probe.title || `session ${r.to.slice(-6)}`,
-          toStatus: probe.status,
-          subject: r.subject,
-          text: r.text,
-          images: r.images ?? [],
-          sentAt: r.sentAt ?? null,
-          reason: r.wake && !r.wake.delivered ? (r.wake.reason ?? null) : null,
-        }
-      }),
-    )
-  }
-
-  check(id: string): void {
-    this.requests.check(id)
-  }
-
-  start(id: string, thread: string): void {
-    this.requests.start(id, thread)
-  }
-
-  flushHeld(): Promise<void> {
-    return this.requests.flushHeld()
+        title: probe.title || `session ${id.slice(-6)}`,
+        project: probe.directory ? basename(probe.directory) : "",
+        status: probe.status,
+      }
+    },
+    async list(pages, recipients) {
+      const candidates = new Map<string, { threads: number }>()
+      const add = async (session: string, threads = 0) => {
+        const root = await rootOf(session)
+        candidates.set(root, { threads: (candidates.get(root)?.threads ?? 0) + threads })
+      }
+      for (const page of pages) {
+        if (page.owner) await add(page.owner, 1)
+        if (page.holder?.session) await add(page.holder.session)
+      }
+      for (const session of [...book.ids(), ...recipients]) await add(session)
+      // Each session's last call is the latest of its own and its subagents'.
+      const seen = new Map<string, string | null>()
+      for (const session of book.ids()) {
+        const root = await rootOf(session)
+        const at = book.lastSeen(session)
+        if (at && (seen.get(root) ?? "") < at) seen.set(root, at)
+      }
+      return book.list(
+        [...candidates].map(([id, c]) => ({
+          id,
+          threads: c.threads,
+          lastSeen: seen.get(id) ?? null,
+        })),
+      )
+    },
   }
 }

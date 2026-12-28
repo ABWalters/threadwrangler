@@ -52,6 +52,7 @@ out.
 | Undo a send                                      | Yes                   | No                                                      |
 | Answer questions, tick actions, approve, comment | Yes                   | No                                                      |
 | Agent hears your reply                           | Yes                   | Yes, if it is subscribed; else it reads it when it asks |
+| Start a thread in a chat that listens            | Yes                   | Yes                                                     |
 | Waking an OpenCode session directly              | Yes                   | No, and not planned                                     |
 | Nudge, snooze, archive, tidy up                  | Yes                   | No                                                      |
 | Notifications and iOS app                        | Yes                   | No                                                      |

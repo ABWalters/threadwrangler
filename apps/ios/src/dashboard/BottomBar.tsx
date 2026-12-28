@@ -14,7 +14,7 @@ const AWAY = [
 export function BottomBar() {
   const servers = useServers()
   const state = useServersHome()
-  const canStart = servers.entries.some((e) => e.signedIn && !e.hub.hosted)
+  const canStart = servers.entries.some((e) => e.signedIn)
   const tabs = state.awayView ? AWAY : HOME_TABS
   const active = state.awayView ?? state.tab
   return (
