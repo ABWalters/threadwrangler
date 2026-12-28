@@ -11,6 +11,7 @@ import {
 import { planView } from "./plan.ts"
 import { sentLine } from "./sent-line.ts"
 import { inSessions } from "./session-filter.ts"
+import { sayTime } from "./shelf.ts"
 import { statusLine } from "./status-line.ts"
 
 export type Tone = "neutral" | "attention" | "done" | "you"
@@ -119,9 +120,35 @@ const feedOf = (entries: (HomeEntry & { server?: string })[]): FeedItem[] =>
     )
     .sort((a, b) => b.at.localeCompare(a.at))
 
-function briefOf(need: number, here: boolean): string {
-  if (need === 0) return `Nothing needs you${here ? " here" : ""}.`
-  return need === 1 ? "1 thing needs you." : `${need} need you.`
+// Home's title: how many threads need the user. It is the same on every tab.
+export function needsTitle(need: number): string {
+  if (need === 0) return "Nothing needs you"
+  return need === 1 ? "1 thread needs you" : `${need} threads need you`
+}
+
+// The title and the line under it, as every client shows them. Loading and Offline say so until a
+// reading exists; Snoozed and Archived name their own list, with no filter.
+export function titleWords(input: {
+  loading: boolean
+  offline: boolean
+  readAt: number | null
+  title: string
+  awayView: AwayView | null
+  awayCount: number
+  // When the next snoozed thread comes back, if a time is set.
+  snoozedUntil: string | null
+}): { title: string; note: string } {
+  if (input.loading) return { title: "Loading…", note: "" }
+  if (input.offline && !input.readAt) return { title: "Offline.", note: "" }
+  if (!input.awayView) return { title: input.title, note: "" }
+  const next =
+    input.awayView === "snoozed" && input.snoozedUntil
+      ? `Next back ${sayTime(new Date(input.snoozedUntil))}.`
+      : ""
+  return {
+    title: `${input.awayCount || "Nothing"} ${input.awayView}.`,
+    note: input.awayView === "archived" ? "Nothing is deleted." : next,
+  }
 }
 
 // What a filter leaves in, and how to say it. `where` is null without a filter.
@@ -205,7 +232,7 @@ export function deriveHome(
     moving: groups.moving,
     counts,
     count: entries.length + fresh.length,
-    brief: briefOf(counts.needs, !only && by.where !== null),
+    title: needsTitle(counts.needs),
     // Said when the open tab has no cards and a filter is on.
     nothingHere:
       !only && by.where !== null ? `Nothing ${WAITING_WORD[route.tab]} in ${by.where}.` : null,

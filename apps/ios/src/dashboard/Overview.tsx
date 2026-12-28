@@ -3,7 +3,6 @@ import { clock, entryKey, type ServersSnapshot, sayTime } from "@threadwrangler/
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
 import { Dot, T } from "../ui/kit.tsx"
 import { color, font, pt } from "../ui/theme.ts"
-import { Headline } from "./Headline.tsx"
 
 const TONE = {
   attention: color.agent,
@@ -21,8 +20,7 @@ export function Overview({
 }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Headline state={{ ...state, awayView: null }} />
-      <T accessibilityRole="header" style={styles.heading}>
+      <T accessibilityRole="header" style={styles.title}>
         Today
       </T>
       {state.feed.slice(0, 7).map((item) => (
@@ -64,6 +62,7 @@ export function Overview({
 
 const styles = StyleSheet.create({
   content: { maxWidth: 620, width: "100%", alignSelf: "center", padding: 32, paddingTop: 80 },
+  title: { fontFamily: font.serif, fontSize: pt(36), lineHeight: pt(40), letterSpacing: -0.6 },
   heading: { fontFamily: font.serifMedium, fontSize: pt(22), marginTop: 34, marginBottom: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 8 },
   time: { width: 46, fontSize: pt(13), color: color.mutedForeground },

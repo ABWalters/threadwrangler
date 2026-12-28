@@ -34,10 +34,10 @@ function show(start: string[]) {
   dispose = render(
     () => (
       <SessionFilter
+        title="2 threads need you"
         sessions={[session("trail", "Trail notes"), session("choir", "Choir site")]}
         selected={selected()}
         onChange={setSelected}
-        count={4}
       />
     ),
     host as unknown as HTMLElement,

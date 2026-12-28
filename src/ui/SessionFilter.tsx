@@ -1,6 +1,6 @@
-// The session filter on Home: a round button beside the tabs with the number of chosen sessions,
-// and one line under them that names those sessions and never wraps. The picker is a popover, or a
-// bottom sheet on a phone (SessionFilter.css); ticks apply at once.
+// Home's title is the session filter. The title says how many threads need you; its chevron opens
+// the picker (a popover, or a bottom sheet on a phone; SessionFilter.css), and a second line names
+// the chosen sessions while a filter is on. Ticks apply at once.
 
 import type { SessionSummary } from "@threadwrangler/contract"
 import { lastSegment, sessionNames, toggleSession } from "@threadwrangler/core"
@@ -14,14 +14,14 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`
 
 export function SessionFilter(
   props: ParentProps<{
+    // The title, such as "2 threads need you".
+    title: string
     sessions: SessionSummary[]
     selected: string[]
     onChange: (sessions: string[]) => void
-    // How many threads the choice shows.
-    count: number
   }>,
 ) {
-  let button!: HTMLButtonElement
+  let chevron!: HTMLButtonElement
   const [open, setOpen] = createSignal(false)
   const [query, setQuery] = createSignal("")
   const chosen = () => props.selected.length
@@ -35,11 +35,11 @@ export function SessionFilter(
   const close = () => {
     setOpen(false)
     setQuery("")
-    button.focus()
+    chevron.focus()
   }
   const clear = () => {
     props.onChange([])
-    button.focus()
+    chevron.focus()
   }
   onMount(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -51,30 +51,57 @@ export function SessionFilter(
 
   return (
     <>
-      <div class="session-row relative mt-7 flex items-center justify-between gap-2">
-        {props.children}
-        <button
-          ref={button}
-          type="button"
-          class="hit session-button"
-          classList={{ on: chosen() > 0 }}
-          aria-haspopup="dialog"
-          aria-expanded={open()}
-          aria-label={
-            chosen()
-              ? `Filter by session, ${plural(chosen(), "session")} chosen`
-              : "Filter by session"
-          }
-          title={chosen() ? names() : "Filter by session"}
-          onClick={() => (open() ? close() : setOpen(true))}
-        >
-          <Icon name="filter" class="size-4.5" />
+      <div class="session-row relative mt-6">
+        <div class="flex min-h-11 items-center gap-2">
+          <h1 class="session-title font-serif font-semibold tracking-tight text-foreground">
+            {props.title}
+          </h1>
+          <button
+            ref={chevron}
+            type="button"
+            class="session-chevron hit"
+            aria-haspopup="dialog"
+            aria-expanded={open()}
+            aria-label={
+              chosen()
+                ? `Filter by session, ${plural(chosen(), "session")} chosen`
+                : "Filter by session"
+            }
+            title="Filter by session"
+            onClick={() => (open() ? close() : setOpen(true))}
+          >
+            <Icon name="down" class="size-3.5" />
+          </button>
+        </div>
+        {/* The line is always there, so the list below does not move when a filter turns on. */}
+        <div class="min-h-6">
           <Show when={chosen() > 0}>
-            <span class="session-badge" aria-hidden="true">
-              {chosen()}
-            </span>
+            <div class="flex items-center gap-3 text-small text-muted-foreground">
+              <button
+                type="button"
+                class="flex min-w-0 flex-1 items-center gap-2 text-left"
+                title={names()}
+                onClick={() => setOpen(true)}
+              >
+                <Icon name="filter" class="size-3.5 shrink-0" />
+                <Show when={chosen() > 1}>
+                  <b class="shrink-0 whitespace-nowrap font-medium text-foreground">
+                    {chosen()} sessions:&nbsp;
+                  </b>
+                </Show>
+                <span
+                  class="truncate"
+                  classList={{ "font-medium text-foreground": chosen() === 1 }}
+                >
+                  {names()}
+                </span>
+              </button>
+              <button type="button" class="hit text-link shrink-0" onClick={clear}>
+                Clear
+              </button>
+            </div>
           </Show>
-        </button>
+        </div>
         <Show when={open()}>
           <button
             type="button"
@@ -132,34 +159,10 @@ export function SessionFilter(
                 <p class="px-2.5 py-2 text-small text-muted-foreground">No session matches.</p>
               </Show>
             </div>
-            <button type="button" class="session-done" onClick={close}>
-              Show {plural(props.count, "thread")}
-            </button>
           </div>
         </Show>
       </div>
-      <Show when={chosen() > 0}>
-        <div class="flex h-11 items-center gap-4 text-small text-muted-foreground">
-          <button
-            type="button"
-            class="flex h-11 min-w-0 flex-1 cursor-pointer items-center text-left"
-            title={names()}
-            onClick={() => setOpen(true)}
-          >
-            <Show when={chosen() > 1}>
-              <b class="shrink-0 whitespace-nowrap font-medium text-foreground">
-                {chosen()} sessions:&nbsp;
-              </b>
-            </Show>
-            <span class="truncate" classList={{ "font-medium text-foreground": chosen() === 1 }}>
-              {names()}
-            </span>
-          </button>
-          <button type="button" class="hit text-link" onClick={clear}>
-            Clear
-          </button>
-        </div>
-      </Show>
+      {props.children}
     </>
   )
 }

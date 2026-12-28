@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2026-12-28 | [Home header, four ways](2026-12-28-home-header/README.md) | A, the title is the filter; built on the web and in the app. |
 | 2026-12-27 | [A smaller comment box](2026-12-27-comment-box/README.md) | A, one quote line in the card (built in the app and the web viewer). |
 | 2026-12-27 | [A calmer thread header](2026-12-27-thread-header/README.md) | A, one line under the title, is chosen. How its header is set apart is open; the board recommends a thin rule. |
 | 2026-12-26 | [One badge for every server](2026-12-26-server-badge/README.md) | A, sign and name; the official server is the app’s mark alone. |

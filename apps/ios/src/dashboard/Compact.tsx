@@ -8,7 +8,7 @@ import { useStore } from "../ui/hub.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color } from "../ui/theme.ts"
 import { BottomBar } from "./BottomBar.tsx"
-import { Headline } from "./Headline.tsx"
+import { HomeTitle } from "./HomeTitle.tsx"
 import { List } from "./List.tsx"
 import { homeMenu } from "./menu.ts"
 import { Snack } from "./Snack.tsx"
@@ -41,24 +41,23 @@ export function Compact() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ headerShown: true, headerTransparent: true, title: "" }} />
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          headerTransparent: true,
+          title: "",
+          // The title is the bar's title, from its left edge; its chevron opens the filter.
+          headerTitleAlign: "left",
+          headerTitle: () => <HomeTitle state={state} filters={filters} />,
+        }}
+      />
       <Stack.Toolbar placement="left">
         {state.awayView ? (
           <Stack.Toolbar.Button
             icon="chevron.left"
             onPress={() => servers.home.navigate("#needs")}
           />
-        ) : !filters ? null : (
-          <Stack.Toolbar.Button
-            icon={
-              state.filtered
-                ? "line.3.horizontal.decrease.circle.fill"
-                : "line.3.horizontal.decrease"
-            }
-            accessibilityLabel="Filter"
-            onPress={() => router.push("/filter")}
-          />
-        )}
+        ) : null}
       </Stack.Toolbar>
       <Stack.Toolbar placement="right">
         <Stack.Toolbar.Button
@@ -79,7 +78,6 @@ export function Compact() {
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 90 }]}
         refreshControl={<RefreshControl refreshing={false} onRefresh={refresh} />}
       >
-        <Headline state={state} />
         <List onOpen={open} />
       </ScrollView>
       <View

@@ -16,7 +16,7 @@ import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
 import { useQueue } from "../ui/useQueue.ts"
 import { pageMenu } from "./actions.ts"
 import { BottomBar } from "./BottomBar.tsx"
-import { Headline } from "./Headline.tsx"
+import { HomeTitle } from "./HomeTitle.tsx"
 import { List } from "./List.tsx"
 import { homeMenu } from "./menu.ts"
 import { Overview } from "./Overview.tsx"
@@ -76,17 +76,6 @@ export function Wide() {
               />
             )}
             <View style={styles.grow} />
-            {filters && (
-              <IconButton
-                icon={
-                  state.filtered
-                    ? "line.3.horizontal.decrease.circle.fill"
-                    : "line.3.horizontal.decrease"
-                }
-                label="Filter"
-                onPress={() => router.push("/filter")}
-              />
-            )}
             <IconButton icon="bell" label="Activity" onPress={() => router.push("/activity")} />
             <IconButton
               icon="ellipsis"
@@ -108,7 +97,7 @@ export function Wide() {
                 <T style={styles.todayText}>Today</T>
               </Pressable>
             )}
-            <Headline state={state} small />
+            <HomeTitle state={state} filters={filters} />
             <List open={key} onOpen={select} />
           </ScrollView>
           <Snack sends={!open} />

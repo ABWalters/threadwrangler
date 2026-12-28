@@ -85,8 +85,9 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
 - **Serif carries meaning, sans runs the UI.** Newsreader for the brief headline, page title,
   block headings, the "Today" heading and questions (`--text-display`, `-title`, `-heading`,
   `-lede`). Hanken Grotesk for body, rows and controls. Body text is never serif.
-- **Headline with a muted second half.** "3 need you. _5 moving._"; "Finished. _Smoke done in 6
-  minutes._" The first half is the fact, the second the context.
+- **Headline with a muted second half.** "Finished. _Smoke done in 6 minutes._" The first half is
+  the fact, the second the context. Home's title is the exception: it is only the count ("2 threads
+  need you"), with the filter's chevron after it (see Session filter).
 - **Pills for controls.** `--radius-pill` buttons. Primary is ink (`--primary`) and commits a
   decision; its label names the outcome ("Start 2 steps · 1 for you"), never "OK" or "Submit".
   Secondary is outlined (`--border-strong`).
@@ -280,10 +281,14 @@ reply** and **Copy** are in the selection menu.
 
 ## Session filter (Home)
 
-- A 40 px round button at the end of the tabs row, with an ink count when on. Ink, never cobalt.
-- While on, one line under the tabs: "N sessions: names" and **Clear**. It never wraps.
-- A popover on desktop, a bottom sheet on a phone; ticks apply at once. A line under the list says
-  how many need you in other sessions.
+- The title is the control. A 28 px round grey chevron follows it; tapping opens the picker, and an
+  ink count is not shown. Ink, never cobalt.
+- The picker is a popover under the title at every width; ticks apply at once. It closes on an
+  outside tap, Escape or the chevron.
+- While on, one line under the title: a filter icon, "N sessions: names" (or the one name) and
+  **Clear**. It never wraps. The line is always reserved, so the list does not move when a filter
+  turns on.
+- A line under the list says how many need you in other sessions.
 
 ## Collapsible headings (page)
 
