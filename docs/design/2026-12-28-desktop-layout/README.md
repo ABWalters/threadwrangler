@@ -15,7 +15,19 @@ the content and far less around it. [Board](board.html), [prototype](app.html), 
 
 `[` closes the list, `]` the details, and `\` both.
 
-**Chosen:** open. The questions are at the end of the board.
+**Chosen:** D, one sidebar. The open thread unfolds in the list to show its questions; closed, a rail
+keeps the count. Built on the web viewer (`src/ui/desk/`); DESIGN.md "The desk" has the rules.
+
+Built, checked against this board at the same sizes (sample data, built web): open, closed and Home.
+
+| Open | Closed | Home |
+| --- | --- | --- |
+| ![Open, at 2000](shots/built-2000-open.webp) | ![Closed, at 2000](shots/built-2000-closed.webp) | ![Home, at 2000](shots/built-2000-home.webp) |
+| ![Open, at 1440](shots/built-1440-open.webp) | ![Closed, at 1440](shots/built-1440-closed.webp) | ![Home, at 1440](shots/built-1440-home.webp) |
+
+Where the board is silent on D, it follows the board's "in all four" rules. Rows in the list show a
+title only, as the D board draws them; the question shows under a row on Home and when the row is open.
+"Coming back" (snoozed threads with a time) is a closed line too, shown only when something is snoozed.
 
 ## What A changes in DESIGN.md
 
