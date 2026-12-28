@@ -1038,19 +1038,21 @@ html {
 
 /* Sheets sit on the visual viewport, so the keyboard
    (`--kb`, set by keyboardInset) lifts them. A commented block is ringed in the agent's cobalt. */
+/* The comment box's Add: 34 pt to look at and centred on the row, with the rest of a 44 pt touch
+   area around it. */
+.action-compact {
+  position: relative;
+  height: 34px;
+  min-width: 55px;
+  margin-bottom: 5px;
+}
+.action-compact::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
 .comment-scroll {
   max-height: min(24rem, 55dvh);
-}
-.comment-arrow {
-  position: absolute;
-  top: -6px;
-  width: 11px;
-  height: 11px;
-  margin-left: -6px;
-  transform: rotate(45deg);
-  background: var(--card);
-  border-top: 1px solid var(--border-strong);
-  border-left: 1px solid var(--border-strong);
 }
 .sheet {
   max-height: calc(100dvh - var(--kb, 0px) - 3rem);

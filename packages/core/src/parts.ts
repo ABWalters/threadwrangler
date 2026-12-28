@@ -47,6 +47,7 @@ const attr = (node: TreeNode, name: string) =>
   String(node.attributes?.find((a) => a.name === name)?.value ?? "")
 
 const clean = (text: string) => text.replace(/\s+/g, " ").trim()
+const clip = (text: string) => (text.length > LEAD_MAX ? `${text.slice(0, LEAD_MAX - 1)}…` : text)
 
 function leadOf(node: TreeNode, kind: PartKind): string {
   let text: string
@@ -63,8 +64,14 @@ function leadOf(node: TreeNode, kind: PartKind): string {
   } else {
     text = textOf(node) || attr(node, "question") || String(node.title ?? "")
   }
-  const out = clean(text)
-  return out.length > LEAD_MAX ? `${out.slice(0, LEAD_MAX - 1)}…` : out
+  return clip(clean(text))
+}
+
+// The opening words of a whole block. A block of one piece has no pieces of its own (partsOf is
+// empty), so its words come from the text itself.
+export function blockLead(tree: TreeNode): string {
+  const first = [...partsOf(tree).values()][0]
+  return first ? first.lead : clip(clean(textOf(tree)))
 }
 
 export function partsOf(tree: TreeNode): Map<TreeNode, BlockPart> {

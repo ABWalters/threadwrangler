@@ -6,6 +6,7 @@ import type { BlockView } from "@threadwrangler/contract"
 import { partKey, partWord } from "@threadwrangler/contract"
 import {
   type BlockPart,
+  blockLead,
   comparedParts,
   foldId,
   partsOf,
@@ -157,6 +158,7 @@ export function BlockFrame(props: {
       class={`group/block relative -ml-10 pl-10 ${props.arrival === "new" ? "block-enter" : ""} ${props.arrival ? "block-flash" : ""}`}
       id={`block-${props.block.id}`}
       data-block={props.block.id}
+      data-lead={blockLead(props.block.tree)}
       data-readonly={props.readOnly ? "" : undefined}
       data-mark={props.mark && !props.mark.read ? props.mark.kind : ""}
       data-change={props.block.id}

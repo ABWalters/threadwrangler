@@ -1,11 +1,11 @@
 // The popover under a piece of a block: its comments, its pending comments and the box. It sits in
-// the block, so it moves with the page; only the arrow and the offset are worked out.
+// the block, so it moves with the page; only its offset is worked out.
 import { createSignal, type JSX, onCleanup, onMount } from "solid-js"
 
 const WIDTH = 400
 const GAP = 10
 
-type At = { top: number; left: number; width: number; arrow: number }
+type At = { top: number; left: number; width: number }
 
 export function CommentPopover(props: {
   label: string
@@ -18,7 +18,7 @@ export function CommentPopover(props: {
   children: JSX.Element
 }) {
   let box!: HTMLDivElement
-  const [at, setAt] = createSignal<At>({ top: 0, left: 0, width: WIDTH, arrow: 24 })
+  const [at, setAt] = createSignal<At>({ top: 0, left: 0, width: WIDTH })
   const place = () => {
     const root = props.root().getBoundingClientRect()
     const to = (props.target() ?? props.root()).getBoundingClientRect()
@@ -30,8 +30,7 @@ export function CommentPopover(props: {
       Math.max(start, mid - width / 2),
       start + Math.max(0, column.width - width),
     )
-    const arrow = Math.min(Math.max(20, mid - left), width - 20)
-    setAt({ top: to.bottom - root.top + GAP, left, width, arrow })
+    setAt({ top: to.bottom - root.top + GAP, left, width })
   }
   // Keeps the whole popover on screen, above the keyboard, without losing what it points at.
   const reveal = () => {
@@ -83,7 +82,6 @@ export function CommentPopover(props: {
       class="comment-popover absolute z-30 rounded-lg border border-border-strong bg-card text-body shadow-float"
       style={{ top: `${at().top}px`, left: `${at().left}px`, width: `${at().width}px` }}
     >
-      <span aria-hidden="true" class="comment-arrow" style={{ left: `${at().arrow}px` }} />
       <div class="comment-scroll divide-y divide-border overflow-y-auto overscroll-contain rounded-lg">
         {props.children}
       </div>

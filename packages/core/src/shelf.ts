@@ -23,9 +23,11 @@ function nine(now: Date, days: number): Date {
 }
 
 // "Next week" is Monday 09:00. On a Sunday that is tomorrow, so it is left out.
+// "1 hour" comes first: the shortest snooze, offered before the longer ones.
 export function snoozeTimes(now: Date): { label: string; at: Date }[] {
   const monday = (8 - now.getDay()) % 7 || 7
   return [
+    { label: "1 hour", at: new Date(now.getTime() + 3_600_000) },
     { label: "3 hours", at: new Date(now.getTime() + 3 * 3_600_000) },
     { label: "Tomorrow", at: nine(now, 1) },
     ...(monday > 1 ? [{ label: "Next week", at: nine(now, monday) }] : []),

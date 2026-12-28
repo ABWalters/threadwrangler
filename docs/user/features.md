@@ -131,7 +131,7 @@ appeared after 15 minutes, so you can try again.
 
 ## Snooze, Archive and Tidy up
 
-- **Snooze** hides a thread for 3 hours, until tomorrow or next week, until a time you pick,
+- **Snooze** hides a thread for 1 hour, 3 hours, until tomorrow or next week, until a time you pick,
   or until the agent replies. A new question brings it back.
   When you end a snooze yourself, Tidy up waits a full quiet period before it nudges.
 - **Archive** hides it until you restore it or the agent writes to it again.
@@ -142,7 +142,9 @@ appeared after 15 minutes, so you can try again.
 
 The app draws a thread itself: text, code, diffs, diagrams, pictures, previews, cards and attached
 files, with Send and Undo. On an iPad the text is larger (body 17pt, against 15pt on an iPhone). Tap a paragraph, list item, card or a code line's number to comment on
-it. A wide table, code or diff scrolls sideways; a drag is not a tap. With VoiceOver, each piece has
+it. The comment box names what it is on in the piece's own words, with a cross to close it; tap the
+words to go to the piece. The keyboard comes up with the box: if something else takes it in the
+box's first second, the box takes it back. A wide table, code or diff scrolls sideways; a drag is not a tap. With VoiceOver, each piece has
 its own comment button. Sections close, changes are marked and can be read back, and earlier
 versions of the page open in the app. Your own answer to a question takes pictures and dictation. A
 quiet page offers **Nudge**, and a snoozed or archived one says so in the bar.

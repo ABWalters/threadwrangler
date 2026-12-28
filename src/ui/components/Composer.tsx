@@ -17,6 +17,8 @@ export type Primary = {
   icon?: IconName
   tone?: "agent" | "ink"
   disabled?: boolean
+  // 34 pt to look at, 44 pt to touch (the extra is an invisible area around it).
+  compact?: boolean
   onClick: () => void
 }
 
@@ -25,6 +27,9 @@ const TOOL =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full cursor-pointer text-muted-foreground hover:text-foreground disabled:cursor-default disabled:opacity-45"
 export const ACTION =
   "inline-flex h-11 min-w-0 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-pill px-4 text-ui font-semibold no-underline transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-45"
+// The compact geometry (34 pt, centred on the row, 44 pt to touch) is `.action-compact` in theme.css.
+const COMPACT =
+  "action-compact inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-pill px-4 text-ui font-semibold no-underline transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-45"
 
 export function Composer(props: {
   // The accessible name of the message box.
@@ -351,7 +356,7 @@ function Primary(props: { primary?: Primary; blocked: () => boolean; uploading: 
       {(p) => (
         <button
           type="button"
-          class={`${ACTION} ${TONE[p().tone ?? "agent"]}`}
+          class={`${p().compact ? COMPACT : ACTION} ${TONE[p().tone ?? "agent"]}`}
           disabled={p().disabled || props.blocked()}
           title={props.uploading() ? "Wait for the pictures to finish uploading" : undefined}
           onClick={p().onClick}

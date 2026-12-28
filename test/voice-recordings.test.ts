@@ -64,7 +64,7 @@ function app() {
   const openBox = (block: string) => {
     reply.drafts.startCompose(block)
     const key = `${block}|||||`.slice(0, block.length + 4)
-    const box = { key, placeholder: "", action: "Add comment", text: "", images: [], arrow: 0.5 }
+    const box = { key, placeholder: "", action: "Add", kind: "block", text: "", images: [] }
     reply.card.open(box)
     return reply.card.getSnapshot().box?.key ?? ""
   }
@@ -198,10 +198,10 @@ const webBox = (reply: ReturnType<typeof app>["reply"], key: string) =>
   reply.card.open({
     key,
     placeholder: "",
-    action: "Add comment",
+    action: "Add",
+    kind: "block",
     text: "",
     images: [],
-    arrow: 0.5,
   })
 
 test("a closed web box's words never go into another box, and return to their own", async () => {

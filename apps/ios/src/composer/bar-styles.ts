@@ -58,6 +58,7 @@ export const styles = StyleSheet.create({
     gap: 7,
     backgroundColor: color.primary,
   },
+  compact: { height: 34, minWidth: 55 },
   accent: { backgroundColor: color.agent },
   outline: {
     backgroundColor: "transparent",

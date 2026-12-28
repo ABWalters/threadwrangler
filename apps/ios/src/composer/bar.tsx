@@ -149,6 +149,8 @@ export function Arrow(props: {
   )
 }
 
+const COMPACT_SLOP = 5
+
 export function Pill(props: {
   word: string
   label: string
@@ -157,6 +159,8 @@ export function Pill(props: {
   tone?: "ink" | "accent" | "outline"
   off?: boolean
   busy?: boolean
+  // 34 pt to look at, 44 pt to touch: the hit slop takes the rest.
+  compact?: boolean
   onPress: () => void
 }) {
   const outline = props.tone === "outline"
@@ -168,8 +172,10 @@ export function Pill(props: {
       accessibilityState={{ disabled: !!props.off, busy: !!props.busy }}
       disabled={props.off || props.busy}
       onPress={props.onPress}
+      hitSlop={props.compact ? COMPACT_SLOP : undefined}
       style={[
         styles.pill,
+        props.compact && styles.compact,
         props.tone === "accent" && styles.accent,
         outline && styles.outline,
         props.off && styles.grey,
