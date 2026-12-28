@@ -23,7 +23,7 @@ import { useHub, useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { useServers } from "../ui/servers.tsx"
-import { color, sheetShadow } from "../ui/theme.ts"
+import { color, INSET, sheetShadow } from "../ui/theme.ts"
 import { CloseSwipe, swipeToClose } from "./CloseSwipe.tsx"
 import { usePage } from "./context.ts"
 import { DoneList } from "./DoneList.tsx"
@@ -36,10 +36,6 @@ import { SpokenNote } from "./SpokenNote.tsx"
 import { ThreadHead } from "./ThreadHead.tsx"
 import { type } from "./text.ts"
 import { WorkHead } from "./Work.tsx"
-
-// The page's content is inset by the screen's padding (NativeThread), which the top and the sheet
-// step out of to reach the edges.
-const INSET = 16
 
 type Props = {
   snapshot: PageSnapshot
