@@ -5,6 +5,7 @@ import type { PageHead } from "@threadwrangler/core"
 import type { ReactNode } from "react"
 import { StyleSheet, View } from "react-native"
 import { color, INSET } from "../ui/theme.ts"
+import { column, SHEET_GAP } from "./column.ts"
 import { ThreadHead } from "./ThreadHead.tsx"
 
 type Server = { name: string; address: string | null }
@@ -28,27 +29,34 @@ export function PageTop(props: {
       style={styles.top}
       onLayout={(e) => props.onLayout?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
     >
-      <ThreadHead
-        thread={props.thread}
-        head={props.head}
-        note={props.note}
-        stale={props.stale}
-        finishedAt={props.finishedAt}
-        words={props.words}
-        server={props.server}
-      />
-      {props.children}
+      {/* The tint goes on above the page, for a pull past its top. */}
+      <View style={styles.above} />
+      <View style={[column, styles.head]}>
+        <ThreadHead
+          thread={props.thread}
+          head={props.head}
+          note={props.note}
+          stale={props.stale}
+          finishedAt={props.finishedAt}
+          words={props.words}
+          server={props.server}
+        />
+        {props.children}
+      </View>
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  top: {
-    marginHorizontal: -INSET,
-    marginTop: -INSET,
-    paddingHorizontal: INSET,
-    paddingTop: 16,
-    paddingBottom: 20,
+  top: { backgroundColor: color.side },
+  above: {
+    position: "absolute",
+    bottom: "100%",
+    left: 0,
+    right: 0,
+    height: 1000,
     backgroundColor: color.side,
   },
+  // The title lines up with the sheet's text.
+  head: { paddingTop: 16, paddingBottom: 20, paddingHorizontal: INSET + SHEET_GAP },
 })
