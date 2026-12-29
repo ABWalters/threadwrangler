@@ -1,0 +1,44 @@
+/* Home's flat thread rows: no card, one hairline between rows, starting at the text. */
+.mail-row {
+  position: relative;
+}
+.mail-row::after {
+  content: "";
+  position: absolute;
+  left: 56px;
+  right: 0;
+  bottom: 0;
+  border-bottom: 1px solid var(--border);
+}
+.shelf-row:last-child .mail-row::after {
+  display: none;
+}
+/* The one mark on the right, in a fixed column so counts and dots line up. */
+.mark-slot {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  flex-shrink: 0;
+}
+/* A count of what needs you, or a dot for changes alone. */
+.mark-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--agent);
+  color: var(--background);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.mark-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--agent);
+}

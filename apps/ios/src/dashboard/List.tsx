@@ -110,8 +110,9 @@ export function List({ open, onOpen }: Props) {
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 10 },
-  section: { gap: 10 },
+  // Rows draw their own hairline, so they sit with no gap between them.
+  list: { gap: 0 },
+  section: { gap: 0 },
   muted: { color: color.mutedForeground },
   foot: { flexDirection: "row", gap: 22 },
   footLink: { flexDirection: "row", alignItems: "center", gap: 7, minHeight: 44 },

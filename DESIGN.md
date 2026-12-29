@@ -102,11 +102,16 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
 - **Updates feed = U1 rail.** "Today" serif heading plus muted date, time column, a line with
   dots coloured by tone, your own actions as a ring. Latest 3, then "Show N earlier". Home rows,
   the phone uses U4 (one latest line).
-- **Thread cards.** Each thread is a card: state tile, title, a status pill, and an outline
-  needs-you badge pinned right; summary and time on the second row, latest note below. Home shows
-  one group at a time behind segmented pill tabs (You · Agent), kept in the URL hash. Finished
-  threads sit at the bottom of You, under a "Finished" heading, and are not counted there. A card
-  never holds a question, option or Send: it links to the thread, where questions are answered.
+- **Thread rows (Mail).** Each thread is a flat row, not a card: the thread's orb in a ring of its
+  milestones (done, current, remaining; no ring without milestones), the title, the host (only
+  while several servers show) and the summary on one line, the pin and time on the first. One mark
+  sits at the right: a count of what needs you, or a dot when only changes wait. A changed title
+  is bold. Rows are separated by an inset hairline. The rows come from `mailRow` in
+  `packages/core/src/mail-row.ts`, and the ring from `ringArcs`; the web and the app draw both.
+  Home shows one group at a time behind segmented pill tabs (You · Agent), kept in the URL hash.
+  Finished threads sit at the bottom of You, under a "Finished" heading, and are not counted there.
+  A row never holds a question, option or Send: it links to the thread, where questions are
+  answered. The board is [docs/design/2026-12-29-home-mail](docs/design/2026-12-29-home-mail/README.md).
 
 ## The desk (wide screens, web)
 
