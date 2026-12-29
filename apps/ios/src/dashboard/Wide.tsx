@@ -160,6 +160,7 @@ export function Wide() {
               key={`${key} ${loads}`}
               id={open.id}
               title={thread?.title}
+              entry={row}
               onHome={clear}
               onPage={(id, server = open.server) => select(server, id)}
               onHead={setHead}

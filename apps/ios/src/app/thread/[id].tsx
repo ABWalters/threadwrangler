@@ -171,6 +171,7 @@ function Page({ id }: { id: string }) {
         onReading={setReading}
         onHead={setHead}
         title={thread?.title}
+        entry={row}
         onHome={home}
         onPage={(next, on = server) => step({ server: on, id: next })}
       />

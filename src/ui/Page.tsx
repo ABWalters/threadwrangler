@@ -456,6 +456,7 @@ export function Page(props: { id: string }) {
                   <div class="page-column min-w-0">
                     <ThreadHead
                       thread={row()?.thread ?? null}
+                      title={knownTitle(props.id)}
                       head={openingTop()?.head ?? null}
                       note={row()?.latestNote ?? undefined}
                       stale={row()?.stale ?? null}

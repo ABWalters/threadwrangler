@@ -27,6 +27,8 @@ const EMPTY: ThreadHeader = {
 export function ThreadHead(props: {
   // Null while the page opens and this device has no Home row for it.
   thread: Thread | null
+  // The title this tab saw before, shown while the page opens with no Home row.
+  title?: string
   head: PageHead | null
   note: Notification | undefined
   stale: Stale | null
@@ -68,9 +70,9 @@ export function ThreadHead(props: {
       <h1
         ref={title}
         class="font-serif text-title font-medium tracking-tight text-foreground break-words"
-        classList={{ invisible: !props.thread }}
+        classList={{ invisible: !props.thread && !props.title }}
       >
-        {h().title || "\u00a0"}
+        {h().title || props.title || "\u00a0"}
       </h1>
       <div class="mt-2.5">
         <Show when={props.words && !props.thread}>
