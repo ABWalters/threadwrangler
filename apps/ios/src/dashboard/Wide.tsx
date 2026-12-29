@@ -1,5 +1,12 @@
 // iPad: the list beside the page. It opens on Today.
-import { entryKey, openingHead, threadKey } from "@threadwrangler/core"
+import {
+  entryKey,
+  leavingTo,
+  openingHead,
+  queueEntries,
+  splitKey,
+  threadKey,
+} from "@threadwrangler/core"
 import { router, Stack, useFocusEffect } from "expo-router"
 import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
@@ -39,6 +46,15 @@ export function Wide() {
   const select = (server: string, id: string) => {
     setSettings(false)
     servers.selection.set({ server, id })
+  }
+  // Put away or done from the menu: the walk's next thread opens beside the list; else Home.
+  const leave = () => {
+    if (!open) return clear()
+    const key = threadKey(open.server, open.id)
+    const to = leavingTo(walk, queueEntries(state, key), key)
+    if (!to) return clear()
+    const at = splitKey(to)
+    select(at.server, at.id)
   }
   const clear = () => {
     walk.reset()
@@ -155,7 +171,7 @@ export function Wide() {
                   onPress={() =>
                     pageMenu(hub, thread, {
                       reload: () => setLoads((n) => n + 1),
-                      after: clear,
+                      after: leave,
                       head,
                     })
                   }

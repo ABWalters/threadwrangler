@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { HomeEntry } from "@threadwrangler/contract"
-import { createWalk, nextThread, threadKey } from "@threadwrangler/core"
+import { createWalk, leavingTo, nextThread, threadKey } from "@threadwrangler/core"
 
 type Entry = HomeEntry & { server?: string }
 
@@ -134,5 +134,38 @@ describe("the walk: one static order while you step through threads", () => {
       entry("plan", true, "https://two.example"),
     ]
     expect(createWalk().neighbours(one, servers).next).toBe(two)
+  })
+})
+
+describe("leaving a page: the walk's next, or Home", () => {
+  const list = [entry("a", true), entry("b", true), entry("c", true)]
+
+  test("put away or done, the page goes to the walk's next thread", () => {
+    const walk = createWalk()
+    walk.neighbours("a", list)
+    const archivedA = [archived(list[0] as Entry), list[1] as Entry, list[2] as Entry]
+    expect(leavingTo(walk, archivedA, "a")).toBe("b")
+    expect(
+      leavingTo(
+        walk,
+        archivedA.map((e) => (e.thread.id === "b" ? finished(e) : e)),
+        "b",
+      ),
+    ).toBe("c")
+  })
+
+  test("the last thread of the walk leaves to nothing, so Home is shown", () => {
+    const walk = createWalk()
+    walk.neighbours("c", list)
+    expect(
+      leavingTo(walk, [entry("a", true), entry("b", true), archived(list[2] as Entry)], "c"),
+    ).toBeNull()
+  })
+
+  test("a thread that was answered is skipped, as Next skips it", () => {
+    const walk = createWalk()
+    walk.neighbours("a", list)
+    const after = [archived(list[0] as Entry), answered(list[1] as Entry), list[2] as Entry]
+    expect(leavingTo(walk, after, "a")).toBe("c")
   })
 })

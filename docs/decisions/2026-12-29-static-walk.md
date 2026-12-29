@@ -15,7 +15,8 @@
   thread in the walk.
 - Going back to Home, changing the session filter, or changing a pin takes a fresh snapshot. A thread
   opened from outside the walk starts Next at the top of the walk.
-- On iPhone and iPad, Done opens the walk's next thread, not Home, when there is one.
+- Done, Snooze and Archive on a page open the walk's next thread, not Home, when there is one.
+  This covers the composer, the ⋯ menu and the page controls on iPhone, iPad and the web.
 
 ## Interface
 

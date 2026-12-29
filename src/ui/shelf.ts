@@ -22,10 +22,12 @@ export async function pinChat(
 }
 
 // From a page, which closes: on the phone, Home shows the Undo notice once it has loaded.
+// `next` is the walk's next thread (null when there is none): it opens, else Home.
 export async function shelveAndLeave(
   id: string,
   action: "snooze" | "archive",
-  until?: string,
+  until: string | undefined,
+  next: string | null,
 ): Promise<void> {
   if (!(await shelfActions.put(id, action, until))) return
   // Beside the list: the neighbour opens, and Undo comes back to this page.
@@ -37,7 +39,7 @@ export async function shelveAndLeave(
     const carried = { id, text: said(action, until), at: Date.now() }
     sessionStorage.setItem(CARRY, JSON.stringify(carried))
   } catch {}
-  location.assign(homeHref())
+  location.assign(next ? pageHref(next) : homeHref())
 }
 
 export function showCarried(reread: () => void): void {

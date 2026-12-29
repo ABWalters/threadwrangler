@@ -76,4 +76,10 @@ export function createWalk(storage?: StoragePort) {
 
 export type Walk = ReturnType<typeof createWalk>
 
+// Where a page goes once it is put away or done, from any client: the walk's next key, or null
+// when nothing is left and the client shows Home. The page may already be away in `entries`.
+export function leavingTo(walk: Walk, entries: Entry[], id: string): string | null {
+  return walk.neighbours(id, entries).next
+}
+
 export const threadHref = (id: string) => `/thread/${encodeURIComponent(id)}`

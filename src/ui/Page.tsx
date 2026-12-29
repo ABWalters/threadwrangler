@@ -110,7 +110,7 @@ import { REVEAL } from "./sent.ts"
 import "./components/message.css"
 import "./components/work.css"
 import "./shelf.css"
-import { enterPage, leavePage } from "./shelf.ts"
+import { enterPage, leavePage, showCarried } from "./shelf.ts"
 import { notify } from "./snackbar.ts"
 import { createPageUi } from "./target.ts"
 import { knownTitle, rememberTitle } from "./titles.ts"
@@ -336,6 +336,8 @@ export function Page(props: { id: string }) {
     }),
   )
 
+  // A page opened by putting the last one away carries its Undo.
+  onMount(() => showCarried(() => void refetchHome()))
   onMount(() => {
     // Shift+N (or ]) goes to the next thread that needs you.
     const key = (e: KeyboardEvent) => {
@@ -563,6 +565,7 @@ export function Page(props: { id: string }) {
                       reread={() => void refetch()}
                       chat={v().session?.title ?? null}
                       pinned={v().pinned}
+                      next={next()?.id ?? null}
                     />
                   }
                 />

@@ -2,7 +2,14 @@
 // beside the list instead.
 
 import { isThreadId } from "@threadwrangler/contract"
-import { openingHead, seeBack } from "@threadwrangler/core"
+import {
+  leavingTo,
+  openingHead,
+  queueEntries,
+  seeBack,
+  splitKey,
+  threadKey,
+} from "@threadwrangler/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActionSheetIOS, StyleSheet, useWindowDimensions, View } from "react-native"
@@ -19,6 +26,7 @@ import { HubScope, useServers, useServersHome } from "../../ui/servers.tsx"
 import { ThreadPage } from "../../ui/ThreadPage.tsx"
 import { color } from "../../ui/theme.ts"
 import { useQueue } from "../../ui/useQueue.ts"
+import { walk } from "../../ui/walk.ts"
 
 const home = () => router.dismissTo("/")
 
@@ -91,8 +99,16 @@ function Page({ id }: { id: string }) {
   const insets = useSafeAreaInsets()
   const valid = isThreadId(id)
   const around = useQueue(server, id)
+  const homes = useServersHome()
   const step = (to: { server: string; id: string }) =>
     router.replace({ pathname: "/thread/[id]", params: to })
+  // Put away or done from the menu: the walk's next thread opens, and Home only when it has none.
+  const leave = () => {
+    const key = threadKey(server, id)
+    const to = leavingTo(walk, queueEntries(homes, key), key)
+    if (!to) return home()
+    step(splitKey(to))
+  }
   const row = [...state.all, ...state.away].find((e) => e.thread.id === id)
   const listed = row?.thread
   const thread = head?.thread ?? listed
@@ -162,7 +178,7 @@ function Page({ id }: { id: string }) {
             onPress={() =>
               pageMenu(hub, thread, {
                 reload: () => setLoads((n) => n + 1),
-                after: home,
+                after: leave,
                 head,
               })
             }
