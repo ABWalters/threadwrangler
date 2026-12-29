@@ -120,7 +120,7 @@ describe("filtering over several servers", () => {
     again.setSources(sources())
     const key = threadKey(A, "beds")
     const state = again.getSnapshot()
-    expect(createWalk().neighbours(key, queueEntries(state, key))).toEqual({
+    expect(createWalk().neighbours(key, queueEntries(state))).toEqual({
       previous: null,
       next: threadKey(B, "hall"),
     })
@@ -134,7 +134,7 @@ describe("filtering over several servers", () => {
     home.toggleSession(threadKey(B, "garden"))
     const key = threadKey(A, "songs")
     const state = home.getSnapshot()
-    expect(createWalk().neighbours(key, queueEntries(state, key)).next).toBe(threadKey(B, "seeds"))
+    expect(createWalk().neighbours(key, queueEntries(state)).next).toBe(threadKey(B, "seeds"))
     expect(nextInQueue(createWalk(), state, key)?.id).toBe("seeds")
   })
 

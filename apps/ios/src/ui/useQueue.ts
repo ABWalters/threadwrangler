@@ -6,7 +6,7 @@ import { walk } from "./walk.ts"
 export function useQueue(server: string, id: string) {
   const state = useServersHome()
   const key = id ? threadKey(server, id) : ""
-  const { previous, next } = walk.neighbours(key, queueEntries(state, key))
+  const { previous, next } = walk.neighbours(key, queueEntries(state))
   const at = (found: string | null) => (found ? splitKey(found) : null)
   return { previous: at(previous), next: at(next) }
 }

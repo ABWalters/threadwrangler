@@ -7,7 +7,7 @@ import { Button, Icon, T } from "../ui/kit.tsx"
 import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color, font, pt } from "../ui/theme.ts"
-import { walk } from "../ui/walk.ts"
+import { pinAndRestart, walk } from "../ui/walk.ts"
 
 const threads = (n: number) => `${n} ${n === 1 ? "thread" : "threads"}`
 const needs = (n: number) => `${n} ${n === 1 ? "needs" : "need"} you`
@@ -19,8 +19,7 @@ export default function Filter() {
   const pinSession = (key: string, id: string, pinned: boolean) => {
     const server = splitKey(key).server
     const hub = entries.find((e) => e.server.origin === server)?.hub
-    walk.reset()
-    void hub?.shelf.pin(id, pinned, home.refresh)
+    if (hub) void pinAndRestart(hub, id, pinned, home.refresh)
   }
   return (
     <ScrollView

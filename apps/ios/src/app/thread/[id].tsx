@@ -105,7 +105,7 @@ function Page({ id }: { id: string }) {
   // Put away or done from the menu: the walk's next thread opens, and Home only when it has none.
   const leave = () => {
     const key = threadKey(server, id)
-    const to = leavingTo(walk, queueEntries(homes, key), key)
+    const to = leavingTo(walk, queueEntries(homes), key)
     if (!to) return home()
     step(splitKey(to))
   }

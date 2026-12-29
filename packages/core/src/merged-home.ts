@@ -122,18 +122,15 @@ export function deriveServers(readings: ServerReading[], filter: ServerFilter, r
 export type ServersSnapshot = ReturnType<typeof deriveServers>
 
 // What the walk runs over: the threads the filter shows, in Home's order. A thread on a server
-// that cannot be reached is stepped over. The one on screen (`current`, a key) is always in, so a
-// thread opened from a link outside the filter still has its place.
-export function queueEntries(state: ServersSnapshot, current: string): ServerEntry[] {
+// that cannot be reached is stepped over. A page outside this list starts its walk at the top.
+export function queueEntries(state: ServersSnapshot): ServerEntry[] {
   const down = new Set(state.down.map((s) => s.origin))
-  return [...state.all, ...state.away].filter(
-    (e) => entryKey(e) === current || (!down.has(e.server) && state.shows(e)),
-  )
+  return [...state.all, ...state.away].filter((e) => !down.has(e.server) && state.shows(e))
 }
 
 // The thread the composer offers once the one on screen is dealt with: the walk's next.
 export function nextInQueue(walk: Walk, state: ServersSnapshot, current: string) {
-  const entries = queueEntries(state, current)
+  const entries = queueEntries(state)
   return nextThread(entries, walk.neighbours(current, entries).next)
 }
 

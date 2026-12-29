@@ -98,6 +98,14 @@ describe("the walk: one static order while you step through threads", () => {
     expect(walk.neighbours("x", home)).toEqual({ previous: null, next: "a" })
   })
 
+  test("a page filtered out of the list starts Next at the top, even if it was on the walk", () => {
+    const walk = createWalk()
+    walk.neighbours("old", [entry("old", true), entry("new", true)])
+    // The filter now shows only newer threads, and the page on screen is not one of them.
+    const filtered = [entry("new", true), entry("newer", true)]
+    expect(walk.neighbours("old", filtered)).toEqual({ previous: null, next: "new" })
+  })
+
   test("a fresh snapshot after reset follows the order Home shows now", () => {
     const walk = createWalk()
     walk.neighbours("a", home)

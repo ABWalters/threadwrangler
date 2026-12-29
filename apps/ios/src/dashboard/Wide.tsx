@@ -51,7 +51,7 @@ export function Wide() {
   const leave = () => {
     if (!open) return clear()
     const key = threadKey(open.server, open.id)
-    const to = leavingTo(walk, queueEntries(state, key), key)
+    const to = leavingTo(walk, queueEntries(state), key)
     if (!to) return clear()
     const at = splitKey(to)
     select(at.server, at.id)

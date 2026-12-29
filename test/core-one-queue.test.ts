@@ -73,7 +73,7 @@ test("replying to a server's last pending thread moves on to another server's", 
   const { hosted, home } = two()
   const key = threadKey(HOSTED, "plan")
   const queue = createWalk()
-  const at = () => queue.neighbours(key, queueEntries(home.getSnapshot(), key))
+  const at = () => queue.neighbours(key, queueEntries(home.getSnapshot()))
   expect(at()).toEqual({ previous: null, next: threadKey(LOCAL, "plan") })
   hosted.now([entry("plan", "2026-12-25T12:30:00Z", "agent")])
   expect(at()).toEqual({ previous: null, next: threadKey(LOCAL, "plan") })
@@ -86,7 +86,7 @@ test("replying to a server's last pending thread moves on to another server's", 
 test("goes back across servers, and skips a server that cannot be reached", () => {
   const { hosted, home } = two()
   const key = threadKey(LOCAL, "garden")
-  expect(createWalk().neighbours(key, queueEntries(home.getSnapshot(), key))).toEqual({
+  expect(createWalk().neighbours(key, queueEntries(home.getSnapshot()))).toEqual({
     previous: threadKey(LOCAL, "plan"),
     next: null,
   })
