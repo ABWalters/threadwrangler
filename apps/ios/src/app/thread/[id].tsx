@@ -99,7 +99,8 @@ function Page({ id }: { id: string }) {
   // Until the page speaks, its bar takes what Home knows of it, so the title is where it will stay.
   const known = openingHead(row)
   const bar: Head | null =
-    head ?? (listed && known ? { ...known.head, thread: listed, openEarlier: () => {}, past: false } : null)
+    head ??
+    (listed && known ? { ...known.head, thread: listed, openEarlier: () => {}, past: false } : null)
 
   useLeave(server, !wide && valid ? id : null, thread?.title ?? "")
 

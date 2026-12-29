@@ -138,10 +138,7 @@ export function PageLoader({ id, title, top = 0, opening, onRetry, onChange, onG
   const visible = !!line && (moving || failed || ready) && (shown || failed)
 
   return (
-    <Animated.View
-      style={[styles.cover, { top }, fade]}
-      pointerEvents={ready ? "none" : "auto"}
-    >
+    <Animated.View style={[styles.cover, { top }, fade]} pointerEvents={ready ? "none" : "auto"}>
       <View style={styles.column}>
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.stage}>
           {visible && line && (

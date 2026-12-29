@@ -57,7 +57,8 @@ export function Wide() {
   // Until the page speaks, its bar takes what Home knows of it (as on the phone).
   const known = openingHead(row)
   const bar: Head | null =
-    head ?? (listed && known ? { ...known.head, thread: listed, openEarlier: () => {}, past: false } : null)
+    head ??
+    (listed && known ? { ...known.head, thread: listed, openEarlier: () => {}, past: false } : null)
   useLeave(open?.server ?? null, open?.id ?? null, thread?.title ?? "")
   const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
 
