@@ -156,6 +156,7 @@ export function NativeThread({ id, title, entry, onHome, onPage, onReading, onHe
   const fileScroll = useRef<KeyboardScroll>(null)
   const fileOffset = useRef(0)
   const fileId = file?.id
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each file starts at its top
   useEffect(() => {
     fileOffset.current = 0
   }, [fileId])
@@ -206,6 +207,7 @@ export function NativeThread({ id, title, entry, onHome, onPage, onReading, onHe
   const [past, setPast] = useState(false)
   const top = useRef(0)
   const said = JSON.stringify([head, thread?.snoozed, thread?.archived, past])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only when what it says changes
   useEffect(() => {
     const earlier = head?.earlier?.id
     const openEarlier = () => setArchive(earlier ?? null)
