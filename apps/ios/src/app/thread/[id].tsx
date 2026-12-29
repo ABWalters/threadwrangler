@@ -97,10 +97,15 @@ function Page({ id }: { id: string }) {
   const listed = row?.thread
   const thread = head?.thread ?? listed
   // Until the page speaks, its bar takes what Home knows of it, so the title is where it will stay.
+  // With the web page (native pages off) the page draws its own bar, so this one stays away.
+  const native = useStore(useHub().nativePage)
   const known = openingHead(row)
-  const bar: Head | null =
-    head ??
-    (listed && known ? { ...known.head, thread: listed, openEarlier: () => {}, past: false } : null)
+  const bar: Head | null = !native
+    ? null
+    : (head ??
+      (listed && known
+        ? { ...known.head, thread: listed, openEarlier: () => {}, past: false }
+        : null))
 
   useLeave(server, !wide && valid ? id : null, thread?.title ?? "")
 

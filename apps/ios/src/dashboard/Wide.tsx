@@ -54,11 +54,16 @@ export function Wide() {
   const row = [...state.all, ...state.away].find((e) => entryKey(e) === key)
   const listed = row?.thread
   const thread = head?.thread ?? listed
-  // Until the page speaks, its bar takes what Home knows of it (as on the phone).
+  // Until the page speaks, its bar takes what Home knows of it (as on the phone). With the web page
+  // (native pages off) the page draws its own bar, so this one stays away.
+  const native = useStore(hub?.nativePage ?? servers.nativePage)
   const known = openingHead(row)
-  const bar: Head | null =
-    head ??
-    (listed && known ? { ...known.head, thread: listed, openEarlier: () => {}, past: false } : null)
+  const bar: Head | null = !native
+    ? null
+    : (head ??
+      (listed && known
+        ? { ...known.head, thread: listed, openEarlier: () => {}, past: false }
+        : null))
   useLeave(open?.server ?? null, open?.id ?? null, thread?.title ?? "")
   const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
 
