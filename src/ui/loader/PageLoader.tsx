@@ -41,6 +41,8 @@ export function PageLoader(props: {
   title?: string
   // The empty space in the page's column where the drawing goes.
   stage?: HTMLElement
+  // Changes when the header above the stage changes, which moves the stage.
+  headKey?: string
   opening: Opening
   onRetry: () => void
 }) {
@@ -68,6 +70,14 @@ export function PageLoader(props: {
     window.addEventListener("resize", measure)
     onCleanup(() => window.removeEventListener("resize", measure))
   })
+  // The header fills in after the loader starts (from Home), so the stage moves: measure again.
+  createEffect(
+    on(
+      () => props.headKey,
+      () => queueMicrotask(measure),
+      { defer: true },
+    ),
+  )
   createEffect(() => {
     if (props.opening.phase !== "offline") return
     window.addEventListener("online", props.onRetry)

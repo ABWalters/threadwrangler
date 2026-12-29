@@ -70,7 +70,9 @@ owning session. The content sits on a white sheet below the top. **⋯** holds t
 its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
 the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the status line.
 
-While a page opens, a line draws itself under the title, and goes on while the page updates. A slow
+While a page opens, its header stays in place. When this device has the thread's Home row, the title
+and status come from that row. With no row (for example, from a link), the space stays blank until
+the page arrives. A line draws itself under the title, and goes on while the page updates. A slow
 or failed opening says so and offers **Try again**.
 
 ## Pictures and previews

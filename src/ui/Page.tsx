@@ -424,6 +424,7 @@ export function Page(props: { id: string }) {
           id={props.id}
           title={knownTitle(props.id)}
           stage={stage()}
+          headKey={JSON.stringify(openingTop() ?? null)}
           opening={opening()}
           onRetry={page.retryOpening}
         />
