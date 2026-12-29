@@ -15,6 +15,7 @@ import { narrowOf } from "./server-filter.ts"
 import { entryKey } from "./servers.ts"
 import { toggleSession } from "./session-filter.ts"
 import { createStore } from "./store.ts"
+import type { Walk } from "./walk.ts"
 
 export type ServerReading = {
   origin: string
@@ -120,9 +121,9 @@ export function deriveServers(readings: ServerReading[], filter: ServerFilter, r
 
 export type ServersSnapshot = ReturnType<typeof deriveServers>
 
-// What the queue is made from: the threads the filter shows, in Home's order. A thread on a
-// server that cannot be reached is stepped over. The one on screen (`current`, a key) is always
-// in, so a thread opened from a link outside the filter still has its place.
+// What the walk runs over: the threads the filter shows, in Home's order. A thread on a server
+// that cannot be reached is stepped over. The one on screen (`current`, a key) is always in, so a
+// thread opened from a link outside the filter still has its place.
 export function queueEntries(state: ServersSnapshot, current: string): ServerEntry[] {
   const down = new Set(state.down.map((s) => s.origin))
   return [...state.all, ...state.away].filter(
@@ -130,9 +131,11 @@ export function queueEntries(state: ServersSnapshot, current: string): ServerEnt
   )
 }
 
-// The thread the composer offers once the one on screen is dealt with.
-export const nextInQueue = (state: ServersSnapshot, current: string) =>
-  nextThread(queueEntries(state, current), [], current)
+// The thread the composer offers once the one on screen is dealt with: the walk's next.
+export function nextInQueue(walk: Walk, state: ServersSnapshot, current: string) {
+  const entries = queueEntries(state, current)
+  return nextThread(entries, walk.neighbours(current, entries).next)
+}
 
 // One server as this reads it: its Home controller and how it is called.
 export type ServerSource = {

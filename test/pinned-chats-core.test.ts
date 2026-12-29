@@ -7,7 +7,7 @@ import type {
 } from "@threadwrangler/contract"
 import {
   arrange,
-  createQueue,
+  createWalk,
   deriveHome,
   deriveServers,
   orderSessions,
@@ -60,19 +60,18 @@ const response = (home: HomeEntry[]): HomeResponse => ({
 })
 
 describe("pinned chats: Next and Previous", () => {
-  test("Next leads with a pinned chat's unread finished thread", () => {
-    const current = entry("current", { owner: null, state: "active" })
-    const plain = entry("plain", { state: "finished", at: "2026-12-21T12:00:00Z", read: false })
-    const lifted = entry("lifted", {
-      state: "finished",
-      pinned: true,
-      at: "2026-12-21T09:30:00Z",
-      read: false,
+  test("the walk keeps Home's order, where a pinned chat's thread is listed first", () => {
+    const waiting = (e: HomeEntry): HomeEntry => ({
+      ...e,
+      turn: { turn: "you", since: null },
+      needsYou: 1,
     })
-    const queue = createQueue()
-    const { next, previous } = queue.around(current.thread.id, [current, plain, lifted], [])
-    expect(next).toBe("lifted")
-    expect(previous).toBe("plain")
+    const current = waiting(entry("current", { owner: null }))
+    const lifted = waiting(entry("lifted", { pinned: true, at: "2026-12-21T09:30:00Z" }))
+    const plain = waiting(entry("plain", {}))
+    const { next, previous } = createWalk().neighbours(current.thread.id, [lifted, current, plain])
+    expect(previous).toBe("lifted")
+    expect(next).toBe("plain")
   })
 })
 

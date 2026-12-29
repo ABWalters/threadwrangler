@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test"
 import { type HomeEntry, type HomeResponse, parsePageState } from "@threadwrangler/contract"
 import {
-  createQueue,
   createServersHome,
+  createWalk,
   nextInQueue,
   queueEntries,
   type ServerSource,
@@ -72,28 +72,36 @@ function two() {
 test("replying to a server's last pending thread moves on to another server's", () => {
   const { hosted, home } = two()
   const key = threadKey(HOSTED, "plan")
-  const queue = createQueue()
-  const at = () => queue.around(key, queueEntries(home.getSnapshot(), key), [])
-  expect(at()).toEqual({
-    previous: threadKey(LOCAL, "garden"),
-    next: threadKey(LOCAL, "plan"),
-  })
+  const queue = createWalk()
+  const at = () => queue.neighbours(key, queueEntries(home.getSnapshot(), key))
+  expect(at()).toEqual({ previous: null, next: threadKey(LOCAL, "plan") })
   hosted.now([entry("plan", "2026-12-25T12:30:00Z", "agent")])
-  expect(at()).toEqual({
-    previous: threadKey(LOCAL, "garden"),
-    next: threadKey(LOCAL, "plan"),
+  expect(at()).toEqual({ previous: null, next: threadKey(LOCAL, "plan") })
+  expect(nextInQueue(createWalk(), home.getSnapshot(), key)).toMatchObject({
+    server: LOCAL,
+    id: "plan",
   })
-  expect(nextInQueue(home.getSnapshot(), key)).toMatchObject({ server: LOCAL, id: "plan" })
 })
 
-test("goes back across servers, and steps over one that cannot be reached", () => {
+test("goes back across servers, and skips a server that cannot be reached", () => {
   const { hosted, home } = two()
   const key = threadKey(LOCAL, "garden")
-  const around = createQueue().around(key, queueEntries(home.getSnapshot(), key), [])
-  expect(around.previous).toBe(threadKey(LOCAL, "plan"))
-  expect(nextInQueue(home.getSnapshot(), key)).toMatchObject({ server: HOSTED, id: "plan" })
+  expect(createWalk().neighbours(key, queueEntries(home.getSnapshot(), key))).toEqual({
+    previous: threadKey(LOCAL, "plan"),
+    next: null,
+  })
+  // From the hosted plan, the walk's next is the local one, and it stays so when the hosted server
+  // drops out: its own thread is only ever the place the walk starts from.
+  const top = threadKey(HOSTED, "plan")
+  expect(nextInQueue(createWalk(), home.getSnapshot(), top)).toMatchObject({
+    server: LOCAL,
+    id: "plan",
+  })
   hosted.now([entry("plan", "2026-12-25T12:00:00Z")], true)
-  expect(nextInQueue(home.getSnapshot(), key)).toMatchObject({ server: LOCAL, id: "plan" })
+  expect(nextInQueue(createWalk(), home.getSnapshot(), top)).toMatchObject({
+    server: LOCAL,
+    id: "plan",
+  })
 })
 
 test("the server of the next thread reaches the composer", () => {

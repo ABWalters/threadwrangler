@@ -12,8 +12,9 @@ import {
 import {
   commentPlace,
   composerModel,
-  createQueue,
+  createWalk,
   FILTER_KEY,
+  filterEntries,
   finishedAt,
   finishedTook,
   isClosed,
@@ -193,22 +194,20 @@ export function Page(props: { id: string }) {
     return h ? [...h.home, ...(h.away ?? [])].find((e) => e.thread.id === props.id) : undefined
   })
   const openingTop = createMemo(() => openingHead(row()))
-  const next = createMemo(() => {
+  // The threads this page walks through: Home's, under the session filter, in Home's order.
+  const visible = createMemo(() => {
     const h = home()
-    if (!h) return null
+    if (!h) return []
     const only = panelSession()
     const picked = only === null ? chosenSessions() : [only]
-    return nextThread([...h.home, ...(h.away ?? [])], picked, props.id)
+    return filterEntries([...h.home, ...(h.away ?? [])], picked)
   })
-  // Previous and next in the queue. A page is a load of its own, so the walk is kept in the tab.
-  const queue = createQueue(tabStorage)
-  const around = createMemo(() => {
-    const h = home()
-    if (!h) return { previous: null, next: null }
-    const only = panelSession()
-    const picked = only === null ? chosenSessions() : [only]
-    return queue.around(props.id, [...h.home, ...(h.away ?? [])], picked)
-  })
+  // Previous and next follow the walk (core walk.ts), which a page load keeps in the tab.
+  const walk = createWalk(tabStorage)
+  const around = createMemo(() =>
+    home() ? walk.neighbours(props.id, visible()) : { previous: null, next: null },
+  )
+  const next = createMemo(() => nextThread(visible(), around().next))
   // Said on the page while it narrows the queue; the panel and the desk's list say their own.
   const filtered = () => {
     const picked = inDesk || panelSession() !== null ? [] : chosenSessions()

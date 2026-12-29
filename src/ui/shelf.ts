@@ -1,16 +1,25 @@
 // Snooze and Archive in this browser. The actions and words are the core's; here are the things
 // only a web page does: leaving for Home with the Undo, keys and motion.
-import { type ShelfAction, said } from "@threadwrangler/core"
+import { createWalk, type ShelfAction, said } from "@threadwrangler/core"
 import { goTo, leaving, movesInPlace, pageHref } from "./desk/route.ts"
 import { homeHref } from "./panel.ts"
-import { shelfActions } from "./platform.ts"
+import { shelfActions, tabStorage } from "./platform.ts"
 import { knownTitle } from "./titles.ts"
 
 const CARRY = "threadwrangler:undo"
 const CARRY_MS = 3000
 
 export const shelve = shelfActions.shelve
-export const pinChat = shelfActions.pin
+// A pin changes Home's order, so the walk starts again from the order Home shows after it.
+export async function pinChat(
+  session: string,
+  pinned: boolean,
+  reread: () => void,
+): Promise<boolean> {
+  const done = await shelfActions.pin(session, pinned, reread)
+  createWalk(tabStorage).reset()
+  return done
+}
 
 // From a page, which closes: on the phone, Home shows the Undo notice once it has loaded.
 export async function shelveAndLeave(

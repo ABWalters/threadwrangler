@@ -14,6 +14,7 @@ import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { ThreadPage } from "../ui/ThreadPage.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
 import { useQueue } from "../ui/useQueue.ts"
+import { walk } from "../ui/walk.ts"
 import { pageMenu } from "./actions.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { HomeTitle } from "./HomeTitle.tsx"
@@ -40,7 +41,7 @@ export function Wide() {
     servers.selection.set({ server, id })
   }
   const clear = () => {
-    servers.queue.end()
+    walk.reset()
     setSettings(false)
     servers.selection.set(null)
   }

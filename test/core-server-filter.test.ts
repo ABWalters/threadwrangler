@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test"
 import type { HomeEntry } from "@threadwrangler/contract"
 import {
-  createQueue,
   createServersHome,
+  createWalk,
   nextInQueue,
   queueEntries,
   type ServerSource,
@@ -120,13 +120,13 @@ describe("filtering over several servers", () => {
     again.setSources(sources())
     const key = threadKey(A, "beds")
     const state = again.getSnapshot()
-    expect(createQueue().around(key, queueEntries(state, key), [])).toEqual({
-      previous: threadKey(B, "hall"),
+    expect(createWalk().neighbours(key, queueEntries(state, key))).toEqual({
+      previous: null,
       next: threadKey(B, "hall"),
     })
-    expect(nextInQueue(state, key)?.id).toBe("hall")
+    expect(nextInQueue(createWalk(), state, key)?.id).toBe("hall")
     again.showAll()
-    expect(nextInQueue(again.getSnapshot(), key)?.id).toBe("songs")
+    expect(nextInQueue(createWalk(), again.getSnapshot(), key)?.id).toBe("songs")
   })
 
   test("a thread outside the filter still leads into what the filter shows", () => {
@@ -134,8 +134,8 @@ describe("filtering over several servers", () => {
     home.toggleSession(threadKey(B, "garden"))
     const key = threadKey(A, "songs")
     const state = home.getSnapshot()
-    expect(createQueue().around(key, queueEntries(state, key), []).next).toBe(threadKey(B, "seeds"))
-    expect(nextInQueue(state, key)?.id).toBe("seeds")
+    expect(createWalk().neighbours(key, queueEntries(state, key)).next).toBe(threadKey(B, "seeds"))
+    expect(nextInQueue(createWalk(), state, key)?.id).toBe("seeds")
   })
 
   test("says when nothing is left", () => {
@@ -143,6 +143,6 @@ describe("filtering over several servers", () => {
     home.toggleSession(threadKey(A, "gone"))
     expect(shown()).toEqual([])
     expect(home.getSnapshot().nothingHere).toBe("Nothing needs you in 1 session no longer listed.")
-    expect(nextInQueue(home.getSnapshot(), threadKey(A, "beds"))).toBeNull()
+    expect(nextInQueue(createWalk(), home.getSnapshot(), threadKey(A, "beds"))).toBeNull()
   })
 })

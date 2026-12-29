@@ -1,12 +1,12 @@
-// The previous and next thread around the one shown, in the core's one queue over every server.
+// The previous and next thread around the one shown: the walk (walk.ts) over every server.
 import { queueEntries, splitKey, threadKey } from "@threadwrangler/core"
-import { useServers, useServersHome } from "./servers.tsx"
+import { useServersHome } from "./servers.tsx"
+import { walk } from "./walk.ts"
 
 export function useQueue(server: string, id: string) {
-  const { queue } = useServers()
   const state = useServersHome()
   const key = id ? threadKey(server, id) : ""
-  const { previous, next } = queue.around(key, queueEntries(state, key), [])
+  const { previous, next } = walk.neighbours(key, queueEntries(state, key))
   const at = (found: string | null) => (found ? splitKey(found) : null)
   return { previous: at(previous), next: at(next) }
 }
