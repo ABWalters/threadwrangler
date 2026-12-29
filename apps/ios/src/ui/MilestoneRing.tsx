@@ -27,8 +27,8 @@ export function MilestoneRing({
         <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${SIZE} ${SIZE}`}>
           {ringArcs(ring, SIZE).map((arc, i) => (
             <Path
-              // Arcs keep their order for the life of the row, so the index is a stable key.
-              key={i}
+              // The arc's own path is unique to its place in the ring, so it is a stable key.
+              key={arc.d}
               d={arc.d}
               fill="none"
               stroke={ARC[arc.kind]}
