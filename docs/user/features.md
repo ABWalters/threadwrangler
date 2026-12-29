@@ -70,7 +70,9 @@ owning session. The content sits on a white sheet below the top. **⋯** holds t
 its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
 the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the status line.
 
-While a page opens, a line draws itself under the title, and goes on while the page updates. A slow
+While a page opens, its header stays in place. When this device has the thread's Home row, the title
+and status come from that row. With no row (for example, from a link), the space stays blank until
+the page arrives. A line draws itself under the title, and goes on while the page updates. A slow
 or failed opening says so and offers **Try again**.
 
 ## Pictures and previews
@@ -204,6 +206,10 @@ Go cannot do this.
 Unlike the web page, the app has no marker at the screen's edge for blocks that need you, no
 outline of a long file and no animation for new blocks. Settings → turn **Native page** off to get
 the web page back.
+
+Links to other sites open in a panel inside the app by default. Settings → Links → turn **Open in
+default browser** on to open them in your default browser instead. The setting is kept on this
+device only, so each phone or iPad chooses its own. Mail links always open in Mail.
 
 The app also connects to a hosted server. A build that names an official server opens on **Sign in**;
 **Use my own server** takes an address instead. You sign in on the server's own page with an emailed

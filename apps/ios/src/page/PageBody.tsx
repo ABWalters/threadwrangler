@@ -23,7 +23,7 @@ import { useHub, useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { useServers } from "../ui/servers.tsx"
-import { color, INSET, sheetShadow } from "../ui/theme.ts"
+import { color, sheetShadow } from "../ui/theme.ts"
 import { CloseSwipe, swipeToClose } from "./CloseSwipe.tsx"
 import { column, SHEET_GAP } from "./column.ts"
 import { usePage } from "./context.ts"
@@ -31,10 +31,10 @@ import { DoneList } from "./DoneList.tsx"
 import { FileRows } from "./FileRows.tsx"
 import { FinishCard } from "./FinishCard.tsx"
 import { MarkedBlock } from "./Marked.tsx"
+import { PageTop } from "./PageTop.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
 import { SpokenNote } from "./SpokenNote.tsx"
-import { ThreadHead } from "./ThreadHead.tsx"
 import { type } from "./text.ts"
 import { WorkHead } from "./Work.tsx"
 
@@ -154,48 +154,41 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
     )
   return (
     <>
-      <View
-        style={styles.top}
-        onLayout={(e) => onTop?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+      <PageTop
+        onLayout={onTop}
+        thread={thread}
+        head={head}
+        note={view.notes[0]}
+        stale={view.stale}
+        finishedAt={finished ? finishedAt(thread, view.events) : null}
+        words={(!phase || phase === "receipt") && !finished}
+        server={headerServer(
+          servers.entries.map((e) => ({
+            origin: e.server.origin,
+            name: e.server.name,
+            label: e.label.name,
+          })),
+          origin,
+        )}
       >
-        {/* The tint goes on above the page, for a pull past its top. */}
-        <View style={styles.above} />
-        <View style={[column, styles.head]}>
-          <ThreadHead
-            thread={thread}
-            head={head}
-            note={view.notes[0]}
+        {!finished && !view.stopped && view.stale && (
+          <NudgeButton
+            thread={thread.id}
             stale={view.stale}
-            finishedAt={finished ? finishedAt(thread, view.events) : null}
-            words={(!phase || phase === "receipt") && !finished}
-            server={headerServer(
-              servers.entries.map((e) => ({
-                origin: e.server.origin,
-                name: e.server.name,
-                label: e.label.name,
-              })),
-              origin,
-            )}
+            nudge={view.nudges.at(-1) ?? null}
+            onDone={() => void page.refresh()}
           />
-          {!finished && !view.stopped && view.stale && (
-            <NudgeButton
-              thread={thread.id}
-              stale={view.stale}
-              nudge={view.nudges.at(-1) ?? null}
-              onDone={() => void page.refresh()}
-            />
-          )}
-          {!finished && view.undelivered.length > 0 && (
-            <T style={[type.small, type.muted, styles.summary]}>
-              {onlyUnread(sends)
-                ? "No agent has read your items yet. They are kept here."
-                : noListener
-                  ? "No agent is listening. Your items are kept here and arrive when one subscribes."
-                  : "Not delivered: no session to wake. Your items are kept here."}
-            </T>
-          )}
-        </View>
-      </View>
+        )}
+        {!finished && view.undelivered.length > 0 && (
+          <T style={[type.small, type.muted, styles.summary]}>
+            {onlyUnread(sends)
+              ? "No agent has read your items yet. They are kept here."
+              : noListener
+                ? "No agent is listening. Your items are kept here and arrive when one subscribes."
+                : "Not delivered: no session to wake. Your items are kept here."}
+          </T>
+        )}
+      </PageTop>
       {/* The tint runs on behind the sheet's rounded corners. */}
       <View style={styles.behind} onLayout={(e) => onSheet?.(e.nativeEvent.layout.y)}>
         <View style={styles.sheet}>
@@ -267,17 +260,6 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
 }
 
 const styles = StyleSheet.create({
-  top: { backgroundColor: color.side },
-  above: {
-    position: "absolute",
-    bottom: "100%",
-    left: 0,
-    right: 0,
-    height: 1000,
-    backgroundColor: color.side,
-  },
-  // The title lines up with the sheet's text.
-  head: { paddingTop: 16, paddingBottom: 20, paddingHorizontal: INSET + SHEET_GAP },
   behind: { flexGrow: 1, backgroundColor: color.side },
   sheet: {
     flexGrow: 1,

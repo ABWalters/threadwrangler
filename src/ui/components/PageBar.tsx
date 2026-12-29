@@ -42,8 +42,9 @@ function Mark(props: { tone: PageHead["tone"] }) {
   )
 }
 
+// While the page opens with nothing known, the status and the menu keep their places, empty.
 export function PageBar(props: {
-  head: PageHead
+  head: PageHead | null
   title: string
   past: boolean
   around: Neighbours
@@ -70,14 +71,15 @@ export function PageBar(props: {
           <p
             class="flex max-w-full items-center gap-1.5 whitespace-nowrap text-small font-semibold sm:h-6 sm:shrink-0 sm:rounded-pill sm:bg-muted sm:px-2.5 sm:text-caption sm:font-normal"
             classList={{
-              "text-agent-ink": props.head.tone === "needs",
-              "text-foreground": props.head.tone !== "needs",
+              "text-agent-ink": props.head?.tone === "needs",
+              "text-foreground": props.head?.tone !== "needs",
+              invisible: !props.head,
             }}
           >
-            <Mark tone={props.head.tone} />
-            <span class="truncate">{props.head.status}</span>
-            <Show when={props.head.time}>
-              <span class="hidden sm:inline">· {props.head.time}</span>
+            <Mark tone={props.head?.tone ?? "quiet"} />
+            <span class="truncate">{props.head?.status ?? "\u00a0"}</span>
+            <Show when={props.head?.time}>
+              <span class="hidden sm:inline">· {props.head?.time}</span>
             </Show>
           </p>
           <Show when={props.past}>
@@ -90,7 +92,11 @@ export function PageBar(props: {
           </Show>
         </div>
         <QueueButtons around={props.around} />
-        <span class="contents">{props.menu as never}</span>
+        {props.menu ? (
+          <span class="contents">{props.menu as never}</span>
+        ) : (
+          <span class="size-11 shrink-0" aria-hidden="true" />
+        )}
         <Show when={panelSession() === null} fallback={<FullView />}>
           <span class="page-bar-dot web-chrome" aria-hidden="true" />
         </Show>
