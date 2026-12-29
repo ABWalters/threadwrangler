@@ -205,6 +205,10 @@ Unlike the web page, the app has no marker at the screen's edge for blocks that 
 outline of a long file and no animation for new blocks. Settings → turn **Native page** off to get
 the web page back.
 
+Links to other sites open in a panel inside the app by default. Settings → Links → turn **Open in
+default browser** on to open them in your default browser instead. The setting is kept on this
+device only, so each phone or iPad chooses its own. Mail links always open in Mail.
+
 The app also connects to a hosted server. A build that names an official server opens on **Sign in**;
 **Use my own server** takes an address instead. You sign in on the server's own page with an emailed
 code. Each phone or other device signs in separately, and a sign-in stays while you use it, up to 90
