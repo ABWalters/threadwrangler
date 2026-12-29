@@ -16,6 +16,8 @@ export function DeviceSection(props: {
   set: (on: boolean) => void
   native: boolean
   setNative: (on: boolean) => void
+  defaultBrowser: boolean
+  setDefaultBrowser: (on: boolean) => void
 }) {
   const { device } = props
   return (
@@ -35,6 +37,14 @@ export function DeviceSection(props: {
           note="Draws a thread without a web view. Turn off to use the web page instead."
           on={props.native}
           onChange={props.setNative}
+        />
+      </Section>
+      <Section title="Links">
+        <SwitchRow
+          label="Open in default browser"
+          note="Off opens links in a panel inside the app. On opens them in your default browser."
+          on={props.defaultBrowser}
+          onChange={props.setDefaultBrowser}
         />
       </Section>
     </>

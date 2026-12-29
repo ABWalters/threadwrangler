@@ -27,6 +27,7 @@ import {
 import { AppState } from "react-native"
 import { sessionFor } from "../native/auth.ts"
 import { OFFICIAL } from "../native/official.ts"
+import { readDefaultBrowser, writeDefaultBrowser } from "../native/open-link.ts"
 import { forgotten, serverId } from "../native/push.ts"
 import { deviceStorage, forgetServer, saveServers } from "../native/storage.ts"
 import { createHub, type Hub, HubContext, Live, useStore } from "./hub.tsx"
@@ -40,10 +41,16 @@ function createApp() {
   const notices = createNotices()
   // The app draws pages itself. Settings can switch this device back to the web ones, stored as "".
   const nativePage = createStore(deviceStorage.get(NATIVE_PAGE) !== "")
+  const defaultBrowser = createStore(readDefaultBrowser())
   const hubs = new Map<string, Hub>()
   return {
     notices,
     nativePage,
+    defaultBrowser,
+    setDefaultBrowser(on: boolean) {
+      writeDefaultBrowser(on)
+      defaultBrowser.set(on)
+    },
     // One setting for every server, with what an unreachable one is still owed.
     quiet: createSharedQuiet(deviceStorage),
     setNativePage(on: boolean) {

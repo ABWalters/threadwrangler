@@ -8,9 +8,7 @@ import {
   type PageHead,
   pageHead,
 } from "@threadwrangler/core"
-import * as Linking from "expo-linking"
 import { useFocusEffect } from "expo-router"
-import * as WebBrowser from "expo-web-browser"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AccessibilityInfo,
@@ -23,6 +21,7 @@ import { useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
 import { dockHasKeyboard, pageBottom } from "../logic/composer-layout.ts"
+import { openLink } from "../native/open-link.ts"
 import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { type KeyboardScroll, KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
@@ -121,10 +120,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
     else if (target.to === "anchor") page.showAnchor(target.id)
     else if (target.to === "home") onHome()
     else if (target.to === "page") onPage(target.id)
-    else if (target.to === "outside") {
-      const open = target.url.startsWith("mailto:") ? Linking.openURL : WebBrowser.openBrowserAsync
-      open(target.url).catch(() => {})
-    }
+    else if (target.to === "outside") openLink(target.url).catch(() => {})
   }
   const asset = useCallback(
     (name: string) => `${assetsUrl(hub.origin, id)}/${encodeURIComponent(name)}`,
