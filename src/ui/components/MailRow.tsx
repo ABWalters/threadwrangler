@@ -61,7 +61,7 @@ export function MailRowView(props: {
         draggable={false}
         href={pageHref(w().id)}
         aria-label={row().label}
-        class="mail-row flex items-center gap-3 py-3 pr-1 text-foreground no-underline"
+        class="mail-row flex items-center gap-3 bg-background py-3 pr-1 text-foreground no-underline"
       >
         <MilestoneOrb id={w().id} state={row().orb} ring={row().ring} />
         <div class="min-w-0 flex-1">

@@ -9,7 +9,7 @@ import { Icon, T } from "../ui/kit.tsx"
 import { MilestoneRing } from "../ui/MilestoneRing.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { Orb } from "../ui/Orb.tsx"
-import { useOrbId } from "../ui/servers.tsx"
+import { useOrbId, useServers } from "../ui/servers.tsx"
 import { color, font, pt } from "../ui/theme.ts"
 import { pinMenu } from "./actions.ts"
 
@@ -27,8 +27,10 @@ export function Card({ entry, selected, onOpen, from }: Props) {
   const orb = useOrbId(w.id)
   const back = backUnseen(w, hub.ports.storage)
   const unsent = unsentLine(useStore(hub.tray), w.id, Date.now())
+  // The server's name, as its badge says it (the origin is not a name).
+  const servers = useServers()
   const row = mailRow(entry, {
-    host: from?.server ?? null,
+    host: from ? (servers.entry(from.server)?.label.name ?? null) : null,
     unsent,
     back: back ? backLine(back).join(" · ") : null,
   })
