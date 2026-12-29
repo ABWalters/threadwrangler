@@ -1,5 +1,5 @@
 // iPad: the list beside the page. It opens on Today.
-import { entryKey, threadKey } from "@threadwrangler/core"
+import { entryKey, openingHead, threadKey } from "@threadwrangler/core"
 import { router, Stack, useFocusEffect } from "expo-router"
 import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
@@ -51,8 +51,13 @@ export function Wide() {
   const around = useQueue(open?.server ?? "", open?.id ?? "")
   const key = open ? threadKey(open.server, open.id) : null
   const hub = open ? servers.entry(open.server)?.hub : undefined
-  const listed = [...state.all, ...state.away].find((e) => entryKey(e) === key)?.thread
+  const row = [...state.all, ...state.away].find((e) => entryKey(e) === key)
+  const listed = row?.thread
   const thread = head?.thread ?? listed
+  // Until the page speaks, its bar takes what Home knows of it (as on the phone).
+  const known = openingHead(row)
+  const bar: Head | null =
+    head ?? (listed && known ? { ...known.head, thread: listed, openEarlier: () => {}, past: false } : null)
   useLeave(open?.server ?? null, open?.id ?? null, thread?.title ?? "")
   const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
 
@@ -117,8 +122,8 @@ export function Wide() {
                   onPress={() => setSide(true)}
                 />
               )}
-              {head ? (
-                <PageHeading head={head} wide {...headingServer(servers, open.server)} />
+              {bar ? (
+                <PageHeading head={bar} wide {...headingServer(servers, open.server)} />
               ) : (
                 <View style={styles.grow} />
               )}

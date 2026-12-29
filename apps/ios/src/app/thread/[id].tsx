@@ -2,7 +2,7 @@
 // beside the list instead.
 
 import { isThreadId } from "@threadwrangler/contract"
-import { seeBack } from "@threadwrangler/core"
+import { openingHead, seeBack } from "@threadwrangler/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActionSheetIOS, StyleSheet, useWindowDimensions, View } from "react-native"
@@ -93,8 +93,13 @@ function Page({ id }: { id: string }) {
   const around = useQueue(server, id)
   const step = (to: { server: string; id: string }) =>
     router.replace({ pathname: "/thread/[id]", params: to })
-  const listed = [...state.all, ...state.away].find((e) => e.thread.id === id)?.thread
+  const row = [...state.all, ...state.away].find((e) => e.thread.id === id)
+  const listed = row?.thread
   const thread = head?.thread ?? listed
+  // Until the page speaks, its bar takes what Home knows of it, so the title is where it will stay.
+  const known = openingHead(row)
+  const bar: Head | null =
+    head ?? (listed && known ? { ...known.head, thread: listed, openEarlier: () => {}, past: false } : null)
 
   useLeave(server, !wide && valid ? id : null, thread?.title ?? "")
 
@@ -120,13 +125,13 @@ function Page({ id }: { id: string }) {
           gestureEnabled: !reading,
         }}
       />
-      {head && (
+      {bar && (
         <Stack.Title asChild>
           <PageHeading
-            head={head}
+            head={bar}
             width={width - insets.left - insets.right - BAR_REST}
-            past={head.past}
-            title={head.thread.title}
+            past={bar.past}
+            title={bar.thread.title}
             {...headingServer(servers, server)}
           />
         </Stack.Title>

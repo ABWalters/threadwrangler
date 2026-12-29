@@ -20,6 +20,7 @@ import {
   isRun,
   nextPending,
   nextThread,
+  openingHead,
   pageHead,
   pageWorking,
   pendingCount,
@@ -186,6 +187,12 @@ export function Page(props: { id: string }) {
     createMemo(() => controller.snapshot().open),
   )
   const keyboard = keyboardInset()
+  // This thread's Home row, when this device has one: the page's top while it opens (openingHead).
+  const row = createMemo(() => {
+    const h = home()
+    return h ? [...h.home, ...(h.away ?? [])].find((e) => e.thread.id === props.id) : undefined
+  })
+  const openingTop = createMemo(() => openingHead(row()))
   const next = createMemo(() => {
     const h = home()
     if (!h) return null
@@ -429,17 +436,38 @@ export function Page(props: { id: string }) {
         <Show
           when={view()}
           fallback={
+            // The same shell as the loaded page, so the title, status and line keep their places. The
+            // loader draws in the sheet, where the content will be.
             <>
-              <TopBar back column />
-              <div class="page-single">
+              <PageBar
+                head={openingTop()?.head ?? null}
+                title={row()?.thread.title ?? ""}
+                past={false}
+                around={around()}
+                menu={null}
+              />
+              <div class="thread-top">
+                <FilterStrip
+                  names={filtered()}
+                  alone={!!home() && !around().previous && !around().next}
+                  onClear={showAll}
+                />
+                <div class="page-single">
+                  <div class="page-column min-w-0">
+                    <ThreadHead
+                      thread={row()?.thread ?? null}
+                      head={openingTop()?.head ?? null}
+                      note={row()?.latestNote ?? undefined}
+                      stale={row()?.stale ?? null}
+                      finishedAt={null}
+                      words
+                      onPast={() => {}}
+                    />
+                  </div>
+                </div>
+              </div>
+              <div class="thread-sheet page-single pb-6">
                 <div class="page-column min-w-0">
-                  <Show when={knownTitle(props.id)}>
-                    {(title) => (
-                      <h1 class="mt-3.5 font-serif text-title font-medium tracking-tight text-foreground">
-                        {title()}
-                      </h1>
-                    )}
-                  </Show>
                   <div ref={setStage} class="mt-3.5" />
                 </div>
               </div>

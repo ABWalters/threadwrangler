@@ -4,14 +4,30 @@
 // Spacing follows the design board (docs/design/2026-12-27-thread-header): 10 px from the title to
 // the words, 3 px from the words to the line, 14 px from the line to what opens under it.
 import type { Notification, Stale, Thread } from "@threadwrangler/contract"
-import { type PageHead, threadHeader } from "@threadwrangler/core"
+import { type PageHead, type ThreadHeader, threadHeader } from "@threadwrangler/core"
 import { createSignal, onCleanup, onMount, Show } from "solid-js"
 import { PlanRows, Segments } from "../Plan.tsx"
 import { Icon } from "./ui.tsx"
 
+// Stands in while the page opens with nothing known (a link): the same lines, empty, so the space is
+// reserved and the page does not move when it arrives.
+const EMPTY: ThreadHeader = {
+  status: "",
+  title: "",
+  note: "",
+  said: "",
+  old: false,
+  meta: "",
+  plan: null,
+  goal: null,
+  server: null,
+  session: "",
+}
+
 export function ThreadHead(props: {
-  thread: Thread
-  head: PageHead
+  // Null while the page opens and this device has no Home row for it.
+  thread: Thread | null
+  head: PageHead | null
   note: Notification | undefined
   stale: Stale | null
   // When a finished thread finished, as an ISO time.
@@ -25,19 +41,21 @@ export function ThreadHead(props: {
   const timer = setInterval(() => setNow(Date.now()), 30_000)
   onCleanup(() => clearInterval(timer))
   const [open, setOpen] = createSignal(false)
-  const h = () =>
-    threadHeader(
-      props.thread,
-      {
-        head: props.head,
-        note: props.note,
-        stale: props.stale,
-        finishedAt: props.finishedAt,
-        // One server per web page: its name is not shown.
-        server: null,
-      },
-      now(),
-    )
+  const h = (): ThreadHeader =>
+    props.thread && props.head
+      ? threadHeader(
+          props.thread,
+          {
+            head: props.head,
+            note: props.note,
+            stale: props.stale,
+            finishedAt: props.finishedAt,
+            // One server per web page: its name is not shown.
+            server: null,
+          },
+          now(),
+        )
+      : EMPTY
   let title: HTMLHeadingElement | undefined
   onMount(() => {
     if (!title || typeof IntersectionObserver === "undefined") return
@@ -50,10 +68,16 @@ export function ThreadHead(props: {
       <h1
         ref={title}
         class="font-serif text-title font-medium tracking-tight text-foreground break-words"
+        classList={{ invisible: !props.thread }}
       >
-        {h().title}
+        {h().title || "\u00a0"}
       </h1>
       <div class="mt-2.5">
+        <Show when={props.words && !props.thread}>
+          <p aria-hidden="true" class="invisible text-strong font-medium">
+            {"\u00a0"}
+          </p>
+        </Show>
         <Show when={props.words && h().note}>
           <div data-status>
             <p
