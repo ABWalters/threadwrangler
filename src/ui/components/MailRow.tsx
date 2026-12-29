@@ -69,8 +69,8 @@ export function MailRowView(props: {
             <span
               class="row-title min-w-0 truncate text-body"
               classList={{
-                "font-semibold text-strong": row().updated,
-                "font-medium": !row().updated,
+                "font-bold": row().updated,
+                "font-normal": !row().updated,
               }}
             >
               {row().title}

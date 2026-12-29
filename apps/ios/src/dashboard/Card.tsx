@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: { flex: 1, fontSize: pt(16) },
   updated: { fontFamily: font.bold, color: color.foreground },
-  quiet: { fontFamily: font.medium, color: color.foreground },
+  quiet: { fontFamily: font.sans, color: color.foreground },
   time: { fontSize: pt(13), color: color.mutedForeground },
   line: { lineHeight: pt(20) },
   updatedLine: { color: color.foreground },

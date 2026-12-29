@@ -37,11 +37,16 @@ cards for comparison.
   `src/ui/Home.tsx`.
 - App rows: `apps/ios/src/dashboard/Card.tsx` and `apps/ios/src/ui/MilestoneRing.tsx`. The list spaces
   rows with no gap, since each row draws its own hairline.
-- Screenshots of the built rows, with invented threads, in `shots/`:
-  `web-phone-rows.png` (393 px), `web-ipad-rows.png` (834 px), `native-phone-rows.png` (393 px) and
-  `native-ipad-rows.png` (834 px). The web shots render the real row components in a local harness; the
-  app shots render the real app `Card` under react-native-web, with its hub hooks stubbed. Neither runs
-  against a live server, and the app's fonts are not loaded in the harness.
+- Full-screen shots with invented threads, in `shots/`: `web-iphone.png` (393 × 852), `web-ipad.png`
+  (834 × 1194), `native-iphone.png` (393 × 852) and `native-ipad.png` (834 × 1194).
+  - Web: the real `MailRowView` and the real `Tabs` from `Home.tsx`, in a local harness. The title is
+    plain text, and the compose button is a dark circle. The web keeps its tabs at the top, as before.
+  - App: the real `Card`, `HomeTitle` and `BottomBar` under react-native-web, with the app's own font
+    files. The server state, the icons and the system bell and menu are stand-ins. The app's orb is
+    still its flat style; this change does not touch it.
+  - The iPad shots use the phone layout at iPad width. The app's real iPad layout (`Wide.tsx`) is
+    not in the harness.
+  - Neither runs against a live server.
 
 ## Decisions left open
 
