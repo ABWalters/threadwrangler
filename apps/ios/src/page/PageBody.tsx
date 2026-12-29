@@ -30,10 +30,10 @@ import { DoneList } from "./DoneList.tsx"
 import { FileRows } from "./FileRows.tsx"
 import { FinishCard } from "./FinishCard.tsx"
 import { MarkedBlock } from "./Marked.tsx"
+import { PageTop } from "./PageTop.tsx"
 import { RemovedLine } from "./Removed.tsx"
 import { Receipt, SentCard } from "./Sent.tsx"
 import { SpokenNote } from "./SpokenNote.tsx"
-import { ThreadHead } from "./ThreadHead.tsx"
 import { type } from "./text.ts"
 import { WorkHead } from "./Work.tsx"
 
@@ -153,26 +153,23 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
     )
   return (
     <>
-      <View
-        style={styles.top}
-        onLayout={(e) => onTop?.(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+      <PageTop
+        onLayout={onTop}
+        thread={thread}
+        head={head}
+        note={view.notes[0]}
+        stale={view.stale}
+        finishedAt={finished ? finishedAt(thread, view.events) : null}
+        words={(!phase || phase === "receipt") && !finished}
+        server={headerServer(
+          servers.entries.map((e) => ({
+            origin: e.server.origin,
+            name: e.server.name,
+            label: e.label.name,
+          })),
+          origin,
+        )}
       >
-        <ThreadHead
-          thread={thread}
-          head={head}
-          note={view.notes[0]}
-          stale={view.stale}
-          finishedAt={finished ? finishedAt(thread, view.events) : null}
-          words={(!phase || phase === "receipt") && !finished}
-          server={headerServer(
-            servers.entries.map((e) => ({
-              origin: e.server.origin,
-              name: e.server.name,
-              label: e.label.name,
-            })),
-            origin,
-          )}
-        />
         {!finished && !view.stopped && view.stale && (
           <NudgeButton
             thread={thread.id}
@@ -190,7 +187,7 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
                 : "Not delivered: no session to wake. Your items are kept here."}
           </T>
         )}
-      </View>
+      </PageTop>
       <View style={styles.sheet} onLayout={(e) => onSheet?.(e.nativeEvent.layout.y)}>
         {card && (
           <View style={styles.cards}>
@@ -257,14 +254,6 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
 }
 
 const styles = StyleSheet.create({
-  top: {
-    marginHorizontal: -INSET,
-    marginTop: -INSET,
-    paddingHorizontal: INSET,
-    paddingTop: 16,
-    paddingBottom: 20,
-    backgroundColor: color.side,
-  },
   sheet: {
     marginHorizontal: -INSET,
     paddingHorizontal: INSET,

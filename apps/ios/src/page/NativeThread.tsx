@@ -1,10 +1,11 @@
 // A thread's page drawn by the app, over the core's page controller, with the same composer,
 // Send and Undo as under the web page.
-import type { Thread } from "@threadwrangler/contract"
+import type { HomeEntry, Thread } from "@threadwrangler/contract"
 import {
   assetsUrl,
   createPage,
   dropNoticeText,
+  openingHead,
   type PageHead,
   pageHead,
 } from "@threadwrangler/core"
@@ -31,6 +32,7 @@ import { ChangesPill } from "./ChangesPill.tsx"
 import { Page } from "./context.ts"
 import { follow } from "./links.ts"
 import { PageBody } from "./PageBody.tsx"
+import { PageTop } from "./PageTop.tsx"
 import { Reader } from "./Reader.tsx"
 import { useReading } from "./use-reading.ts"
 
@@ -42,6 +44,8 @@ export type Head = PageHead & { thread: Thread; openEarlier: () => void; past: b
 type Props = {
   id: string
   title?: string
+  // This thread's Home row, when this device has it: the header while the page opens.
+  entry?: HomeEntry
   onHome: () => void
   // `server` is given for a thread on another one.
   onPage: (id: string, server?: string) => void
@@ -50,7 +54,10 @@ type Props = {
   onHead?: (head: Head | null) => void
 }
 
-export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: Props) {
+export function NativeThread({ id, title, entry, onHome, onPage, onReading, onHead }: Props) {
+  // The header while the page opens, from the Home row; the cover starts under it.
+  const known = openingHead(entry)
+  const [headBottom, setHeadBottom] = useState(0)
   const hub = useHub()
   const reply = hub.reply(id)
   const page = useMemo(
@@ -284,12 +291,29 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             {archive ? (
               <ArchiveBody id={archive} onBack={() => setArchive(null)} />
             ) : (
-              <PageBody
-                snapshot={snapshot}
-                onPlace={onPlace}
-                onTop={(bottom) => (top.current = bottom)}
-                onSheet={(y) => (sheetTop.current = y)}
-              />
+              <>
+                {!snapshot.view && (
+                  <PageTop
+                    onLayout={(bottom) => {
+                      top.current = bottom
+                      setHeadBottom(bottom)
+                    }}
+                    thread={entry?.thread ?? null}
+                    head={known?.head ?? null}
+                    note={entry?.latestNote ?? undefined}
+                    stale={entry?.stale ?? null}
+                    finishedAt={null}
+                    words
+                    server={null}
+                  />
+                )}
+                <PageBody
+                  snapshot={snapshot}
+                  onPlace={onPlace}
+                  onTop={(bottom) => (top.current = bottom)}
+                  onSheet={(y) => (sheetTop.current = y)}
+                />
+              </>
             )}
           </KeyboardScrollView>
           {!archive && !reading && !box && keyboard === 0 && (
@@ -311,6 +335,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             <PageLoader
               id={id}
               title={title}
+              top={headBottom}
               opening={opening}
               onRetry={page.retryOpening}
               onChange={() => void hub.change()}
