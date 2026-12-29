@@ -39,6 +39,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const servers = useServers()
   const { entries } = servers
   const native = useStore(servers.nativePage)
+  const defaultBrowser = useStore(servers.defaultBrowser)
   const [screen, setScreen] = useState<Screen>("main")
   const [now, setNow] = useState(() => Date.now())
   const shared = useSharedQuiet()
@@ -107,6 +108,8 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           set={(on) => void set(on)}
           native={native}
           setNative={servers.setNativePage}
+          defaultBrowser={defaultBrowser}
+          setDefaultBrowser={servers.setDefaultBrowser}
         />
       )}
       <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>

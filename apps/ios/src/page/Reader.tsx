@@ -10,9 +10,9 @@ import {
   lookupIn,
   type OpenFile,
 } from "@threadwrangler/core"
-import * as WebBrowser from "expo-web-browser"
 import { type Ref, useState } from "react"
 import { Pressable, ScrollView, StyleSheet, View } from "react-native"
+import { openLink } from "../native/open-link.ts"
 import { type KeyboardScroll, KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
 import { Icon, T } from "../ui/kit.tsx"
 import { color } from "../ui/theme.ts"
@@ -148,7 +148,7 @@ function Body({ detail }: { detail: FileDetail }) {
     return (
       <Pressable
         accessibilityRole="link"
-        onPress={() => void WebBrowser.openBrowserAsync(raw).catch(() => {})}
+        onPress={() => void openLink(raw).catch(() => {})}
         style={styles.pdf}
       >
         <T style={[type.body, type.link]}>Open the PDF</T>
