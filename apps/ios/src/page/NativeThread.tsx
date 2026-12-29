@@ -27,10 +27,10 @@ import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { type KeyboardScroll, KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
 import { PageLoader } from "../ui/PageLoader.tsx"
-import { color } from "../ui/theme.ts"
+import { color, sheetShadow } from "../ui/theme.ts"
 import { ArchiveBody } from "./ArchiveBody.tsx"
 import { ChangesPill } from "./ChangesPill.tsx"
-import { column } from "./column.ts"
+import { column, SHEET_GAP } from "./column.ts"
 import { Page } from "./context.ts"
 import { follow } from "./links.ts"
 import { PageBody } from "./PageBody.tsx"
@@ -263,6 +263,8 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
       }}
     >
       <View style={styles.page}>
+        {/* The sheet goes on behind the composer. */}
+        <View style={[styles.foot, { height: typing ? 0 : bottom }]} />
         <View
           ref={frame}
           collapsable={false}
@@ -341,7 +343,15 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: color.background },
+  page: { flex: 1 },
+  foot: {
+    position: "absolute",
+    left: SHEET_GAP,
+    right: SHEET_GAP,
+    bottom: 0,
+    backgroundColor: color.background,
+    ...sheetShadow,
+  },
   content: { flexGrow: 1 },
   archive: { paddingTop: 16, paddingBottom: 40 },
 })

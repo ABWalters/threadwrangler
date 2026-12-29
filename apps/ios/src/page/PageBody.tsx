@@ -23,9 +23,9 @@ import { useHub, useStore } from "../ui/hub.tsx"
 import { T } from "../ui/kit.tsx"
 import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { useServers } from "../ui/servers.tsx"
-import { color, sheetShadow } from "../ui/theme.ts"
+import { color, INSET, sheetShadow } from "../ui/theme.ts"
 import { CloseSwipe, swipeToClose } from "./CloseSwipe.tsx"
-import { column } from "./column.ts"
+import { column, SHEET_GAP } from "./column.ts"
 import { usePage } from "./context.ts"
 import { DoneList } from "./DoneList.tsx"
 import { FileRows } from "./FileRows.tsx"
@@ -276,16 +276,18 @@ const styles = StyleSheet.create({
     height: 1000,
     backgroundColor: color.side,
   },
-  head: { paddingTop: 16, paddingBottom: 20 },
+  // The title lines up with the sheet's text.
+  head: { paddingTop: 16, paddingBottom: 20, paddingHorizontal: INSET + SHEET_GAP },
   behind: { flexGrow: 1, backgroundColor: color.side },
   sheet: {
     flexGrow: 1,
+    marginHorizontal: SHEET_GAP,
     backgroundColor: color.background,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
     ...sheetShadow,
   },
-  body: { paddingTop: 24, paddingBottom: 48 },
+  body: { maxWidth: column.maxWidth - 2 * SHEET_GAP, paddingTop: 24, paddingBottom: 48 },
   summary: { marginTop: 8 },
   finish: { marginBottom: 8 },
   block: { marginTop: 24 },
