@@ -1,7 +1,10 @@
-// Threadwrangler's "needs you" rule, mirrored from its contract package (status.ts displayStatus and
-// types.ts needsYou): a thread needs the user when it is not finished and either is blocked or its
-// turn is the user's. Home lists only threads that are not snoozed or archived, so the count skips
-// those as well. Keep this in step with that rule; the server is the source of truth.
+// Counts the threads that need the user, from Home's reply. The rule itself is the contract's
+// `needsYou` (packages/contract/src/types.ts), the same one every client uses. Home lists only
+// threads that are not snoozed or archived, so the count skips those as well.
+import {
+  needsYou as contractNeedsYou,
+  type HomeEntry as WireHomeEntry,
+} from "../../../../packages/contract/src/types.ts"
 
 export type HomeThread = { id: string; title?: string; state: string }
 export type HomeEntry = { thread: HomeThread; turn: { turn: string } }
@@ -17,10 +20,10 @@ export type NeedYou = {
 
 export const NONE: NeedYou = { count: 0, threads: [], error: null }
 
+// The contract's rule reads only `thread.state` and `turn.turn`, which `isEntry` checks. The cast
+// names the wire type the rule takes; the rest of the reply is not read here.
 export function needsYou(entry: HomeEntry): boolean {
-  const { state } = entry.thread
-  if (state === "finished") return false
-  return state === "blocked" || entry.turn.turn === "you"
+  return contractNeedsYou(entry as WireHomeEntry)
 }
 
 function isEntry(value: unknown): value is HomeEntry {
