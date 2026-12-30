@@ -20,7 +20,7 @@ import {
 } from "react-native"
 import { useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
+import { Snack } from "../dashboard/Snack.tsx"
 import { dockHasKeyboard, pageBottom } from "../logic/composer-layout.ts"
 import { openLink } from "../native/open-link.ts"
 import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
@@ -82,7 +82,6 @@ export function NativeThread({ id, title, entry, onHome, onPage, onReading, onHe
   const [height, setHeight] = useState(0)
   const [covered, setCovered] = useState(true)
   const uncover = useCallback(() => setCovered(false), [])
-  const sent = useSendPill(id)
 
   // A jump follows its block while the page still moves (folds open above it), until a drag.
   const scroll = useRef<KeyboardScroll>(null)
@@ -352,7 +351,7 @@ export function NativeThread({ id, title, entry, onHome, onPage, onReading, onHe
         <ComposerDock
           reply={reply}
           shown={shown}
-          snack={sent && <SendSnack {...sent} />}
+          snack={<Snack here={id} />}
           onHeight={setHeight}
           onFocusChange={setDockFocused}
           onHome={onHome}

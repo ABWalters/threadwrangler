@@ -12,7 +12,6 @@ import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { Head } from "../page/NativeThread.tsx"
-import { alone, FilterStrip } from "../ui/FilterStrip.tsx"
 import { useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
 import { headingServer, PageHeading } from "../ui/PageHeading.tsx"
@@ -128,7 +127,7 @@ export function Wide() {
             <HomeTitle state={state} filters={filters} />
             <List open={key} onOpen={select} />
           </ScrollView>
-          <Snack sends={!open} />
+          {!open && <Snack />}
           <BottomBar />
         </View>
       )}
@@ -178,7 +177,6 @@ export function Wide() {
                 />
               )}
             </View>
-            {!side && <FilterStrip inset note={alone(around)} />}
             <ThreadPage
               key={`${key} ${loads}`}
               id={open.id}
@@ -203,7 +201,7 @@ export function Wide() {
             <Overview state={state} onOpen={select} />
           </>
         )}
-        {!side && <Snack sends={!open} />}
+        {!side && !open && <Snack />}
       </View>
     </View>
   )
