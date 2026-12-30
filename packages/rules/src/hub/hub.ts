@@ -1392,8 +1392,9 @@ export class Hub {
             }
             continue
           }
+          if (batch.gaveUpAt) continue
           // A retry that is still waiting is left to the timer, which knows when it is due.
-          if (batch.state === "undelivered" && batch.nextTryAt && !batch.gaveUpAt) continue
+          if (batch.state === "undelivered" && batch.nextTryAt) continue
           if (batch.state === "held" || batch.state === "undelivered") void this.send(id, batch.id)
         }
       } catch (error) {
@@ -1411,7 +1412,7 @@ export class Hub {
     for (const batch of this.store.readBatches(id)) {
       if (batch.nudge || batch.state !== "sent" || batch.wake?.via !== "event") continue
       if (batch.pickedAt) continue
-      if (batch.ackedAt) continue
+      if (batch.ackedAt || batch.gaveUpAt) continue
       this.saveBatch(waiting(batch, { delivered: false, reason: NO_LISTENER }))
     }
   }
@@ -1456,6 +1457,7 @@ export class Hub {
     ].map((at) => Date.parse(at))
     for (const batch of this.store.readBatches(id)) {
       if (batch.nudge || batch.state !== "sent" || batch.ackedAt || !batch.sentAt) continue
+      if (batch.wake?.via === "event" && !batch.pickedAt) continue
       const after = Date.parse(batch.sentAt)
       const later = writes.filter((t) => t > after)
       if (later.length === 0) continue
@@ -1655,7 +1657,8 @@ export class Hub {
     for (const batch of this.deliveries.open()) {
       if (batch.nudge || (thread && batch.thread !== thread)) continue
       const ready =
-        (batch.state === "held" && batch.holdUntil <= due) || batch.state === "undelivered"
+        (batch.state === "held" && batch.holdUntil <= due) ||
+        (batch.state === "undelivered" && !batch.gaveUpAt)
       if (ready && this.listenersOf(batch.thread).includes(session)) {
         await this.send(batch.thread, batch.id)
       }
@@ -1676,7 +1679,7 @@ export class Hub {
     if (this.listenerIds(gone).length > 0) return
     for (const batch of this.deliveries.open()) {
       if (batch.nudge || batch.state !== "sent" || batch.listener !== session) continue
-      if ((thread && batch.thread !== thread) || batch.ackedAt) continue
+      if ((thread && batch.thread !== thread) || batch.ackedAt || batch.gaveUpAt) continue
       this.requeue(batch)
       await this.send(batch.thread, batch.id)
     }
@@ -2694,11 +2697,10 @@ const retryFields = (b: Batch): Pick<SentSend, "retryAt" | "gaveUp"> =>
   b.gaveUpAt ? { gaveUp: true } : b.nextTryAt ? { retryAt: b.nextTryAt } : {}
 
 // The batch as waiting for a listener again: it counts no tries until it is routed.
-const waiting = (batch: Batch, wake: WakeResult): Batch => ({
-  ...withoutTries(batch),
-  state: "undelivered",
-  wake,
-})
+const waiting = (batch: Batch, wake: WakeResult): Batch => {
+  const { listener: _listener, sentAt: _sentAt, ...rest } = batch
+  return { ...rest, state: "undelivered", wake }
+}
 
 function withoutTries(batch: Batch): Batch {
   const { tries: _tries, nextTryAt: _nextTryAt, gaveUpAt: _gaveUpAt, ...rest } = batch

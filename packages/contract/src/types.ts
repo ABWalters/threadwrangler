@@ -254,7 +254,7 @@ export type Batch = {
   // When the agent read the batch with get_responses.
   pickedAt?: string
   // Routed to a listening subscription and not yet read: how many tries so far, when the next is
-  // due, and when the hub gave up. Reset by Try again; a batch with no listener counts no tries.
+  // due, and when the hub gave up. Kept when the listener goes; only Try again starts them over.
   tries?: number
   nextTryAt?: string
   gaveUpAt?: string

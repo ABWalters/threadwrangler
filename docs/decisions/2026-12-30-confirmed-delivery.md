@@ -37,6 +37,6 @@
 
 ## Trade-off
 
-- A reply is given out again only while a subscription is open. With no subscription it waits without
-  counting tries, as before.
+- A reply is given out again only while a subscription is open. With no subscription it waits, and the
+  tries it already had are kept, so a listener that comes and goes does not reset the limit.
 - The iOS app shows the old "Not read yet." text until it reads the new fields.

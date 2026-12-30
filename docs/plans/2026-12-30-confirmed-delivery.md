@@ -23,7 +23,8 @@ an unknown state, and an answer is never marked read when nobody read it.
   shows it.
 - **Try again** starts four tries again, so it is the only way a gave-up answer is sent again.
 - **Messages to a chat** use the same schedule and stop after four tries.
-- **No listener.** Nothing is counted. The answer waits for a subscription, as now.
+- **No listener.** The answer waits for a subscription, as now. Losing a listener keeps the tries and any
+  give-up: only Try again starts them over.
 
 ## Phase 2: direct wake (local only, stacked on phase 1)
 
