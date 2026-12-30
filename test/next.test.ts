@@ -23,29 +23,12 @@ const named = (id: string) => ({
 })
 
 describe("nextThread", () => {
-  const entries = [
-    entry("a", "ses_1", true),
-    entry("b", "ses_1", false),
-    entry("c", "ses_2", true),
-    entry("d", "ses_1", true),
-  ]
+  const entries = [entry("a", "ses_1", true), entry("b", "ses_1", false), entry("c", "ses_2", true)]
 
-  test("picks the first thread that needs you, in Home's order", () => {
-    expect(nextThread(entries, [], "x")).toEqual(named("a"))
-  })
-
-  test("skips the thread you are on", () => {
-    expect(nextThread(entries, [], "a")).toEqual(named("c"))
-  })
-
-  test("honours the session filter", () => {
-    expect(nextThread(entries, ["ses_2"], "x")).toEqual(named("c"))
-    expect(nextThread(entries, ["ses_1"], "a")).toEqual(named("d"))
-  })
-
-  test("is null when nothing else needs you", () => {
-    expect(nextThread(entries, ["ses_2"], "c")).toBeNull()
-    expect(nextThread([entry("b", null, false)], [], "x")).toBeNull()
+  test("is the entry the walk chose, and null when the walk has none", () => {
+    expect(nextThread(entries, "c")).toEqual(named("c"))
+    expect(nextThread(entries, null)).toBeNull()
+    expect(nextThread(entries, "gone")).toBeNull()
   })
 })
 

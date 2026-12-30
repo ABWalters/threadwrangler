@@ -37,6 +37,16 @@ list, Next and the To picker's Recent. It ends with the session's last thread th
   through quiet hours.
 - **Related:** [Session](#session), [Thread](#thread).
 
+### Walk
+
+The one order that Previous, Next and Shift+N follow from a thread page. A thread opened from Home
+takes a snapshot of Home's order (pins included); it does not re-sort while you walk. New threads
+join at its end. Next goes to the next thread that needs you, and stops at the end of the walk.
+
+- **Is not:** the Home list, which stays live and re-sorts as threads change.
+- **Replaces:** "Queue" (in docs).
+- **Related:** [Pin](#pin), [Thread](#thread).
+
 ### Server
 
 The Threadwrangler service that stores threads, serves the apps and passes replies to agents. It runs in local mode (`src/`, Bun) or hosted mode (`apps/cloudflare/`, Workers).

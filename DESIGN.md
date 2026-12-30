@@ -175,8 +175,8 @@ changed on a page is marked on the page itself (Changes, below).
   Activity card is open. It is absent on a finished page. When the last question is answered it
   leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
   Reduced motion drops the slides and fades.
-- **Queue.** Everything that needs you, in the order Next reads it. A page keeps its place when
-  you answer it.
+- **Walk.** The threads Next reads, in the order Home showed them when you opened the first one.
+  A page keeps its place when you answer it.
 - **Phone top row.** A page's bar keeps the dot's corner free.
 
 ## Top bar and the owning session
@@ -184,7 +184,7 @@ changed on a page is marked on the page itself (Changes, below).
 - The top bar sits in the same column as the content under it: Home's width on Home, the reading
   column on a page, its earlier versions and Settings.
 - A thread page has one bar, never two rows: back and brand, status pill (not on a finished page),
-  previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Once
+  previous and next in the walk (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Once
   the page's title has scrolled away, it shows under the status, with a rule below the bar. The
   owning session ("title · project", truncated; "ended" or "status unknown" stays visible; else "No
   session") moves into the thread's opened line (see Thread header). On a phone the brand is its

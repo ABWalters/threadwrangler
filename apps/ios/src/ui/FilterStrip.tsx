@@ -5,6 +5,7 @@ import { Link } from "../dashboard/states.tsx"
 import { Icon, T } from "./kit.tsx"
 import { useServers, useServersHome } from "./servers.tsx"
 import { color, pt } from "./theme.ts"
+import { walk } from "./walk.ts"
 
 // What to add on a thread page when the queue has nowhere to go.
 export const alone = (around: { previous: unknown; next: unknown }) =>
@@ -27,7 +28,13 @@ export function FilterStrip({ note, inset }: { note?: string; inset?: boolean })
         <T numberOfLines={1}>{label}</T>
         {!!note && <T style={styles.note}>{note}</T>}
       </Pressable>
-      <Link label="Clear" onPress={home.showAll} />
+      <Link
+        label="Clear"
+        onPress={() => {
+          walk.reset()
+          home.showAll()
+        }}
+      />
     </View>
   )
 }

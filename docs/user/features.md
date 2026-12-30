@@ -237,12 +237,16 @@ is kept on this device. Leave it empty for the name from the address: `garden-sh
 reads "Garden shed".
 
 - Home is one list, newest first. A card names its server while more than one can show. Previous,
-  Next and the **Next** under the reply box go through one queue over all of them: what waits on
-  you, then finished threads you have not read.
+  Next and the **Next** under the reply box go through one walk over all of them. It takes Home's
+  order when you open a thread from Home, and keeps that order while you walk: a thread that moves
+  up Home does not jump. A new thread joins at the end. Next goes to the next thread that needs
+  you, and skips answered, finished, snoozed and archived ones. Previous can go back to any of them.
+  Next stops at the end of the walk; open a thread from Home to start again.
+- Home itself stays live. Going back to Home, or changing the filter or a pin, starts a new walk.
 - The filter offers **Servers** and **Sessions** from every server, and shows whatever any tick
   covers. A session under a ticked server is shown as included. The filter holds for Home, Activity,
-  the queue and its Next until you clear it, also after a restart. A thread opened from a
-  notification or link outside it still opens.
+  the walk and its Next until you clear it, also after a restart. A thread opened from a
+  notification or link outside it still opens; Next then starts at the top of the walk.
 - While filtered, Home's title names the filter, and its chevron opens it. The thread page names the
   filter and offers **Clear** (on iPad, beside the list, or on the page when the list is hidden).
 - A new thread goes to the server of the session you choose.
