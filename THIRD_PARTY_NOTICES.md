@@ -17,5 +17,10 @@ The full licence text, with the copyright notices, is in [`design/fonts/OFL.txt`
 
 ## Not shipped in this repo
 
+- The iOS speech test fetches at build time, and ships in the app, [TinyASR](https://github.com/dkaraush/tinyasr)
+  and its [models](https://huggingface.co/TelegramMessenger/TinyASR) (Apache 2.0, licence copied into
+  the app), with the [Silero VAD](https://github.com/snakers4/silero-vad) model (MIT, Copyright
+  2020-present Silero Team).
+
 - Built output (`dist/`) is not committed. A published build bundles npm dependencies, such as
   `solid-js` and `lucide-solid`; a release that ships a build must add their licence texts here.

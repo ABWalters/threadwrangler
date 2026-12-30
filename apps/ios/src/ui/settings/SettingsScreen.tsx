@@ -4,6 +4,7 @@ import { pauseTimes, type Headline as Words } from "@threadwrangler/core"
 import Constants from "expo-constants"
 import { useEffect, useState } from "react"
 import { Platform, StyleSheet, View } from "react-native"
+import { asrCompare } from "../../../modules/asr-compare/index.ts"
 import { useHub, useStore } from "../hub.tsx"
 import { KeyboardScrollView } from "../KeyboardScrollView.tsx"
 import { IconButton, T } from "../kit.tsx"
@@ -15,9 +16,11 @@ import { Headline } from "./Headline.tsx"
 import { KeyScreen } from "./KeyScreen.tsx"
 import { Languages } from "./Languages.tsx"
 import { PauseUntil } from "./PauseUntil.tsx"
+import { Row, Section } from "./pieces.tsx"
 import { Quiet } from "./Quiet.tsx"
 import { ServerList } from "./ServerList.tsx"
 import { ServerScreen } from "./ServerScreen.tsx"
+import { SpeechTest } from "./SpeechTest.tsx"
 import { useDevice } from "./useDevice.ts"
 import { useSharedQuiet } from "./useSharedQuiet.ts"
 import { WindowEditor } from "./WindowEditor.tsx"
@@ -26,9 +29,9 @@ import { WindowEditor } from "./WindowEditor.tsx"
 // opened from the main page.
 type Sub = "key" | "languages"
 // The pause picker and a quiet window belong to every server.
-type Screen = "main" | "pause" | { window: number } | { server: string; sub?: Sub }
+type Screen = "main" | "pause" | "speech" | { window: number } | { server: string; sub?: Sub }
 
-const TITLES = { key: "OpenAI key", languages: "Languages", pause: "Pause" }
+const TITLES = { key: "OpenAI key", languages: "Languages", pause: "Pause", speech: "Speech test" }
 
 // How often the headline is worked out again while the screen is open.
 const TICK_MS = 15_000
@@ -67,8 +70,8 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
       : open.label.name
     : window
       ? "Quiet hours"
-      : screen === "pause"
-        ? TITLES.pause
+      : screen === "pause" || screen === "speech"
+        ? TITLES[screen]
         : "Settings"
   const back = () => {
     if (screen === "main") return onClose()
@@ -112,6 +115,15 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
           setDefaultBrowser={servers.setDefaultBrowser}
         />
       )}
+      {asrCompare && (
+        <Section title="Experiments">
+          <Row
+            label="Speech test"
+            note="TinyASR beside Apple’s on-device speech"
+            onPress={() => setScreen("speech")}
+          />
+        </Section>
+      )}
       <T style={styles.version}>Threadwrangler {Constants.expoConfig?.version}</T>
     </>
   )
@@ -128,6 +140,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
         </HubScope>
       )
     }
+    if (screen === "speech") return <SpeechTest />
     if (screen === "pause") {
       return (
         <PauseUntil
