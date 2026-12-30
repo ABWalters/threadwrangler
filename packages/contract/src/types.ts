@@ -235,7 +235,14 @@ export type Batch = {
   state: BatchState
   items: number
   prompt: string
-  wake: { delivered: boolean; reason?: string; via?: "event" | "wake" | "pickup" } | null
+  // `session` is set when a direct wake failed in a way that may have been accepted: the retry goes
+  // to that same chat.
+  wake: {
+    delivered: boolean
+    reason?: string
+    via?: "event" | "wake" | "pickup"
+    session?: string
+  } | null
   responses: Response[]
   // When the session was woken; the turn passes to the agent from here.
   sentAt?: string

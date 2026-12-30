@@ -85,8 +85,10 @@ export type HubStore = {
   importAsset(id: string, file: string): string
 }
 
-export type WakeResult = { delivered: boolean; reason?: string }
-export type Waker = (sessionID: string, text: string) => Promise<WakeResult>
+// `refused`: the chat is gone, so the send will not succeed there. Any other failure may have been
+// accepted, and is retried in the same chat with the same `key`, which the server takes only once.
+export type WakeResult = { delivered: boolean; reason?: string; refused?: boolean }
+export type Waker = (sessionID: string, text: string, key: string) => Promise<WakeResult>
 
 export type Probe = { title: string; directory: string; status: SessionStatus }
 export type SessionProbe = (session: string) => Promise<Probe>

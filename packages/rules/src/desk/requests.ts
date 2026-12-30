@@ -203,7 +203,8 @@ export class Requests {
     }
     let wake: WakeResult = { delivered: false, reason: "this server cannot wake a session" }
     try {
-      if (waker) wake = await waker(record.to, requestPrompt(record))
+      if (waker)
+        wake = await waker(record.to, requestPrompt(record), `msg_${record.id}_${record.to}`)
     } catch (error) {
       wake = { delivered: false, reason: (error as Error).message }
     }

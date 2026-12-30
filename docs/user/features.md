@@ -279,7 +279,8 @@ at** a time, and Home says **Not read**. The hub gives it out again at 5, 15 and
 four tries the page says **Not read after 4 tries**, and your phone gets a push if you turned on
 "Needs you" (not during quiet hours). **Try
 again** starts the tries over. A reply that woke a session directly is not marked: the session was
-given your words.
+given your words. If a session could not be woken and the wake may have gone through, the page says
+**Not delivered yet. Trying again at** a time. The same session gets the same message only once.
 
 ## When something looks wrong
 

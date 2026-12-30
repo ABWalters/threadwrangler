@@ -51,10 +51,13 @@ export function SentCard(props: {
     pending()
       .flatMap((s) => (s.retryAt ? [s.retryAt] : []))
       .sort()[0]
-  const unreadTitle = () => {
-    if (gaveUp()) return "Not read after 4 tries."
+  // The heading of an answer that is unread or undelivered, with its next try or its give-up.
+  const failedTitle = (kind: "read" | "delivered") => {
+    const word = kind === "read" ? "Not read" : "Not delivered"
+    if (gaveUp()) return `${word} after 4 tries.`
     const at = retryAt()
-    return at ? `Not read yet. Trying again at ${clock(at)}.` : "Not read yet."
+    if (!at) return kind === "read" ? "Not read yet." : "Not delivered."
+    return `${word} yet. Trying again at ${clock(at)}.`
   }
   const lines = () => pending().flatMap((s) => sentLines(s.items, props.blocks))
   const count = () => pending().reduce((n, s) => n + s.items.length, 0)
@@ -135,7 +138,7 @@ export function SentCard(props: {
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <SentGlyph failed />
           <h3 class="min-w-0 font-serif text-heading font-medium text-foreground">
-            {onlyUnread(props.sends) ? unreadTitle() : "Not delivered."}{" "}
+            {failedTitle(onlyUnread(props.sends) ? "read" : "delivered")}{" "}
             <span class="text-muted-foreground">{why()}</span>
           </h3>
         </div>

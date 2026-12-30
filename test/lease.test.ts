@@ -59,7 +59,7 @@ describe("a thread's lease routes its answers", () => {
 
   test("a failed subagent wake falls back to the main chat", async () => {
     const { hub, woken } = leaseHub(60_000, {
-      sub: { delivered: false, reason: "session gone" },
+      sub: { delivered: false, reason: "session gone", refused: true },
     })
     hub.renewLease("lease", "sub")
     const batch = submitSeen(hub, "lease", [comment])
@@ -72,8 +72,8 @@ describe("a thread's lease routes its answers", () => {
 
   test("when both wakes fail the batch is undelivered", async () => {
     const { hub } = leaseHub(60_000, {
-      sub: { delivered: false, reason: "no sub" },
-      root: { delivered: false, reason: "no root" },
+      sub: { delivered: false, reason: "no sub", refused: true },
+      root: { delivered: false, reason: "no root", refused: true },
     })
     hub.renewLease("lease", "sub")
     const batch = submitSeen(hub, "lease", [comment])

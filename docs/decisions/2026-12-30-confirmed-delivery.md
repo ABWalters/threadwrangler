@@ -15,6 +15,13 @@
   shows it in every mode. Hosted has no push.
 - Try again starts the tries over.
 
+## Direct wake
+
+- A wake that fails for a reason other than a missing chat may have been taken. It is retried in the same
+  chat, with a key the server takes only once, on the same schedule. After four tries it gives up.
+- A missing chat is a refusal: the reply goes to the next chat (the owner), as before.
+- The schedule is kept in the batch and in the hub's next-due time, so a restart keeps it.
+
 ## Why
 
 - A write alone does not show the agent read the reply. The old rule marked every sent reply as
