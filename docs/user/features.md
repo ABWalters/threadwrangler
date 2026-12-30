@@ -116,8 +116,8 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
 
 ## Goal and milestones
 
-For work of several steps, the agent gives a thread a goal and up to 12 milestones. Home shows one
-piece for each milestone and a count. The page's line under the status line opens to the goal and the list. The
+For work of several steps, the agent gives a thread a goal and up to 12 milestones. Home rings the
+thread's orb with one arc for each milestone: done, current or still to come. The page's line under the status line opens to the goal and the list. The
 list folds to the strip while something needs you. A milestone under way goes hollow when
 the thread goes quiet. A finished thread says what was left open. Only the agent edits them: to
 change one, comment or reply. Reaching one sends no notification. An agent that adds several steps
@@ -125,7 +125,8 @@ to a thread with no milestones is reminded once to set them. The goal and milest
 
 ## Status line
 
-Each Home card and page shows the agent's latest note, with its age. If the agent changed the
+Each Home row and page shows the agent's latest note, with its age. A row marks what needs you with
+a count, or with a dot when only changes wait; a changed title is bold. If the agent changed the
 thread's one-line summary after that note, the line shows the summary. Once an agent has written
 nothing for 30 minutes on its turn, the line turns grey and gives the time of the last word, next to
 **Nudge**. After you send, the page shows what you sent until the agent writes.
@@ -236,7 +237,7 @@ thread's bar. To rename one, open it in Settings and type in **Name** (up to 24 
 is kept on this device. Leave it empty for the name from the address: `garden-shed.example.net`
 reads "Garden shed".
 
-- Home is one list, newest first. A card names its server while more than one can show. Previous,
+- Home is one list, newest first. A row names its server while more than one can show. Previous,
   Next and the **Next** under the reply box go through one walk over all of them. It takes Home's
   order when you open a thread from Home, and keeps that order while you walk: a thread that moves
   up Home does not jump. A new thread joins at the end. Next goes to the next thread that needs

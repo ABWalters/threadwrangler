@@ -2,45 +2,23 @@
 // behind pill tabs (You, Agent), and the Today rail with the latest note of each thread. A view over the core's Home controller
 // (packages/core/src/home.ts): what Home shows and does is decided there.
 
-import type {
-  HomeEntry,
-  KnownSession,
-  SessionSummary,
-  Stale,
-  ThreadState,
-} from "@threadwrangler/contract"
-import {
-  backLine,
-  backUnseen,
-  HOME_TABS,
-  type HomeSnapshot,
-  type HomeTab,
-  rowModel,
-  withStarting,
-} from "@threadwrangler/core"
+import type { KnownSession } from "@threadwrangler/contract"
+import { HOME_TABS, type HomeSnapshot, type HomeTab, withStarting } from "@threadwrangler/core"
 import { For, Show } from "solid-js"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { AwayLinks, AwayList, AwayRow } from "./components/Away.tsx"
-import { NudgeButton } from "./components/NudgeButton.tsx"
-import { Orb } from "./components/Orb.tsx"
+import { MailRowView } from "./components/MailRow.tsx"
 import { RequestCard } from "./components/RequestCard.tsx"
-import { ShelfCard } from "./components/ShelfCard.tsx"
-import { ShelfIcon } from "./components/ShelfIcon.tsx"
 import { Snackbar } from "./components/Snackbar.tsx"
 import { Feed } from "./components/Updates.tsx"
-import { Icon, Status } from "./components/ui.tsx"
-import { WorkSpinner } from "./components/WorkInProgress.tsx"
-import { pageHref } from "./panel.ts"
-import { storage } from "./platform.ts"
+import { Icon } from "./components/ui.tsx"
 import { SessionFilter } from "./SessionFilter.tsx"
 import { TopBar } from "./Shell.tsx"
 import { StartPill } from "./StartPill.tsx"
-import { notSent } from "./sends.ts"
 import { pinChat } from "./shelf.ts"
 import { state as start } from "./startDraft.ts"
 import { useHome } from "./useHome.ts"
 import "./shelf.css"
-import { PlanStrip } from "./Plan.tsx"
 
 // `session` is the side panel's: the same Home, filtered to that one session, with its pills and
 // composer. The panel draws its own bar, and has no rail, filter or settings.
@@ -115,7 +93,7 @@ export function Home(props: { session?: KnownSession }) {
               <div class="mt-5 flex flex-col gap-2.5">
                 <For each={state().fresh}>
                   {(entry) => (
-                    <Row
+                    <MailRowView
                       entry={entry}
                       now={state().now}
                       sessions={state().sessions}
@@ -270,7 +248,7 @@ function Cards(props: {
     <div class="mt-5 flex flex-col gap-2.5">
       <For each={props.state.shown}>
         {(entry) => (
-          <Row
+          <MailRowView
             entry={entry}
             now={props.state.now}
             sessions={props.state.sessions}
@@ -301,7 +279,7 @@ function Cards(props: {
           </h2>
           <For each={props.state.finished}>
             {(entry) => (
-              <Row
+              <MailRowView
                 entry={entry}
                 now={props.state.now}
                 sessions={props.state.sessions}
@@ -331,124 +309,5 @@ function NeedsEmpty(props: { moving: number; onChoose: (tab: HomeTab) => void })
         </button>
       </Show>
     </div>
-  )
-}
-
-// One thread: the whole card is the link and the hover surface. The title (with its status, badges
-// and the status line's age), then the status line, clamped to two lines.
-function Row(props: {
-  entry: HomeEntry
-  now: number
-  sessions: SessionSummary[]
-  reread: () => void
-}) {
-  const w = () => props.entry.thread
-  const card = () => rowModel(props.entry, props.now)
-  const back = () => backUnseen(w(), storage)
-  const owner = w().owner
-  const chat = owner
-    ? {
-        session: owner,
-        title: props.sessions.find((s) => s.id === owner)?.title ?? "this chat",
-        pinned: props.entry.pinned,
-      }
-    : undefined
-  return (
-    <ShelfCard id={w().id} title={w().title} reread={props.reread} pin={chat}>
-      <a
-        draggable={false}
-        href={pageHref(w().id)}
-        class="home-card flex gap-3.5 rounded-lg border border-border bg-card p-4 text-card-foreground no-underline shadow-card transition-colors hover:bg-accent"
-      >
-        <Tile id={w().id} state={card().orb} />
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-2.5">
-            <Show when={props.entry.pinned}>
-              <span class="pin-mark" role="img" aria-label="Pinned">
-                <Icon name="pin" class="size-3.5" />
-              </span>
-            </Show>
-            <span class="row-title truncate text-strong font-semibold">{w().title}</span>
-            <Show when={card().working}>
-              <WorkSpinner />
-            </Show>
-            <Show when={card().blocked}>
-              <Status display={card().display} />
-            </Show>
-            <Show when={card().isNew}>
-              <span class="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
-                <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
-                New
-              </span>
-            </Show>
-            <Show when={card().updated}>
-              <span class="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap text-caption text-agent-ink">
-                <span class="size-2 rounded-full bg-agent" aria-hidden="true" />
-                {card().updated}
-              </span>
-            </Show>
-            <span class="ml-auto flex shrink-0 items-center gap-2.5 self-start">
-              <Show when={card().needs}>
-                <span class="inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-agent px-2.5 text-caption text-agent-ink">
-                  <span class="size-2 shrink-0 rounded-full bg-agent" aria-hidden="true" />
-                  {/* The narrow side panel shows the number alone. */}
-                  <span>
-                    {props.entry.needsYou}
-                    <span class="row-need-words">{card().needs?.replace(/^\d+/, "")}</span>
-                  </span>
-                </span>
-              </Show>
-              <time data-time class="text-small text-muted-foreground tabular-nums">
-                {card().age}
-              </time>
-            </span>
-          </div>
-          <Show when={notSent(w().id)}>
-            {(line) => <p class="mt-1 truncate text-body text-destructive">{line()}</p>}
-          </Show>
-          <Show when={!notSent(w().id)}>
-            <p
-              class="mt-1 line-clamp-2 break-words text-body"
-              classList={{
-                "text-agent-ink": card().sending,
-                "text-muted-foreground": card().old,
-                "text-foreground": !card().sending && !card().old,
-              }}
-              title={card().line}
-            >
-              {card().line}
-            </p>
-          </Show>
-          <Show when={card().plan}>{(plan) => <PlanStrip plan={plan()} class="mt-2" />}</Show>
-          <Show when={back()}>
-            {(b) => (
-              <p class="mt-1.5 flex items-center gap-1.5 text-small text-foreground">
-                <ShelfIcon name={b().from === "archive" ? "box" : "clock"} />
-                {backLine(b())[0]}
-                <span class="text-muted-foreground">· {backLine(b())[1]}</span>
-              </p>
-            )}
-          </Show>
-          <Show when={props.entry.stale && w().state !== "finished"}>
-            <div class="mt-1.5">
-              <NudgeButton
-                thread={w().id}
-                stale={props.entry.stale as Stale}
-                nudge={props.entry.nudge}
-              />
-            </div>
-          </Show>
-        </div>
-      </a>
-    </ShelfCard>
-  )
-}
-
-// The thread's own grain orb, in its state's motion.
-function Tile(props: { id: string; state: ThreadState }) {
-  return (
-    <span class="mt-px flex shrink-0 items-center justify-center">
-      <Orb size={32} id={props.id} state={props.state} />
-    </span>
   )
 }

@@ -263,7 +263,8 @@ describe("the request card", () => {
     await mount()
     await until(() => container.textContent?.includes("Elevation chart") ?? false)
     expect(container.textContent).not.toContain("Waiting for")
-    expect(container.textContent).toContain("New")
+    // The row marks a new thread with a dot and a bold title; its spoken label says New.
+    expect(container.querySelector('[aria-label*="New"]')).not.toBeNull()
 
     // Once the user has opened it, it is a plain card in its tab: not at the top, no New.
     ;(state.home[0] as HomeEntry).changes = { opened: true, fresh: 0, updated: 0 }
@@ -274,7 +275,7 @@ describe("the request card", () => {
     expect(container.textContent).not.toContain("Elevation chart")
     dom.win.location.hash = "#moving"
     await until(() => container.textContent?.includes("Elevation chart") ?? false)
-    expect(container.textContent).not.toContain("New")
+    expect(container.querySelector('[aria-label*="New"]')).toBeNull()
     dom.win.location.hash = ""
   })
 
