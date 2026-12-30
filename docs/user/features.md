@@ -247,8 +247,8 @@ reads "Garden shed".
   covers. A session under a ticked server is shown as included. The filter holds for Home, Activity,
   the walk and its Next until you clear it, also after a restart. A thread opened from a
   notification or link outside it still opens; Next then starts at the top of the walk.
-- While filtered, Home's title names the filter, and its chevron opens it. The thread page names the
-  filter and offers **Clear** (on iPad, beside the list, or on the page when the list is hidden).
+- While filtered, Home's title names the filter, and its chevron opens it. A thread page does not
+  name the filter; Previous and Next still follow the filtered walk. Clear the filter from Home.
 - A new thread goes to the server of the session you choose.
 - An offline server keeps showing what it showed last, and Next steps over it. A signed-out server's
   threads are hidden until you sign in; what you had typed stays on the device.

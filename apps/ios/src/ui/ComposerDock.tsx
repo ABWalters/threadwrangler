@@ -1,4 +1,4 @@
-// The reply composer under a thread's page, or the comment box the page asks for, with the send's
+// The reply composer under a thread's page, or the comment box the page asks for, with the
 // snackbar over it. The web view's page and the native one both sit on it.
 
 import type { PageState } from "@threadwrangler/contract"

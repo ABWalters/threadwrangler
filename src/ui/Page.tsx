@@ -13,7 +13,6 @@ import {
   commentPlace,
   composerModel,
   createWalk,
-  FILTER_KEY,
   filterEntries,
   finishedAt,
   finishedTook,
@@ -26,8 +25,6 @@ import {
   pageWorking,
   pendingCount,
   readsFor,
-  searchWith,
-  sessionNames,
   shortcutFor,
   unmentioned,
   workCards,
@@ -69,7 +66,6 @@ import { createChanges } from "./changes.ts"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { ChangesPill } from "./components/ChangesPill.tsx"
 import { DoneList } from "./components/DoneList.tsx"
-import { FilterStrip } from "./components/FilterStrip.tsx"
 import { FinishCard } from "./components/FinishCard.tsx"
 import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
@@ -94,7 +90,7 @@ import { createFileAddress } from "./files/address.ts"
 import { FileRows, FilesContext } from "./files/FileRows.tsx"
 import { Reader } from "./files/Reader.tsx"
 import { ReaderFoot } from "./files/ReaderFoot.tsx"
-import { chosenSessions, filterChanged } from "./filter.ts"
+import { chosenSessions } from "./filter.ts"
 import { coalesce } from "./live.ts"
 import { PageLoader } from "./loader/PageLoader.tsx"
 import { NativeComments } from "./NativeComments.tsx"
@@ -102,7 +98,7 @@ import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
 import { createWebPage } from "./pageController.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
-import { storage, tabStorage } from "./platform.ts"
+import { tabStorage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
@@ -208,20 +204,6 @@ export function Page(props: { id: string }) {
     home() ? walk.neighbours(props.id, visible()) : { previous: null, next: null },
   )
   const next = createMemo(() => nextThread(visible(), around().next))
-  // Said on the page while it narrows the queue; the panel and the desk's list say their own.
-  const filtered = () => {
-    const picked = inDesk || panelSession() !== null ? [] : chosenSessions()
-    return picked.length > 0 ? sessionNames(picked, home()?.sessions ?? []) : ""
-  }
-  const showAll = () => {
-    storage.set(FILTER_KEY, "[]")
-    history.replaceState(
-      history.state,
-      "",
-      `${location.pathname}${searchWith(location.search, [])}${location.hash}`,
-    )
-    filterChanged()
-  }
   // Blocks that arrived or changed while this page was open, for the arrival motion (1.2 s).
   const [arrivals, setArrivals] = createSignal<Record<string, "new" | "updated">>({})
   const versions = new Map<string, number>()
@@ -449,11 +431,6 @@ export function Page(props: { id: string }) {
                 menu={null}
               />
               <div class="thread-top">
-                <FilterStrip
-                  names={filtered()}
-                  alone={!!home() && !around().previous && !around().next}
-                  onClear={showAll}
-                />
                 <div class="page-single">
                   <div class="page-column min-w-0">
                     <ThreadHead
@@ -570,11 +547,6 @@ export function Page(props: { id: string }) {
                   }
                 />
                 <div class="thread-top">
-                  <FilterStrip
-                    names={filtered()}
-                    alone={!!home() && !around().previous && !around().next}
-                    onClear={showAll}
-                  />
                   <div class="page-single">
                     <div class="page-column min-w-0">
                       <ThreadHead

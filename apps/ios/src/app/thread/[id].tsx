@@ -15,11 +15,9 @@ import { useEffect, useRef, useState } from "react"
 import { ActionSheetIOS, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { pageMenu } from "../../dashboard/actions.ts"
-import { Snack } from "../../dashboard/Snack.tsx"
 import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import type { Head } from "../../page/NativeThread.tsx"
-import { alone, FilterStrip } from "../../ui/FilterStrip.tsx"
 import { useHub, useStore } from "../../ui/hub.tsx"
 import { headingServer, PageHeading } from "../../ui/PageHeading.tsx"
 import { HubScope, useServers, useServersHome } from "../../ui/servers.tsx"
@@ -185,8 +183,6 @@ function Page({ id }: { id: string }) {
           />
         )}
       </Stack.Toolbar>
-      <Snack sends={false} />
-      {!reading && <FilterStrip inset note={alone(around)} />}
       <ThreadPage
         key={loads}
         id={id}
