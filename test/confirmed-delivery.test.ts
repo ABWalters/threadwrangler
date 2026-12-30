@@ -142,3 +142,32 @@ test("a holder that renewed its lease in the last 5 minutes holds the re-send, w
   expect((await poll(first.cursor)).seqs).toHaveLength(1)
   expect(view().sends[0]?.retryAt).toBeUndefined()
 })
+
+test("a restart does not confirm an answer that nobody read", async () => {
+  const { hub, root, later, view } = await answered()
+  later(1)
+  hub.putBlock("late", "note", "Looking into it.")
+  const restarted = new Hub(new Store(root), async () => ({ delivered: true }), {
+    holdMs: 0,
+    now: () => new Date(Date.parse("2026-12-30T10:20:00Z")),
+  })
+  await restarted.flushHeld()
+  expect(restarted.view("late").sends[0]?.ackedAt).toBeNull()
+  expect(view().sends).toHaveLength(1)
+})
+
+test("a gave-up answer is not sent again when a listener comes back, only by Try again", async () => {
+  const { hub, batch, later, poll } = await answered()
+  let cursor = (await poll("0")).cursor
+  for (const wait of [5, 15, 60]) {
+    later(wait)
+    cursor = (await poll(cursor)).cursor
+  }
+  later(60)
+  expect((await poll(cursor)).seqs).toEqual([])
+
+  await hub.unlisten("sub_1")
+  await hub.listen("sub_2", scope)
+  expect((await poll(cursor)).seqs).toEqual([])
+  expect(hub.getBatch(batch.id)?.gaveUpAt).toBeTruthy()
+})
