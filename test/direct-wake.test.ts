@@ -115,3 +115,42 @@ test("a restart keeps the schedule: nothing goes before its time, and the retry 
   ])
   expect(server.prompts).toHaveLength(1)
 })
+
+test("the local timer runs the retry at its time, without anything else calling the hub", async () => {
+  const { batch, later, server, hub } = fixture(() => lostNotTaken)
+  const timers: { run: () => void; wait: number }[] = []
+  const real = globalThis.setTimeout
+  globalThis.setTimeout = ((run: () => void, wait: number) => {
+    timers.push({ run, wait })
+    return 0
+  }) as unknown as typeof setTimeout
+  try {
+    await hub.runDue()
+  } finally {
+    globalThis.setTimeout = real
+  }
+  expect(timers.map((t) => t.wait)).toEqual([5 * MINUTE])
+
+  later(5)
+  timers[0]?.run()
+  await new Promise((done) => real(done, 0))
+  expect(server.calls.map((c) => c.key)).toEqual([
+    `msg_${batch.id}_ses_owner`,
+    `msg_${batch.id}_ses_owner`,
+  ])
+})
+
+test("a retry whose chat is gone goes on to the owner", async () => {
+  const { hub, batch, later, server } = fixture((call) => {
+    if (call === 1) return lostNotTaken
+    if (call === 2) return { result: { delivered: false, refused: true }, accepted: false }
+    return { result: { delivered: true }, accepted: true }
+  })
+  hub.renewLease("late", "ses_sub")
+  await hub.runDue()
+  later(5)
+  await hub.runDue()
+  expect(server.calls.map((c) => c.session)).toEqual(["ses_sub", "ses_sub", "ses_owner"])
+  expect(server.calls[2]?.key).toBe(`msg_${batch.id}_ses_owner`)
+  expect(hub.getBatch(batch.id)).toMatchObject({ state: "sent", wake: { delivered: true } })
+})

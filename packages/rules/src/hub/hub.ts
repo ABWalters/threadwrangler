@@ -1393,8 +1393,11 @@ export class Hub {
             continue
           }
           if (batch.gaveUpAt) continue
-          // A retry that is still waiting is left to the timer, which knows when it is due.
-          if (batch.state === "undelivered" && batch.nextTryAt) continue
+          // A retry that is still waiting gets its timer back; it is not sent before it is due.
+          if (batch.state === "undelivered" && batch.nextTryAt) {
+            this.armRetry(id, batch.id, batch.nextTryAt)
+            continue
+          }
           if (batch.state === "held" || batch.state === "undelivered") void this.send(id, batch.id)
         }
       } catch (error) {
@@ -1548,24 +1551,29 @@ export class Hub {
     }
     const holder = this.freshHolder(this.page(thread))
     const routes: { session: string; line: string }[] = []
-    // A retry of a wake that may have been accepted goes to the same chat: one prompt per chat.
-    const pinned = batch.tries !== undefined ? batch.wake?.session : undefined
-    if (pinned) {
-      routes.push({ session: pinned, line: routeLine("Main") })
-    } else {
-      if (holder && holder !== owner) {
-        routes.push({ session: holder, line: routeLine("Subagent") })
-      }
-      if (owner) {
-        routes.push({
-          session: owner,
-          line: routeLine(routes.length > 0 ? "Fallback" : "Main"),
-        })
-      }
+    if (holder && holder !== owner) {
+      routes.push({ session: holder, line: routeLine("Subagent") })
     }
+    if (owner) {
+      routes.push({
+        session: owner,
+        line: routeLine(routes.length > 0 ? "Fallback" : "Main"),
+      })
+    }
+    // A retry of a wake that may have been accepted tries the same chat first: its key is taken there.
+    const pinned = batch.tries !== undefined ? batch.wake?.session : undefined
+    const ordered = pinned
+      ? [
+          {
+            session: pinned,
+            line: routes.find((r) => r.session === pinned)?.line ?? routeLine("Main"),
+          },
+          ...routes.filter((r) => r.session !== pinned),
+        ]
+      : routes
     let wake: WakeResult = { delivered: false, reason: NO_OWNER }
-    let chat = routes[0]?.session ?? ""
-    for (const route of routes) {
+    let chat = ordered[0]?.session ?? ""
+    for (const route of ordered) {
       const text = batch.nudge ? batch.prompt : withRoute(batch.prompt, route.line)
       chat = route.session
       wake = await this.wakeSafely(route.session, text, messageKey(batch.id, route.session))
@@ -1577,7 +1585,7 @@ export class Hub {
     if (!this.store.listIds().includes(thread)) return
     const state = wake.delivered ? "sent" : "undelivered"
     const sentAt = wake.delivered ? this.stamp().toISOString() : undefined
-    const unknown = routes.length > 0 && !wake.delivered && !wake.refused && !batch.nudge
+    const unknown = ordered.length > 0 && !wake.delivered && !wake.refused && !batch.nudge
     const stored = wake.delivered
       ? { ...wake, via: "wake" as const }
       : unknown
@@ -1587,6 +1595,7 @@ export class Hub {
     const tries = (batch.tries ?? 0) + 1
     const nextTryAt = new Date(this.stamp().getTime() + waitAfter(tries)).toISOString()
     this.saveBatch(unknown ? { ...kept, tries, nextTryAt } : kept)
+    if (unknown) this.armRetry(thread, batchId, nextTryAt)
     // The agent may have written while the wake was in flight; that write acknowledges this send.
     if (wake.delivered && (this.writes.get(thread) ?? 0) !== writes) this.acknowledge(thread)
     this.changed(thread, { id: batchId, state })
@@ -1806,9 +1815,31 @@ export class Hub {
     for (const batch of this.deliveries.open()) {
       if (batch.state !== "undelivered" || !batch.nextTryAt || batch.gaveUpAt) continue
       if (Date.parse(batch.nextTryAt) > now) continue
-      if ((batch.tries ?? 0) >= MAX_TRIES) this.giveUp(batch)
-      else await this.send(batch.thread, batch.id)
+      await this.retryOne(batch.thread, batch.id)
     }
+  }
+
+  // Runs one due retry: another try, or the give-up once the tries are spent. A timer from an
+  // earlier try finds the batch not yet due and does nothing.
+  private async retryOne(thread: string, batchId: string): Promise<void> {
+    const batch = this.store.readBatches(thread).find((b) => b.id === batchId)
+    if (batch?.state !== "undelivered" || !batch.nextTryAt || batch.gaveUpAt) return
+    if (Date.parse(batch.nextTryAt) > this.now().getTime()) return
+    if ((batch.tries ?? 0) >= MAX_TRIES) this.giveUp(batch)
+    else await this.send(thread, batchId)
+  }
+
+  // Local servers keep a timer for the next try, as they do for a hold.
+  private armRetry(thread: string, batchId: string, at: string): void {
+    const wait = Math.max(0, Date.parse(at) - this.now().getTime())
+    this.holds.set(
+      batchId,
+      setTimeout(() => {
+        this.retryOne(thread, batchId).catch((error) =>
+          this.note({ event: "error", where: "retry", thread, batch: batchId }, error),
+        )
+      }, wait),
+    )
   }
 
   // Sends an undelivered or unread batch again, now. Its items stay on the page. Any other batch
