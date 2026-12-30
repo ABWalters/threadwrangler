@@ -1,16 +1,15 @@
 // A thread's page drawn by the app, over the core's page controller, with the same composer,
 // Send and Undo as under the web page.
-import type { Thread } from "@threadwrangler/contract"
+import type { HomeEntry, Thread } from "@threadwrangler/contract"
 import {
   assetsUrl,
   createPage,
   dropNoticeText,
+  openingHead,
   type PageHead,
   pageHead,
 } from "@threadwrangler/core"
-import * as Linking from "expo-linking"
 import { useFocusEffect } from "expo-router"
-import * as WebBrowser from "expo-web-browser"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AccessibilityInfo,
@@ -21,17 +20,21 @@ import {
 } from "react-native"
 import { useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
+import { Snack } from "../dashboard/Snack.tsx"
 import { dockHasKeyboard, pageBottom } from "../logic/composer-layout.ts"
+import { openLink } from "../native/open-link.ts"
 import { ComposerDock, useCommentBox } from "../ui/ComposerDock.tsx"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { type KeyboardScroll, KeyboardScrollView } from "../ui/KeyboardScrollView.tsx"
 import { PageLoader } from "../ui/PageLoader.tsx"
+import { color, sheetShadow } from "../ui/theme.ts"
 import { ArchiveBody } from "./ArchiveBody.tsx"
 import { ChangesPill } from "./ChangesPill.tsx"
+import { column, SHEET_GAP } from "./column.ts"
 import { Page } from "./context.ts"
 import { follow } from "./links.ts"
 import { PageBody } from "./PageBody.tsx"
+import { PageTop } from "./PageTop.tsx"
 import { Reader } from "./Reader.tsx"
 import { useReading } from "./use-reading.ts"
 
@@ -43,6 +46,8 @@ export type Head = PageHead & { thread: Thread; openEarlier: () => void; past: b
 type Props = {
   id: string
   title?: string
+  // This thread's Home row, when this device has it: the header while the page opens.
+  entry?: HomeEntry
   onHome: () => void
   // `server` is given for a thread on another one.
   onPage: (id: string, server?: string) => void
@@ -51,7 +56,10 @@ type Props = {
   onHead?: (head: Head | null) => void
 }
 
-export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: Props) {
+export function NativeThread({ id, title, entry, onHome, onPage, onReading, onHead }: Props) {
+  // The header while the page opens, from the Home row; the cover starts under it.
+  const known = openingHead(entry)
+  const [headBottom, setHeadBottom] = useState(0)
   const hub = useHub()
   const reply = hub.reply(id)
   const page = useMemo(
@@ -74,7 +82,6 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
   const [height, setHeight] = useState(0)
   const [covered, setCovered] = useState(true)
   const uncover = useCallback(() => setCovered(false), [])
-  const sent = useSendPill(id)
 
   // A jump follows its block while the page still moves (folds open above it), until a drag.
   const scroll = useRef<KeyboardScroll>(null)
@@ -121,10 +128,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
     else if (target.to === "anchor") page.showAnchor(target.id)
     else if (target.to === "home") onHome()
     else if (target.to === "page") onPage(target.id)
-    else if (target.to === "outside") {
-      const open = target.url.startsWith("mailto:") ? Linking.openURL : WebBrowser.openBrowserAsync
-      open(target.url).catch(() => {})
-    }
+    else if (target.to === "outside") openLink(target.url).catch(() => {})
   }
   const asset = useCallback(
     (name: string) => `${assetsUrl(hub.origin, id)}/${encodeURIComponent(name)}`,
@@ -261,6 +265,8 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
       }}
     >
       <View style={styles.page}>
+        {/* The sheet goes on behind the composer. */}
+        <View style={[styles.foot, { height: typing ? 0 : bottom }]} />
         <View
           ref={frame}
           collapsable={false}
@@ -286,14 +292,33 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             }
           >
             {archive ? (
-              <ArchiveBody id={archive} onBack={() => setArchive(null)} />
+              <View style={[column, styles.archive]}>
+                <ArchiveBody id={archive} onBack={() => setArchive(null)} />
+              </View>
             ) : (
-              <PageBody
-                snapshot={snapshot}
-                onPlace={onPlace}
-                onTop={(bottom) => (top.current = bottom)}
-                onSheet={(y) => (sheetTop.current = y)}
-              />
+              <>
+                {!snapshot.view && (
+                  <PageTop
+                    onLayout={(bottom) => {
+                      top.current = bottom
+                      setHeadBottom(bottom)
+                    }}
+                    thread={entry?.thread ?? null}
+                    head={known?.head ?? null}
+                    note={entry?.latestNote ?? undefined}
+                    stale={entry?.stale ?? null}
+                    finishedAt={null}
+                    words
+                    server={null}
+                  />
+                )}
+                <PageBody
+                  snapshot={snapshot}
+                  onPlace={onPlace}
+                  onTop={(bottom) => (top.current = bottom)}
+                  onSheet={(y) => (sheetTop.current = y)}
+                />
+              </>
             )}
           </KeyboardScrollView>
           {!archive && !reading && !box && keyboard === 0 && (
@@ -315,6 +340,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
             <PageLoader
               id={id}
               title={title}
+              top={headBottom}
               opening={opening}
               onRetry={page.retryOpening}
               onChange={() => void hub.change()}
@@ -325,7 +351,7 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
         <ComposerDock
           reply={reply}
           shown={shown}
-          snack={sent && <SendSnack {...sent} />}
+          snack={<Snack here={id} />}
           onHeight={setHeight}
           onFocusChange={setDockFocused}
           onHome={onHome}
@@ -338,5 +364,14 @@ export function NativeThread({ id, title, onHome, onPage, onReading, onHead }: P
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  content: { padding: 16, paddingBottom: 40, maxWidth: 720, width: "100%", alignSelf: "center" },
+  foot: {
+    position: "absolute",
+    left: SHEET_GAP,
+    right: SHEET_GAP,
+    bottom: 0,
+    backgroundColor: color.background,
+    ...sheetShadow,
+  },
+  content: { flexGrow: 1 },
+  archive: { paddingTop: 16, paddingBottom: 40 },
 })

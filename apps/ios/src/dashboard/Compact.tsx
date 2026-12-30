@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useStore } from "../ui/hub.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color } from "../ui/theme.ts"
+import { walk } from "../ui/walk.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { HomeTitle } from "./HomeTitle.tsx"
 import { List } from "./List.tsx"
@@ -24,12 +25,12 @@ export function Compact() {
   const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
   // Coming back from a page: what it changed is read again.
   const { refresh } = servers.home
-  // Being on Home also ends the walk through the queue.
+  // Being on Home also ends the walk: the next thread opened from here starts a new one.
   useFocusEffect(
     useCallback(() => {
       refresh()
-      servers.queue.end()
-    }, [refresh, servers.queue]),
+      walk.reset()
+    }, [refresh]),
   )
   // A page that was beside the list when the window became narrow stays on screen.
   const selected = useStore(servers.selection)

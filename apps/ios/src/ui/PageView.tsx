@@ -6,19 +6,18 @@
 import { reply as bridgeReply } from "@threadwrangler/contract"
 import { createOpening, createStore, type Reply, type ReplyState } from "@threadwrangler/core"
 import { getRandomBytes } from "expo-crypto"
-import * as Linking from "expo-linking"
-import * as WebBrowser from "expo-web-browser"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { StyleSheet, View } from "react-native"
 import { useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
-import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
+import { Snack } from "../dashboard/Snack.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
 import { hideChrome, isReading, type Move, move, shellLoader } from "../logic/chrome.ts"
 import { pageBottom } from "../logic/composer-layout.ts"
 import { canOpenOutside, decide, isHubPage } from "../logic/links.ts"
 import { perform } from "../native/actions.ts"
+import { openLink } from "../native/open-link.ts"
 import { ComposerDock, useCommentBox } from "./ComposerDock.tsx"
 import { useHub, useStore } from "./hub.tsx"
 import { PageLoader } from "./PageLoader.tsx"
@@ -28,8 +27,7 @@ const newSecret = () =>
 
 function openOutside(url: string) {
   if (!canOpenOutside(url)) return
-  const open = url.startsWith("mailto:") ? Linking.openURL : WebBrowser.openBrowserAsync
-  open(url).catch(() => {})
+  openLink(url).catch(() => {})
 }
 
 // Stands in until a page speaks.
@@ -131,8 +129,6 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
     }
   }
   const here = idOf(address) ?? null
-  const sent = useSendPill(here)
-  const snack = sent && <SendSnack {...sent} />
   const id = idOf(address)
   const reading = isReading(address)
   useEffect(() => onReading?.(reading), [reading, onReading])
@@ -233,7 +229,7 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
       <ComposerDock
         reply={reply}
         shown={shown}
-        snack={snack}
+        snack={<Snack here={here} />}
         onHeight={setHeight}
         onHome={onHome}
         onPage={onPage}

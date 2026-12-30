@@ -1,11 +1,17 @@
 // iPad: the list beside the page. It opens on Today.
-import { entryKey, threadKey } from "@threadwrangler/core"
+import {
+  entryKey,
+  leavingTo,
+  openingHead,
+  queueEntries,
+  splitKey,
+  threadKey,
+} from "@threadwrangler/core"
 import { router, Stack, useFocusEffect } from "expo-router"
 import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { Head } from "../page/NativeThread.tsx"
-import { alone, FilterStrip } from "../ui/FilterStrip.tsx"
 import { useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
 import { headingServer, PageHeading } from "../ui/PageHeading.tsx"
@@ -14,6 +20,7 @@ import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { ThreadPage } from "../ui/ThreadPage.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
 import { useQueue } from "../ui/useQueue.ts"
+import { walk } from "../ui/walk.ts"
 import { pageMenu } from "./actions.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { HomeTitle } from "./HomeTitle.tsx"
@@ -39,8 +46,17 @@ export function Wide() {
     setSettings(false)
     servers.selection.set({ server, id })
   }
+  // Put away or done from the menu: the walk's next thread opens beside the list; else Home.
+  const leave = () => {
+    if (!open) return clear()
+    const key = threadKey(open.server, open.id)
+    const to = leavingTo(walk, queueEntries(state), key)
+    if (!to) return clear()
+    const at = splitKey(to)
+    select(at.server, at.id)
+  }
   const clear = () => {
-    servers.queue.end()
+    walk.reset()
     setSettings(false)
     servers.selection.set(null)
   }
@@ -51,13 +67,24 @@ export function Wide() {
   const around = useQueue(open?.server ?? "", open?.id ?? "")
   const key = open ? threadKey(open.server, open.id) : null
   const hub = open ? servers.entry(open.server)?.hub : undefined
-  const listed = [...state.all, ...state.away].find((e) => entryKey(e) === key)?.thread
+  const row = [...state.all, ...state.away].find((e) => entryKey(e) === key)
+  const listed = row?.thread
   const thread = head?.thread ?? listed
+  // Until the page speaks, its bar takes what Home knows of it (as on the phone). With the web page
+  // (native pages off) the page draws its own bar, so this one stays away.
+  const native = useStore(hub?.nativePage ?? servers.nativePage)
+  const known = openingHead(row)
+  const bar: Head | null = !native
+    ? null
+    : (head ??
+      (listed && known
+        ? { ...known.head, thread: listed, openEarlier: () => {}, past: false }
+        : null))
   useLeave(open?.server ?? null, open?.id ?? null, thread?.title ?? "")
   const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <View style={[styles.screen, head && styles.tinted, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false }} />
       {side && (
         <View style={[styles.side, { marginBottom: Math.max(insets.bottom, 10) }]}>
@@ -100,7 +127,7 @@ export function Wide() {
             <HomeTitle state={state} filters={filters} />
             <List open={key} onOpen={select} />
           </ScrollView>
-          <Snack sends={!open} />
+          {!open && <Snack />}
           <BottomBar />
         </View>
       )}
@@ -117,8 +144,8 @@ export function Wide() {
                   onPress={() => setSide(true)}
                 />
               )}
-              {head ? (
-                <PageHeading head={head} wide {...headingServer(servers, open.server)} />
+              {bar ? (
+                <PageHeading head={bar} wide {...headingServer(servers, open.server)} />
               ) : (
                 <View style={styles.grow} />
               )}
@@ -143,18 +170,18 @@ export function Wide() {
                   onPress={() =>
                     pageMenu(hub, thread, {
                       reload: () => setLoads((n) => n + 1),
-                      after: clear,
+                      after: leave,
                       head,
                     })
                   }
                 />
               )}
             </View>
-            {!side && <FilterStrip inset note={alone(around)} />}
             <ThreadPage
               key={`${key} ${loads}`}
               id={open.id}
               title={thread?.title}
+              entry={row}
               onHome={clear}
               onPage={(id, server = open.server) => select(server, id)}
               onHead={setHead}
@@ -174,7 +201,7 @@ export function Wide() {
             <Overview state={state} onOpen={select} />
           </>
         )}
-        {!side && <Snack sends={!open} />}
+        {!side && !open && <Snack />}
       </View>
     </View>
   )
@@ -182,6 +209,8 @@ export function Wide() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, flexDirection: "row", backgroundColor: color.background },
+  // Behind a native thread page, which alone reports a head: the tint of its top.
+  tinted: { backgroundColor: color.side },
   side: {
     width: SIDE_WIDTH,
     marginLeft: 10,

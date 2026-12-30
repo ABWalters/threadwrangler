@@ -39,19 +39,24 @@ export function startThread(): void {
 export function useDeskKeys(props: {
   // The list's rows, in order.
   ids: () => string[]
+  // The walk's Next (delta 1) or Previous (delta -1) from the page `id`, or null.
+  walkTo: (id: string, delta: 1 | -1) => string | null
   toggleList: () => void
   toggleDetails: () => void
   toggleBoth: () => void
 }) {
-  // J and K beside a page open the neighbour; on Home they move the focus down the list, where
-  // Enter, S and E already work on a row.
+  // J and K beside a page open the walk's neighbour; on Home they move the focus down the list,
+  // where Enter, S and E already work on a row.
   const step = (delta: 1 | -1) => {
     const open = openId()
+    if (open) {
+      const to = props.walkTo(open, delta)
+      if (to) goTo(pageHref(to))
+      return
+    }
     const focused = (document.activeElement as HTMLElement | null)?.dataset.row ?? null
-    const next = stepId(props.ids(), open ?? focused, delta)
-    if (!next) return
-    if (open) goTo(pageHref(next))
-    else row(next)?.focus()
+    const next = stepId(props.ids(), focused, delta)
+    if (next) row(next)?.focus()
   }
   onMount(() => {
     const key = (e: KeyboardEvent) => {

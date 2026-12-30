@@ -16,6 +16,7 @@ import { Keyboard, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Glass, T } from "../ui/kit.tsx"
 import { useServersHome } from "../ui/servers.tsx"
+import { walk } from "../ui/walk.ts"
 import { AddPicture, Arrow, Lead, Mic, Pill, Slot } from "./bar.tsx"
 import { styles } from "./bar-styles.ts"
 import { Held } from "./Held.tsx"
@@ -43,8 +44,8 @@ export function NativeComposer({ reply, assets, onHome, onPage }: Props) {
   // A hosted hub takes neither pictures nor recordings yet.
   const { hosted, origin } = useHub()
   const said = useStore(reply)
-  // "Next" is the app's: its queue spans every server and keeps the filter.
-  const next = nextInQueue(useServersHome(), threadKey(origin, reply.thread))
+  // "Next" is the app's: the walk spans every server and keeps the filter.
+  const next = nextInQueue(walk, useServersHome(), threadKey(origin, reply.thread))
   const state = said.page ? { ...said, page: { ...said.page, next } } : said
   const sender = useStore(reply.sender)
   // Only what changes the bar: not each key.

@@ -12,6 +12,7 @@ import { router } from "expo-router"
 import { ActionSheetIOS } from "react-native"
 import type { Head } from "../page/NativeThread.tsx"
 import type { Hub } from "../ui/hub.tsx"
+import { pinAndRestart } from "../ui/walk.ts"
 
 export const shelve = (hub: Hub, id: string, action: ShelfAction, until?: string) =>
   hub.shelf.shelve(id, action, until, hub.home.refresh)
@@ -56,7 +57,7 @@ export function pinMenu(hub: Hub, thread: Thread) {
       cancelButtonIndex: 1,
     },
     (index) => {
-      if (index === 0) void hub.shelf.pin(chat.session, !chat.pinned, hub.home.refresh)
+      if (index === 0) void pinAndRestart(hub, chat.session, !chat.pinned, hub.home.refresh)
     },
   )
 }
@@ -85,7 +86,7 @@ export function pageMenu(
       ? [
           [
             pinWords(chat.title, chat.pinned),
-            () => void hub.shelf.pin(chat.session, !chat.pinned, reload),
+            () => void pinAndRestart(hub, chat.session, !chat.pinned, reload),
           ] as [string, () => void],
         ]
       : []),

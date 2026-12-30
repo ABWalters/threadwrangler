@@ -2,23 +2,29 @@
 // beside the list instead.
 
 import { isThreadId } from "@threadwrangler/contract"
-import { seeBack } from "@threadwrangler/core"
+import {
+  leavingTo,
+  openingHead,
+  queueEntries,
+  seeBack,
+  splitKey,
+  threadKey,
+} from "@threadwrangler/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActionSheetIOS, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { pageMenu } from "../../dashboard/actions.ts"
-import { Snack } from "../../dashboard/Snack.tsx"
 import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import type { Head } from "../../page/NativeThread.tsx"
-import { alone, FilterStrip } from "../../ui/FilterStrip.tsx"
 import { useHub, useStore } from "../../ui/hub.tsx"
 import { headingServer, PageHeading } from "../../ui/PageHeading.tsx"
 import { HubScope, useServers, useServersHome } from "../../ui/servers.tsx"
 import { ThreadPage } from "../../ui/ThreadPage.tsx"
 import { color } from "../../ui/theme.ts"
 import { useQueue } from "../../ui/useQueue.ts"
+import { walk } from "../../ui/walk.ts"
 
 const home = () => router.dismissTo("/")
 
@@ -91,10 +97,29 @@ function Page({ id }: { id: string }) {
   const insets = useSafeAreaInsets()
   const valid = isThreadId(id)
   const around = useQueue(server, id)
+  const homes = useServersHome()
   const step = (to: { server: string; id: string }) =>
     router.replace({ pathname: "/thread/[id]", params: to })
-  const listed = [...state.all, ...state.away].find((e) => e.thread.id === id)?.thread
+  // Put away or done from the menu: the walk's next thread opens, and Home only when it has none.
+  const leave = () => {
+    const key = threadKey(server, id)
+    const to = leavingTo(walk, queueEntries(homes), key)
+    if (!to) return home()
+    step(splitKey(to))
+  }
+  const row = [...state.all, ...state.away].find((e) => e.thread.id === id)
+  const listed = row?.thread
   const thread = head?.thread ?? listed
+  // Until the page speaks, its bar takes what Home knows of it, so the title is where it will stay.
+  // With the web page (native pages off) the page draws its own bar, so this one stays away.
+  const native = useStore(useHub().nativePage)
+  const known = openingHead(row)
+  const bar: Head | null = !native
+    ? null
+    : (head ??
+      (listed && known
+        ? { ...known.head, thread: listed, openEarlier: () => {}, past: false }
+        : null))
 
   useLeave(server, !wide && valid ? id : null, thread?.title ?? "")
 
@@ -109,7 +134,7 @@ function Page({ id }: { id: string }) {
   if (wide || !valid) return null
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, head && styles.tinted]}>
       <Stack.Screen
         options={{
           title: "",
@@ -120,13 +145,13 @@ function Page({ id }: { id: string }) {
           gestureEnabled: !reading,
         }}
       />
-      {head && (
+      {bar && (
         <Stack.Title asChild>
           <PageHeading
-            head={head}
+            head={bar}
             width={width - insets.left - insets.right - BAR_REST}
-            past={head.past}
-            title={head.thread.title}
+            past={bar.past}
+            title={bar.thread.title}
             {...headingServer(servers, server)}
           />
         </Stack.Title>
@@ -151,21 +176,20 @@ function Page({ id }: { id: string }) {
             onPress={() =>
               pageMenu(hub, thread, {
                 reload: () => setLoads((n) => n + 1),
-                after: home,
+                after: leave,
                 head,
               })
             }
           />
         )}
       </Stack.Toolbar>
-      <Snack sends={false} />
-      {!reading && <FilterStrip inset note={alone(around)} />}
       <ThreadPage
         key={loads}
         id={id}
         onReading={setReading}
         onHead={setHead}
         title={thread?.title}
+        entry={row}
         onHome={home}
         onPage={(next, on = server) => step({ server: on, id: next })}
       />
@@ -173,4 +197,8 @@ function Page({ id }: { id: string }) {
   )
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: color.background } })
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.background },
+  // Behind the native page, which alone reports a head: the tint of its top.
+  tinted: { backgroundColor: color.side },
+})

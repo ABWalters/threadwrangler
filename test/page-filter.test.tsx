@@ -26,7 +26,7 @@ const thread = {
   updatedAt: "2026-12-25T10:00:00Z",
 }
 
-test("a thread page says the queue is filtered, when nothing is left, and clears it", async () => {
+test("a thread page does not name the queue's filter; the filter stays on Home", async () => {
   const { Page } = await import("../src/ui/Page.tsx")
   const { render } = await import("solid-js/web")
   localStorage.setItem("threadwrangler:home-sessions", JSON.stringify(["ses_gone"]))
@@ -54,12 +54,8 @@ test("a thread page says the queue is filtered, when nothing is left, and clears
   const host = document.createElement("div")
   document.body.appendChild(host)
   const dispose = render(() => <Page id="ws" />, host)
-  const line = () => host.querySelector("[data-filter]")
-  await until(() => !!line()?.textContent?.includes("Nothing else to go to"))
-  expect(line()?.textContent).toContain("1 session no longer listed")
-  const clear = [...host.querySelectorAll("button")].find((b) => b.textContent === "Clear")
-  clear?.click()
-  expect(line()).toBeNull()
-  expect(localStorage.getItem("threadwrangler:home-sessions")).toBe("[]")
+  await until(() => !!host.textContent?.includes("Beds"))
+  expect(host.querySelector("[data-filter]")).toBeNull()
+  expect(localStorage.getItem("threadwrangler:home-sessions")).toBe('["ses_gone"]')
   dispose()
 })

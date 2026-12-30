@@ -42,13 +42,13 @@ const AnimatedPath = Animated.createAnimatedComponent(Path)
 const TRACK = "#e0e0e4"
 const STOP_MS = 700
 const WIDE_FROM = 560
-// Where the hub's page puts its title and margins, so nothing jumps as the cover goes.
-const TITLE_TOP = 70
 const MARGIN = 32
 
 type Props = {
   id: string
   title?: string
+  // Where the cover starts: under the page's header, which stays in place while the page opens.
+  top?: number
   opening: Opening
   onRetry: () => void
   onChange: () => void
@@ -58,7 +58,7 @@ type Props = {
 
 type Drawn = { x: number; y: number; head: number; drawn: number; lap: number; live: boolean }
 
-export function PageLoader({ id, title, opening, onRetry, onChange, onGone }: Props) {
+export function PageLoader({ id, title, top = 0, opening, onRetry, onChange, onGone }: Props) {
   const orbId = useOrbId(id)
   const reduced = useReducedMotion()
   const [width, setWidth] = useState(0)
@@ -138,9 +138,8 @@ export function PageLoader({ id, title, opening, onRetry, onChange, onGone }: Pr
   const visible = !!line && (moving || failed || ready) && (shown || failed)
 
   return (
-    <Animated.View style={[styles.cover, fade]} pointerEvents={ready ? "none" : "auto"}>
+    <Animated.View style={[styles.cover, { top }, fade]} pointerEvents={ready ? "none" : "auto"}>
       <View style={styles.column}>
-        {!!title && <T style={styles.title}>{title}</T>}
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={styles.stage}>
           {visible && line && (
             <Animated.View entering={failed ? undefined : FadeIn.duration(reduced ? 120 : 240)}>
@@ -228,13 +227,6 @@ const styles = StyleSheet.create({
     backgroundColor: color.background,
   },
   column: { width: "100%", maxWidth: 760, alignSelf: "center", paddingHorizontal: MARGIN },
-  title: {
-    marginTop: TITLE_TOP,
-    fontFamily: font.serifMedium,
-    fontSize: pt(32),
-    lineHeight: pt(36),
-    letterSpacing: -0.6,
-  },
   stage: { marginTop: 14 },
   art: { overflow: "visible" },
   orb: { position: "absolute", top: 0, left: 0 },

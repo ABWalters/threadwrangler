@@ -7,6 +7,7 @@ import { Button, Icon, T } from "../ui/kit.tsx"
 import { ServerBadge } from "../ui/ServerBadge.tsx"
 import { useServers, useServersHome } from "../ui/servers.tsx"
 import { color, font, pt } from "../ui/theme.ts"
+import { pinAndRestart, walk } from "../ui/walk.ts"
 
 const threads = (n: number) => `${n} ${n === 1 ? "thread" : "threads"}`
 const needs = (n: number) => `${n} ${n === 1 ? "needs" : "need"} you`
@@ -18,7 +19,7 @@ export default function Filter() {
   const pinSession = (key: string, id: string, pinned: boolean) => {
     const server = splitKey(key).server
     const hub = entries.find((e) => e.server.origin === server)?.hub
-    void hub?.shelf.pin(id, pinned, home.refresh)
+    if (hub) void pinAndRestart(hub, id, pinned, home.refresh)
   }
   return (
     <ScrollView
@@ -38,7 +39,10 @@ export default function Filter() {
               title={<ServerBadge server={s.origin} size="row" full />}
               note={threads(s.threads)}
               count={s.needsYou}
-              onPress={() => home.toggleServer(s.origin)}
+              onPress={() => {
+                walk.reset()
+                home.toggleServer(s.origin)
+              }}
             />
           ))}
         </>
@@ -70,7 +74,10 @@ export default function Filter() {
                 </View>
               }
               count={s.needsYouCount}
-              onPress={() => home.toggleSession(s.key)}
+              onPress={() => {
+                walk.reset()
+                home.toggleSession(s.key)
+              }}
               pin={{
                 pinned: s.pinned,
                 label: pinWords(s.title, s.pinned),
@@ -84,7 +91,16 @@ export default function Filter() {
         <T style={styles.meta}>No threads match this filter.</T>
       )}
       <Button label={`Show ${threads(state.count)}`} onPress={() => router.back()} />
-      {state.filtered && <Button quiet label="Show everything" onPress={home.showAll} />}
+      {state.filtered && (
+        <Button
+          quiet
+          label="Show everything"
+          onPress={() => {
+            walk.reset()
+            home.showAll()
+          }}
+        />
+      )}
     </ScrollView>
   )
 }

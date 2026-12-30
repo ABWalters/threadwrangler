@@ -1,6 +1,7 @@
 // The top of a thread page: the title, the agent's newest words and one small line. The line opens in
 // place to the goal, the milestones, the server and the session, so the page starts with the words.
-// Every word comes from the core (threadHeader). The bar above keeps the status.
+// Every word comes from the core (threadHeader). The bar above keeps the status. While the page opens
+// with nothing known (no Home row), the same lines are kept, blank, so nothing moves when it arrives.
 import type { Notification, Stale, Thread } from "@threadwrangler/contract"
 import { type PageHead, threadHeader } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
@@ -12,9 +13,12 @@ import { type } from "./text.ts"
 
 type Server = { name: string; address: string | null }
 
+const BLANK = "\u00a0"
+
 export function ThreadHead(props: {
-  thread: Thread
-  head: PageHead
+  // Null while the page opens and this device has no Home row for the thread.
+  thread: Thread | null
+  head: PageHead | null
   note: Notification | undefined
   stale: Stale | null
   finishedAt: string | null
@@ -28,43 +32,49 @@ export function ThreadHead(props: {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
     return () => clearInterval(timer)
   }, [])
-  const h = threadHeader(
-    props.thread,
-    {
-      head: props.head,
-      note: props.note,
-      stale: props.stale,
-      finishedAt: props.finishedAt,
-      server: props.server,
-    },
-    now,
-  )
+  const h =
+    props.thread && props.head
+      ? threadHeader(
+          props.thread,
+          {
+            head: props.head,
+            note: props.note,
+            stale: props.stale,
+            finishedAt: props.finishedAt,
+            server: props.server,
+          },
+          now,
+        )
+      : null
   return (
     <View>
-      <T accessibilityRole="header" style={type.title}>
-        {h.title}
+      <T accessibilityRole="header" style={[type.title, !h && styles.blank]}>
+        {h ? h.title : BLANK}
       </T>
       <View style={styles.say}>
-        {props.words && !!h.note && (
+        {props.words && !!h?.note && (
           <View>
             <T style={[styles.words, h.old && type.muted]}>{h.note}</T>
             {h.old && <T style={[type.small, type.muted]}>{h.said}</T>}
           </View>
         )}
+        {props.words && !h && <T style={[styles.words, styles.blank]}>{BLANK}</T>}
         {/* The row is 44 pt to tap; its padding is cancelled so the spacing is the design's. */}
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          accessibilityLabel={`${h.meta}, ${open ? "hide" : "show"} details`}
+          accessibilityState={{ expanded: open, disabled: !h }}
+          accessibilityLabel={h ? `${h.meta}, ${open ? "hide" : "show"} details` : undefined}
+          accessibilityElementsHidden={!h}
+          disabled={!h}
           onPress={() => setOpen(!open)}
-          style={styles.line}
+          style={[styles.line, !h && styles.blank]}
         >
-          {h.plan && <Segments plan={h.plan} short />}
-          <T style={[type.small, type.muted]}>{h.meta}</T>
+          {h?.plan && <Segments plan={h.plan} short />}
+          <T style={[type.small, type.muted]}>{h ? h.meta : BLANK}</T>
           <Icon name={open ? "chevron.up" : "chevron.down"} size={13} />
         </Pressable>
       </View>
-      {open && (
+      {open && h && (
         <View style={styles.opened}>
           {!!h.goal && (
             <T style={[type.body, type.muted]}>
@@ -84,6 +94,7 @@ export function ThreadHead(props: {
 }
 
 const styles = StyleSheet.create({
+  blank: { opacity: 0 },
   say: { marginTop: 10 },
   words: { fontFamily: font.medium, fontSize: 17, lineHeight: 24 },
   line: {
