@@ -8,6 +8,7 @@ import { onlyNoListener, onlyUnread, pendingSends } from "@threadwrangler/contra
 import {
   agentWords,
   clock,
+  failedHeading,
   items,
   keptLine,
   markHeld,
@@ -45,19 +46,6 @@ export function SentCard(props: {
   const why = () => {
     if (onlyUnread(props.sends)) return "No agent has read it."
     return noListener() ? "No agent is listening." : "No session to wake."
-  }
-  const gaveUp = () => pending().some((s) => s.gaveUp)
-  const retryAt = () =>
-    pending()
-      .flatMap((s) => (s.retryAt ? [s.retryAt] : []))
-      .sort()[0]
-  // The heading of an answer that is unread or undelivered, with its next try or its give-up.
-  const failedTitle = (kind: "read" | "delivered") => {
-    const word = kind === "read" ? "Not read" : "Not delivered"
-    if (gaveUp()) return `${word} after 4 tries.`
-    const at = retryAt()
-    if (!at) return kind === "read" ? "Not read yet." : "Not delivered."
-    return `${word} yet. Trying again at ${clock(at)}.`
   }
   const lines = () => pending().flatMap((s) => sentLines(s.items, props.blocks))
   const count = () => pending().reduce((n, s) => n + s.items.length, 0)
@@ -138,8 +126,7 @@ export function SentCard(props: {
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <SentGlyph failed />
           <h3 class="min-w-0 font-serif text-heading font-medium text-foreground">
-            {failedTitle(onlyUnread(props.sends) ? "read" : "delivered")}{" "}
-            <span class="text-muted-foreground">{why()}</span>
+            {failedHeading(props.sends)} <span class="text-muted-foreground">{why()}</span>
           </h3>
         </div>
         <Lines lines={lines()} />
