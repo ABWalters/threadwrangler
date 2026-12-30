@@ -136,7 +136,7 @@ function Page({ id }: { id: string }) {
   if (wide || !valid) return null
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, head && styles.tinted]}>
       <Stack.Screen
         options={{
           title: "",
@@ -201,4 +201,8 @@ function Page({ id }: { id: string }) {
   )
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: color.background } })
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: color.background },
+  // Behind the native page, which alone reports a head: the tint of its top.
+  tinted: { backgroundColor: color.side },
+})

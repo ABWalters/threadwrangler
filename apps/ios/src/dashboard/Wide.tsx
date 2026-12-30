@@ -85,7 +85,7 @@ export function Wide() {
   const filters = servers.entries.length > 1 || state.sessionChoices.length > 0
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <View style={[styles.screen, head && styles.tinted, { paddingTop: insets.top }]}>
       <Stack.Screen options={{ headerShown: false }} />
       {side && (
         <View style={[styles.side, { marginBottom: Math.max(insets.bottom, 10) }]}>
@@ -211,6 +211,8 @@ export function Wide() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, flexDirection: "row", backgroundColor: color.background },
+  // Behind a native thread page, which alone reports a head: the tint of its top.
+  tinted: { backgroundColor: color.side },
   side: {
     width: SIDE_WIDTH,
     marginLeft: 10,
