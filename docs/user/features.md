@@ -284,3 +284,6 @@ whether it would be nudged and what happened to it. The server also keeps a shor
 the agent's tool calls and of what happened to each send, without page contents or your words. The
 hosted server keeps the same in Cloudflare for 7 days, with a line for each request (IP address
 included). See [debugging](../debugging.md).
+
+The OpenCode desktop app can show the threads that need you in its composer, with a pill that opens
+the viewer. See [the OpenCode plugin](opencode-plugin.md).
