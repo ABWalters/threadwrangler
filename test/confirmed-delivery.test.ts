@@ -2,7 +2,7 @@
 // subscription's next check, on the schedule of 5, 15 and 60 minutes, and gives up after four tries.
 import { afterEach, expect, test } from "bun:test"
 import { sentPhase, sentSummary } from "@threadwrangler/contract"
-import { sentLine } from "@threadwrangler/core"
+import { failedHeading, sentLine } from "@threadwrangler/core"
 import { Hub } from "../src/hub/hub.ts"
 import type { PushMessage, PushProvider } from "../src/push/expo.ts"
 import { Push } from "../src/push/push.ts"
@@ -170,4 +170,15 @@ test("a gave-up answer is not sent again when a listener comes back, only by Try
   await hub.listen("sub_2", scope)
   expect((await poll(cursor)).seqs).toEqual([])
   expect(hub.getBatch(batch.id)?.gaveUpAt).toBeTruthy()
+})
+
+test("the failed heading says when the next try is, or that the hub gave up", () => {
+  const send = (extra: object) =>
+    ({ id: "s", at: "x", state: "sent", ackedAt: null, items: [], ...extra }) as never
+  expect(failedHeading([send({ unread: true })])).toBe("Not read yet.")
+  expect(failedHeading([send({ unread: true, retryAt: "2026-12-30T14:20:00.000Z" })])).toMatch(
+    /^Not read yet\. Trying again at \d{1,2}:\d{2} [AP]M\.$/,
+  )
+  expect(failedHeading([send({ unread: true, gaveUp: true })])).toBe("Not read after 4 tries.")
+  expect(failedHeading([send({ state: "undelivered" })])).toBe("Not delivered.")
 })

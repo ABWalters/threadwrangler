@@ -4,6 +4,7 @@ import { onlyNoListener, onlyUnread, pendingSends } from "@threadwrangler/contra
 import {
   agentWords,
   clock,
+  failedHeading,
   keptLine,
   markHeld,
   retryLabel,
@@ -44,9 +45,14 @@ export function SentCard(props: {
   const [title, rest] = unsent
     ? ["Not sent yet.", "No connection."]
     : failed
-      ? onlyUnread(props.sends)
-        ? ["Not read yet.", "No agent has read it."]
-        : ["Not delivered.", noListener ? "No agent is listening." : "No session to wake."]
+      ? [
+          failedHeading(props.sends),
+          onlyUnread(props.sends)
+            ? "No agent has read it."
+            : noListener
+              ? "No agent is listening."
+              : "No session to wake.",
+        ]
       : [day ? `${day}.` : "Sent.", `${wait}.`]
   // The underline under "Sent." plays once, when a held send is seen in this page (core's stamp).
   const [play] = useState(() => {

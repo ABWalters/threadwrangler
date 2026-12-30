@@ -8,6 +8,7 @@ import { onlyNoListener, onlyUnread, pendingSends } from "@threadwrangler/contra
 import {
   agentWords,
   clock,
+  failedHeading,
   items,
   keptLine,
   markHeld,
@@ -45,16 +46,6 @@ export function SentCard(props: {
   const why = () => {
     if (onlyUnread(props.sends)) return "No agent has read it."
     return noListener() ? "No agent is listening." : "No session to wake."
-  }
-  const gaveUp = () => pending().some((s) => s.gaveUp)
-  const retryAt = () =>
-    pending()
-      .flatMap((s) => (s.retryAt ? [s.retryAt] : []))
-      .sort()[0]
-  const unreadTitle = () => {
-    if (gaveUp()) return "Not read after 4 tries."
-    const at = retryAt()
-    return at ? `Not read yet. Trying again at ${clock(at)}.` : "Not read yet."
   }
   const lines = () => pending().flatMap((s) => sentLines(s.items, props.blocks))
   const count = () => pending().reduce((n, s) => n + s.items.length, 0)
@@ -135,8 +126,7 @@ export function SentCard(props: {
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <SentGlyph failed />
           <h3 class="min-w-0 font-serif text-heading font-medium text-foreground">
-            {onlyUnread(props.sends) ? unreadTitle() : "Not delivered."}{" "}
-            <span class="text-muted-foreground">{why()}</span>
+            {failedHeading(props.sends)} <span class="text-muted-foreground">{why()}</span>
           </h3>
         </div>
         <Lines lines={lines()} />
