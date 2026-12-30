@@ -47,14 +47,18 @@ export function ComposerDock(props: {
     )
   }
   const assets = assetsUrl(origin, reply.thread)
+  // The page can hide the composer while a field has the focus. Only the composer is hidden: the
+  // snackbar stays, so a notice that arrives then is not lost.
   return (
     <KeyboardStickyView
-      style={[styles.composer, shown.hidden && !box && styles.hidden]}
+      style={styles.composer}
+      pointerEvents="box-none"
       offset={{ opened: insets.bottom }}
     >
-      <View style={{ paddingBottom: insets.bottom }}>
+      <View style={{ paddingBottom: insets.bottom }} pointerEvents="box-none">
         {snack}
         <View
+          style={shown.hidden && !box && styles.hidden}
           onLayout={(e) => props.onHeight(e.nativeEvent.layout.height)}
           onFocus={() => props.onFocusChange?.(true)}
           onBlur={() => props.onFocusChange?.(false)}
