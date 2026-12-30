@@ -48,7 +48,12 @@ const NEVER_QUIET: Rules = {
 // What this needs of the hub.
 export type Watched = {
   subscribe(
-    listener: (change: { thread: string; quiet?: boolean; woke?: boolean }) => void,
+    listener: (change: {
+      thread: string
+      quiet?: boolean
+      woke?: boolean
+      gaveUp?: boolean
+    }) => void,
   ): () => void
   threadIds(): string[]
   needsUser(id: string): boolean
@@ -100,7 +105,7 @@ export class Push {
       this.told.set(id, new Set(hub.owedKeys(id)))
       if (hub.finished(id)) this.done.add(id)
     }
-    this.stop = hub.subscribe((c) => this.changed(c.thread, c.quiet, c.woke))
+    this.stop = hub.subscribe((c) => this.changed(c.thread, c.quiet, c.woke, c.gaveUp))
   }
 
   // Sends what was held, now and then from here on.
@@ -110,8 +115,12 @@ export class Push {
     this.timer.unref?.()
   }
 
-  private changed(id: string, quiet?: boolean, woke?: boolean): void {
+  private changed(id: string, quiet?: boolean, woke?: boolean, gaveUp?: boolean): void {
     if (!id) return
+    if (gaveUp) {
+      this.gaveUp(id)
+      return
+    }
     const needing = this.hub.needsUser(id)
     const fresh = this.fresh(id, needing)
     // A thread that came back with nothing new is not counted yet, so its next question is news.
@@ -142,6 +151,15 @@ export class Push {
     if (is) set.add(id)
     else set.delete(id)
     return is && !was
+  }
+
+  // An answer nobody read after its last try. It is not a question, so it is not held in `needs`:
+  // it goes now, unless it is quiet time, when the page is the only place it shows.
+  private gaveUp(id: string): void {
+    const rules = this.rules()
+    if (!rules.notify.needs || this.tokens.list().length === 0) return
+    if (quietState(rules, this.now()).quiet) return
+    this.track(this.deliver(PUSH_BODY, this.tokens.ref(id)))
   }
 
   private announce(news: News, id: string): void {
