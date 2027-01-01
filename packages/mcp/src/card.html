@@ -176,11 +176,12 @@
     request("ui/open-link", { url }).then((result) => result?.isError && showAddress(), showAddress)
   }
 
-  // The whole line opens the page, unless the reader is selecting text or copying the address.
+  // Open always opens, by pointer or keyboard. The rest of the line opens on a click, unless the
+  // reader is selecting text or copying the address.
   $("root").addEventListener("click", (event) => {
-    if (event.target.closest?.(".address")) return
-    if (window.getSelection?.()?.toString()) return
-    open()
+    const onOpen = event.target.closest?.("#open")
+    const copying = event.target.closest?.(".address") || window.getSelection?.()?.toString()
+    if (onOpen || !copying) open()
   })
 
   window.addEventListener("message", ({ data }) => {

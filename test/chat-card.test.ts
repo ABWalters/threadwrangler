@@ -206,6 +206,16 @@ describe("the view", () => {
     expect(opens).toHaveLength(2)
   })
 
+  test("selected text does not open the line, but Open still does", async () => {
+    const view = await mount({})
+    view.show(waiting)
+    Object.assign(view.window, { getSelection: () => ({ toString: () => "Which" }) })
+    view.byId("root").click()
+    view.byId("open").click()
+    const opens = view.posted.filter((m) => m.method === "ui/open-link")
+    expect(opens).toHaveLength(1)
+  })
+
   test.each([{ error: { code: 1 } }, { result: { isError: true } }])(
     "shows the address when the host will not open it: %o",
     async (refusal) => {
