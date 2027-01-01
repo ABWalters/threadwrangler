@@ -17,7 +17,6 @@ import { Requests } from "./requests.ts"
 export type DeskOptions = DeskDeps & {
   store: RequestStore
   chats?: ChatSessions
-  redeliverMs?: number[]
 }
 
 const OPEN = ["held", "waiting", "undelivered"]
@@ -27,8 +26,8 @@ export class Desk {
   private readonly listening: Listening
 
   constructor(private readonly options: DeskOptions) {
-    const { store, chats, holdMs, graceMs, emit, now, live, ticket, redeliverMs } = options
-    this.listening = new Listening({ store, now, ticket, redeliverMs })
+    const { store, chats, holdMs, graceMs, emit, now, live, ticket } = options
+    this.listening = new Listening({ store, now, ticket })
     this.requests = new Requests({
       store,
       wake: chats?.wake,

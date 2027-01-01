@@ -274,9 +274,13 @@ them on. The browser does not send any.
 
 ## A reply nobody read
 
-A reply handed to a waiting agent that has not read it, or written to the thread, within 5 minutes
-shows **Not read yet** on the page and **Not read** on Home. **Try again** sends it again. A reply
-that woke a session directly is not marked: the session was given your words.
+A reply handed to a waiting agent is confirmed only when the agent reads it. Writing to the thread
+does not confirm it. If it is not read within 5 minutes, the page says **Not read yet. Trying again
+at** a time, and Home says **Not read**. The hub gives it out again at 5, 15 and 60 minutes. After
+four tries the page says **Not read after 4 tries**, and your phone gets a push if you turned on
+"Needs you" (not during quiet hours). **Try
+again** starts the tries over. A reply that woke a session directly is not marked: the session was
+given your words.
 
 ## When something looks wrong
 
