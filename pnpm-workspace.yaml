@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - apps/cloudflare
+  - apps/opencode
   - infra/cloudflare
 trustPolicyExclude:
   # Provenance gap, not a takeover: 1.x is published manually (solidjs/solid#5285).
