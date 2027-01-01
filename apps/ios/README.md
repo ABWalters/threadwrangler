@@ -207,8 +207,9 @@ The runtime version hashes more than native code. Its inputs include the scripts
 `apps/ios/package.json` and the root `.gitignore`, so a change to either one changes the runtime
 even when no native code changes. Keep developer tools and their ignore rules out of those two
 files (the web test view puts its script in the root `package.json` and its output under the
-ignored `dist/`). To compute the runtime the way CI does, set the three values from the repository
-variables (`EAS_OWNER`, `EAS_PROJECT_ID`, `THREADWRANGLER_BUNDLE_ID`) and run:
+ignored `dist/`). To compute the production runtime locally, as `expo-update` does, set the three
+values from the repository variables (`EAS_OWNER`, `EAS_PROJECT_ID`, `THREADWRANGLER_BUNDLE_ID`)
+and run:
 
 ```bash
 cd apps/ios
@@ -216,7 +217,8 @@ cd apps/ios
 ```
 
 The CI job `ios-runtime` computes the runtime for a pull request and for its base branch, and fails
-the pull request when they differ. A pull request that changes the runtime on purpose needs the
+the pull request when they differ. It leaves the three values unset: both sides use the same inputs,
+so the comparison still holds. A pull request that changes the runtime on purpose needs the
 `native-change` label, and then a new build and submit, because installed builds keep the old
 runtime.
 
