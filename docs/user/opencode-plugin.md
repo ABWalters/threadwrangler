@@ -1,10 +1,19 @@
 # OpenCode desktop plugin
 
-The plugin shows, in the OpenCode desktop app, how many Threadwrangler threads need you. It adds a
-pill above the session composer, such as `2 need you`. Pick a thread from the pill to open it, or
-type `/threads` to open the viewer's home page in a side tab.
+The plugin shows, in the OpenCode desktop app, which Threadwrangler threads need you. It has three
+parts:
 
-The pill is hidden when no thread needs you.
+- A pill above the session composer, such as `2 need you`. It counts the threads that belong to the
+  chat you are in. It is hidden when none of them need you.
+- A `Waiting on you` section in the sidebar, listing every thread that needs you, in any chat. It
+  shows only in the sidebar layout (Settings › Preferences › General › Sidebar), and only when a
+  thread needs you.
+- A side view on the right of the window, with the viewer in it. It is closed when OpenCode starts.
+  Open it with `/threads-side`, or from the pill's menu with `Show side view`.
+
+Pick a thread from the pill or the sidebar to open it. With the side view open, the click moves the
+side view to that thread. Otherwise it opens in a side tab. Type `/threads` to open the viewer's home
+page in a side tab.
 
 ## Before you start
 
@@ -48,6 +57,11 @@ Set options in `opencode.json`, under `pluginOptions`:
   serves the viewer.
 - `token` (optional): a bearer token for a hosted viewer. A local server needs none. Keep the token
   out of git and out of shared files.
+
+The side view needs an `https` address, or a local `http` address (`127.0.0.1`, `localhost` or
+`[::1]`). It is not available with a `token`, because the side view cannot send one. It also has
+none of your browser's cookies, so a viewer that signs in with a cookie will not be signed in there.
+In those cases the side view shows a message, and `/threads` still opens the viewer in a side tab.
 
 ## If the pill does not show
 

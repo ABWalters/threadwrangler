@@ -1,5 +1,5 @@
 // URLs, auth headers and the pill's content. Pure: the window half passes the results to the host.
-import type { NeedYou } from "./need-you.ts"
+import { type NeedYou, ownedBy } from "./need-you.ts"
 
 // The local server's default address (the server's own default port). Used when no `url` is set.
 export const DEFAULT_BASE = "http://127.0.0.1:8780"
@@ -45,17 +45,49 @@ export function pillText(count: number): string {
 export type PillRow = { id: string; label: string; threadId: string | null }
 export type PillModel = { label: string; title: string; rows: PillRow[] }
 
-// What the composer pill shows, or null when no thread needs the user (the pill is then hidden).
-export function pillModel(need: NeedYou): PillModel | null {
-  if (need.count === 0) return null
-  const label = pillText(need.count)
-  const rows: PillRow[] = need.threads.map((thread) => ({
+// What the composer pill shows for one main chat: the threads that need the user and that chat
+// owns. Null when there are none, so the pill is hidden.
+export function pillModel(
+  need: NeedYou,
+  owner: string | null,
+  sideOpen: boolean,
+): PillModel | null {
+  const threads = ownedBy(need, owner)
+  if (threads.length === 0) return null
+  const label = pillText(threads.length)
+  const rows: PillRow[] = threads.map((thread) => ({
     id: thread.id,
     label: thread.title,
     threadId: thread.id,
   }))
   rows.push({ id: "all", label: "Open all threads", threadId: null })
+  rows.push({
+    id: "side",
+    label: sideOpen ? "Hide side view" : "Show side view",
+    threadId: null,
+  })
   return { label, title: `${label}. Open Threadwrangler`, rows }
+}
+
+// Embeds accept only `https:` and a loopback `http:` address (the host's URL policy). A hosted
+// viewer on another address cannot be embedded.
+export function isEmbeddable(url: string): boolean {
+  const parsed = new URL(url)
+  if (parsed.protocol === "https:") return true
+  return (
+    parsed.protocol === "http:" &&
+    ["127.0.0.1", "localhost", "[::1]"].includes(parsed.hostname)
+  )
+}
+
+// Why the side view cannot show the viewer, or null when it can. An embed cannot send the bearer
+// token, and it has none of the browser's cookies, so a hosted viewer that needs a token is refused.
+export function sideViewProblem(base: string, token: string | null): string | null {
+  if (token) return "The side view cannot sign in with a token. Open Threadwrangler in your browser."
+  if (!isEmbeddable(base)) {
+    return "The side view needs an https address or a local http address."
+  }
+  return null
 }
 
 // The part of the built-in browser plugin's `browser` contract that opens a session's side tab.

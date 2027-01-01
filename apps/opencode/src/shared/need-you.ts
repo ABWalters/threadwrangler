@@ -5,12 +5,14 @@
 // rule is copied here, not imported from packages/contract. test/contract-parity.test.ts fails if
 // the copy drifts from the contract's `needsYou`.
 
-export type HomeThread = { id: string; title?: string; state: string }
+// `owner` is the main chat (its OpenCode session id) that the thread answers to. Null when unknown.
+export type HomeThread = { id: string; title?: string; state: string; owner?: string | null }
 export type HomeEntry = { thread: HomeThread; turn: { turn: string } }
 
-export type NeedYouThread = { id: string; title: string }
+export type NeedYouThread = { id: string; title: string; owner: string | null }
 
-// What the composer pill and the menu show. `error` is set when the server could not be read.
+// What the composer pill, the sidebar and the menu show. `error` is set when the server could not
+// be read.
 export type NeedYou = {
   count: number
   threads: NeedYouThread[]
@@ -52,10 +54,24 @@ export function needYouFrom(reply: unknown): NeedYou {
   const threads: NeedYouThread[] = []
   for (const entry of home) {
     if (!isEntry(entry) || !needsYou(entry)) continue
+    const owner = entry.thread.owner
     threads.push({
       id: entry.thread.id,
       title: entry.thread.title || entry.thread.id,
+      owner: typeof owner === "string" && owner !== "" ? owner : null,
     })
   }
   return { count: threads.length, threads, error: null }
+}
+
+// The threads that need the user and belong to one main chat, in Home's order. No owner, no threads.
+export function ownedBy(need: NeedYou, owner: string | null): NeedYouThread[] {
+  if (!owner) return []
+  return need.threads.filter((thread) => thread.owner === owner)
+}
+
+// The main chat a session's threads belong to. A subagent's session answers to its parent chat,
+// when the host says who the parent is; any other session answers to itself.
+export function ownerOf(session: { id: string; parentId?: string | null }): string {
+  return session.parentId || session.id
 }
