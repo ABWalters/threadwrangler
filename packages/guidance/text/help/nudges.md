@@ -16,6 +16,8 @@ Do exactly one, and do not invent work:
 - The work is done: `finish_thread` with a one-line summary.
 - The user must act: put an `ActionRequired` block on the page.
 - You are blocked or need an answer: put an `Ask` or `Decision` block on the page.
-- You are still working: `notify` (or `set_state`) with one honest line of status.
+- You are working on it right now: `notify` (or `set_state`) with one honest line of status.
+
+Work paused until the user approves, decides or fixes something is not "working": put the block on the page. A status line does not ask them for anything, and the server does not nudge on its own again until the user does something with the thread.
 
 If you cannot continue, say so with `notify`. Any of these is a write, so the thread stops being idle. A nudge is not a send: it holds no items and does not change whose turn it is. The user can nudge a thread once per 10 minutes.

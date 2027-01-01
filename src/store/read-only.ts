@@ -22,8 +22,4 @@ export class ReadOnlyStore extends Store {
   override writePins = (): void => {}
   override importAsset = refuse
   override saveReads = refuse
-
-  override tidyStartedAt(now: number): number {
-    return readJsonFile<{ startedAt: number }>(join(this.root, "tidy.json")).startedAt ?? now
-  }
 }

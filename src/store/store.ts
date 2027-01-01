@@ -217,14 +217,6 @@ export class Store implements HubStore {
     return importAsset(this.assetDir(id), file)
   }
 
-  tidyStartedAt(now: number): number {
-    const path = join(this.root, "tidy.json")
-    const kept = readJsonFile<{ startedAt: number }>(path).startedAt
-    if (typeof kept === "number") return kept
-    writeJsonFile(path, { startedAt: now })
-    return now
-  }
-
   readPins(): string[] {
     const kept = readJsonFile<{ sessions: unknown }>(join(this.root, "pins.json")).sessions
     return Array.isArray(kept) ? kept.filter((s): s is string => typeof s === "string") : []

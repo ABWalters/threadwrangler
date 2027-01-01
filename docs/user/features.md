@@ -165,6 +165,9 @@ appeared after 15 minutes, so you can try again.
 - **Archive** hides it until you restore it or the agent writes to it again.
 - **Tidy up** archives finished threads, nudges quiet agents and archives ones that stay
   silent. It never touches anything waiting on you. Change or turn off each rule in Settings.
+- **One nudge at a time.** Tidy up nudges a quiet thread once. It does not nudge that thread again
+  until you send something, press **Nudge**, or a snooze ends. A status line from the agent does
+  not count.
 
 ## Pinned chats
 

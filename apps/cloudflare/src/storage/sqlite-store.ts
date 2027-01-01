@@ -147,12 +147,6 @@ export function sqliteStore(
     writeBatch: (batch) => {
       put("hub_batches", batch.thread, batch.id, "json", JSON.stringify(batch))
     },
-    tidyStartedAt(now) {
-      sql.exec("INSERT OR IGNORE INTO settings (name, value) VALUES ('tidyStartedAt', ?)", now)
-      return sql
-        .exec<{ value: number }>("SELECT value FROM settings WHERE name = 'tidyStartedAt'")
-        .one().value
-    },
     readPins: () =>
       sql
         .exec<{ session: string }>("SELECT session FROM pins")
