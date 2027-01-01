@@ -183,9 +183,8 @@ module.exports = plugin.defineWindow((ctx: WindowHost) => {
     id: "need-you",
     order: 10,
     show: (props) => {
-      // A subagent's session answers to its parent chat, when the host names the parent.
-      const session = Sessions.Get(props.sessionId)
-      const owner = session ? ownerOf(session) : props.sessionId
+      // A subagent's session answers to the main chat at the top of its parent chain.
+      const owner = ownerOf(props.sessionId, (id) => Sessions.Get(id)?.parentId)
       const model = pillModel(need, owner, side.open)
       if (!model) return null
       return {

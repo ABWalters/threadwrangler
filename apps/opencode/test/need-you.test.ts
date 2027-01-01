@@ -77,10 +77,24 @@ test("only the threads a session owns are counted for its pill", () => {
   assert.deepEqual(ownedBy(need, null), [])
 })
 
-test("a subagent's session answers to its parent chat, else to itself", () => {
-  assert.equal(ownerOf({ id: "sub", parentId: "main" }), "main")
-  assert.equal(ownerOf({ id: "main", parentId: null }), "main")
-  assert.equal(ownerOf({ id: "main" }), "main")
+test("a subagent's session answers to the main chat at the top of its parent chain", () => {
+  const parents: Record<string, string | null> = { sub: "main", grand: "sub", main: null }
+  const parentOf = (id: string) => parents[id]
+  assert.equal(ownerOf("sub", parentOf), "main")
+  assert.equal(ownerOf("grand", parentOf), "main")
+  assert.equal(ownerOf("main", parentOf), "main")
+  assert.equal(
+    ownerOf("loose", () => undefined),
+    "loose",
+  )
+})
+
+test("a cycle in the parent chain stops the walk instead of looping", () => {
+  const parents: Record<string, string> = { a: "b", b: "a" }
+  assert.equal(
+    ownerOf("a", (id) => parents[id]),
+    "a",
+  )
 })
 
 test("a malformed entry is skipped, not fatal", () => {

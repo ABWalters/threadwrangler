@@ -70,8 +70,20 @@ export function ownedBy(need: NeedYou, owner: string | null): NeedYouThread[] {
   return need.threads.filter((thread) => thread.owner === owner)
 }
 
-// The main chat a session's threads belong to. A subagent's session answers to its parent chat,
-// when the host says who the parent is; any other session answers to itself.
-export function ownerOf(session: { id: string; parentId?: string | null }): string {
-  return session.parentId || session.id
+// The main chat a session's threads belong to: the root of its parent chain. A subagent answers to
+// its parent, and a subagent of a subagent to the main chat above both. `parentOf` reads a session's
+// parent id from the host; a cycle stops the walk at the session where it was found.
+export function ownerOf(
+  sessionId: string,
+  parentOf: (id: string) => string | null | undefined,
+): string {
+  const seen = new Set<string>()
+  let id = sessionId
+  while (!seen.has(id)) {
+    seen.add(id)
+    const parent = parentOf(id)
+    if (!parent) return id
+    id = parent
+  }
+  return id
 }
