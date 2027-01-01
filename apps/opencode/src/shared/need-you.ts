@@ -1,10 +1,9 @@
-// Counts the threads that need the user, from Home's reply. The rule itself is the contract's
-// `needsYou` (packages/contract/src/types.ts), the same one every client uses. Home lists only
-// threads that are not snoozed or archived, so the count skips those as well.
-import {
-  needsYou as contractNeedsYou,
-  type HomeEntry as WireHomeEntry,
-} from "../../../../packages/contract/src/types.ts"
+// Counts the threads that need the user, from Home's reply. Home lists only threads that are not
+// snoozed or archived, so the count skips those as well.
+//
+// This folder is loaded alone by the OpenCode host, which refuses imports that leave it. So the
+// rule is copied here, not imported from packages/contract. test/contract-parity.test.ts fails if
+// the copy drifts from the contract's `needsYou`.
 
 export type HomeThread = { id: string; title?: string; state: string }
 export type HomeEntry = { thread: HomeThread; turn: { turn: string } }
@@ -20,10 +19,12 @@ export type NeedYou = {
 
 export const NONE: NeedYou = { count: 0, threads: [], error: null }
 
-// The contract's rule reads only `thread.state` and `turn.turn`, which `isEntry` checks. The cast
-// names the wire type the rule takes; the rest of the reply is not read here.
+// Same result as the contract's `needsYou`: a finished thread never needs the user, a blocked one
+// always does, and otherwise the turn must be with the user.
 export function needsYou(entry: HomeEntry): boolean {
-  return contractNeedsYou(entry as WireHomeEntry)
+  const { state } = entry.thread
+  if (state === "finished") return false
+  return state === "blocked" || entry.turn.turn === "you"
 }
 
 function isEntry(value: unknown): value is HomeEntry {

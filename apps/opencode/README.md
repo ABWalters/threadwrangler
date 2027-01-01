@@ -15,8 +15,9 @@ Install and configure it: [docs/user/opencode-plugin.md](../../docs/user/opencod
 ## What it reads
 
 - `GET <url>/api/home` every 30 seconds per window, and once at start. A thread needs the user when
-  it is not finished and is blocked or waits on the user's turn. The rule mirrors `status.ts` and
-  `types.ts` in `packages/contract`; the server is the source of truth.
+  it is not finished and is blocked or waits on the user's turn. The rule is copied from
+  `needsYou` in `packages/contract/src/types.ts`, because the host cannot import files outside this
+  folder. `test/contract-parity.test.ts` fails if the copy drifts; the server is the source of truth.
 
 ## Layout
 
