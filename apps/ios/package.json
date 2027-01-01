@@ -11,8 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "doctor": "expo-doctor",
-    "bundle": "expo export --platform ios",
-    "web:shots": "bun web/shots.ts"
+    "bundle": "expo export --platform ios"
   },
   "dependencies": {
     "@bsky.app/react-native-uitextview": "2.8.0",
