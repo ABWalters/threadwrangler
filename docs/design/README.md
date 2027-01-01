@@ -10,6 +10,7 @@ snapshots; the shipped look is in [DESIGN.md](../../DESIGN.md) and `design/`.
 
 | Date | Topic | Chosen direction |
 | --- | --- | --- |
+| 2027-01-01 | [Chat card, one line](2027-01-01-chat-card-line/README.md) | A, Line: one line of chat text with a state mark, the question, the thread and Open. |
 | 2026-12-29 | [Home rows, three ways](2026-12-29-home-mail/README.md) | A, Mail: flat rows, a milestone ring round the orb, one count or dot at the right; built on the web and in the app. |
 | 2026-12-28 | [Pinned chats](2026-12-28-pinned-chats/README.md) | A, one list with pinned threads first; chats only, quiet hours unchanged. |
 | 2026-12-28 | [While the agent works](2026-12-28-working-view/README.md) | One quiet version: the work list in a thin card; the rest of the page folds under "Show the page". |

@@ -157,18 +157,14 @@ const finished = {
 }
 
 describe("the view", () => {
-  const moons = (view: Awaited<ReturnType<typeof mount>>) =>
-    [...view.window.document.querySelectorAll(".moon")].map((m) => m.getAttribute("data-kind"))
-
   test("follows the host theme, says what waits and opens the page through the host", async () => {
     const view = await mount({ theme: "dark" })
     view.show(waiting)
     expect(view.window.document.documentElement.getAttribute("data-theme")).toBe("dark")
     expect(view.byId("root").hidden).toBe(false)
-    expect(view.byId("badge").textContent).toBe("3 need you")
+    expect(view.byId("word").textContent).toBe("3 need you")
     expect(view.byId("what").textContent).toBe("Which?")
-    expect(view.byId("meta").textContent).toBe("and 1 more question, 1 task; 4 new blocks")
-    expect(moons(view)).toEqual(["q", "q", "t"])
+    expect(view.byId("title").textContent).toBe("Ship")
     view.byId("open").click()
     const opens = view.posted.filter((m) => m.method === "ui/open-link")
     expect(opens.map((m) => m.params)).toEqual([{ url: waiting.url }])
@@ -176,24 +172,21 @@ describe("the view", () => {
     expect(view.window.document.documentElement.getAttribute("data-theme")).toBe("light")
   })
 
-  test("one item needs no rest words, and many items stop at eight moons", async () => {
+  test("one open item reads as Needs you, and the count is the sum of all kinds", async () => {
     const view = await mount({})
     view.show({ ...waiting, questions: 1, actions: 0, kinds: ["q"], newBlocks: 0 })
-    expect(view.byId("badge").textContent).toBe("1 needs you")
-    expect(view.byId("meta").textContent).toBe("")
-    view.show({ ...waiting, questions: 9, actions: 3, kinds: Array(12).fill("q") })
-    expect(view.byId("badge").textContent).toBe("12 need you")
-    expect(moons(view)).toHaveLength(8)
+    expect(view.byId("word").textContent).toBe("Needs you")
+    view.show({ ...waiting, questions: 9, actions: 3, messages: 2, kinds: Array(14).fill("q") })
+    expect(view.byId("word").textContent).toBe("14 need you")
   })
 
-  test("a finished card says so, with the summary and how long it took", async () => {
+  test("a finished card says so and shows its summary", async () => {
     const view = await mount({})
     view.show(finished)
-    expect(view.byId("badge").hidden).toBe(true)
-    expect(view.byId("what").textContent).toBe("Finished.")
-    expect(view.byId("summary").textContent).toBe("It shipped.")
-    expect(view.byId("meta").textContent).toContain("took 3 h 10 min")
-    expect(moons(view)).toEqual([])
+    expect(view.byId("word").textContent).toBe("Finished")
+    expect(view.byId("what").textContent).toBe("It shipped.")
+    expect(view.byId("title").textContent).toBe("Ship")
+    expect(view.window.document.getElementById("root")?.getAttribute("data-kind")).toBe("finished")
   })
 
   test("a result with nothing to show stays hidden and reports zero height", async () => {
@@ -204,6 +197,25 @@ describe("the view", () => {
     expect(sizes.at(-1)?.params?.height).toBe(0)
   })
 
+  test("a click on the line or on Open each opens the page through the host", async () => {
+    const view = await mount({})
+    view.show(waiting)
+    view.byId("root").click()
+    view.byId("open").click()
+    const opens = view.posted.filter((m) => m.method === "ui/open-link")
+    expect(opens).toHaveLength(2)
+  })
+
+  test("selected text does not open the line, but Open still does", async () => {
+    const view = await mount({})
+    view.show(waiting)
+    Object.assign(view.window, { getSelection: () => ({ toString: () => "Which" }) })
+    view.byId("root").click()
+    view.byId("open").click()
+    const opens = view.posted.filter((m) => m.method === "ui/open-link")
+    expect(opens).toHaveLength(1)
+  })
+
   test.each([{ error: { code: 1 } }, { result: { isError: true } }])(
     "shows the address when the host will not open it: %o",
     async (refusal) => {
@@ -211,7 +223,8 @@ describe("the view", () => {
       view.show(finished)
       view.byId("open").click()
       await Bun.sleep(1)
-      expect(view.byId("meta").textContent).toBe(base.url)
+      expect(view.byId("address").hidden).toBe(false)
+      expect(view.byId("address").textContent).toBe(base.url)
     },
   )
 })

@@ -24,15 +24,14 @@ One visual language for the viewer and the chat card. Mocks: `design/mockups.htm
 
 ## Chat card
 
-"Orbit": a Home row with the thread's own orb (the `core/orb-mix` colours), grown to 112 px,
-with the title, a "N need you" badge, the first open question or task in serif, what else waits
-and how many blocks are new, and "Open". One moon circles the orb per open item, solid for a
-question and hollow for a task, eight at most. Finished: a green ring and check, "Finished." with
-the summary, the time and how long it took. Title and question stop at two lines, so it never
-scrolls. Under 480 px the orb shrinks and the badge moves under the title. Once on arrival the
-ring draws and the moons land, then the orb breathes; reduced motion shows it still. It has its
-own light and dark colours, following the host's theme, and carries Newsreader and Hanken Grotesk
-inside the document, because a sandboxed view cannot load them.
+"A line": one line of chat text that reads as part of the reply, with no box and no orb. It has a
+state mark and word, then what it is about, then the thread title (muted), then "Open" in the
+accent colour. "Needs you" has a cobalt dot; "N need you" shows the count; "Finished" has a green
+check and shows the finish summary in its place. Long text wraps like a reply, with no clamp. The
+whole line opens the page, and "Open" is the button the keyboard reaches. If the host refuses the
+link, the address appears under the line to copy. The line is about 28 px tall at OpenCode's 82%
+scale. It has its own light and dark colours, following the host's theme, and carries its
+typefaces inside the document, because a sandboxed view cannot load them.
 
 ## One status, one orb
 
