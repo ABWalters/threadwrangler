@@ -181,6 +181,19 @@ actions for you or questions waiting on you. The agent sorts them onto threads, 
 a thread already fits, and replies in the chat with only the links. Each thread names what you
 need to decide or do, with a recommended answer.
 
+## The chat card
+
+In a chat whose host shows Threadwrangler's view (OpenCode does), a card appears when a thread needs
+you or finishes. It is one line of text, with no box:
+
+- **Needs you**, with the count when more than one thing waits, and the first open question or task.
+- **Finished**, with the thread's finish summary.
+- The thread's title, then **Open**. Open shows the thread's page through the host.
+
+Click the line to open the page. To use the keyboard, Tab to **Open** and press Enter or Space.
+Selecting text on the line does not open it. If the host will not open the page, the address appears
+under the line so you can copy it. Answer on the page; the card does not take answers.
+
 ## Pages in the iOS app
 
 The app draws a thread itself: text, code, diffs, diagrams, pictures, previews, cards and attached
