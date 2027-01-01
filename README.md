@@ -53,9 +53,9 @@ Answers go back to the agent's OpenCode session.
   address from the `panel_url` tool (OpenCode sends the session id it needs). The microphone works in
   a panel that is an iframe only if the host sets `allow="microphone"` on it, and the server is served
   from a secure origin (https or localhost).
-- **Chat card** is one MCP App view (`src/mcp/card.html`, resource `ui://threadwrangler/card`): the
-  thread's orb, its title, how many things need you, the first question and "Open", or
-  "Finished." with the summary and how long it took. [DESIGN.md](DESIGN.md#chat-card) has the look.
+- **Chat card** is one MCP App view (`packages/mcp/src/card.html`, resource `ui://threadwrangler/card`):
+  one line of chat text with a state mark and word ("Needs you", "N need you" or "Finished"), what
+  it is about, the thread title and "Open". [DESIGN.md](DESIGN.md#chat-card) has the look.
   Nothing is answered in chat. It shows when a `put_block` or `put_blocks` call adds or rewords a
   question or action, and on `finish_thread`; no other tool declares a view. Hosts pick views
   from the tool, not the result, so other calls of those three tools get the view at zero height.
