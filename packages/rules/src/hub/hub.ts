@@ -1,7 +1,7 @@
 // The rules of the hub: what a thread, page, block, notification and response may be, and
 // what happens when one changes. The MCP tools and the viewer are thin adapters over this class.
 
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import type { ReadRequest } from "@threadwrangler/contract"
 import {
   type Archive,
@@ -1393,6 +1393,11 @@ export class Hub {
             continue
           }
           if (batch.gaveUpAt) continue
+          // A retry that is still waiting gets its timer back; it is not sent before it is due.
+          if (batch.state === "undelivered" && batch.nextTryAt) {
+            this.armRetry(id, batch.id, batch.nextTryAt)
+            continue
+          }
           if (batch.state === "held" || batch.state === "undelivered") void this.send(id, batch.id)
         }
       } catch (error) {
@@ -1555,19 +1560,42 @@ export class Hub {
         line: routeLine(routes.length > 0 ? "Fallback" : "Main"),
       })
     }
+    // A retry of a wake that may have been accepted tries the same chat first: its key is taken there.
+    const pinned = batch.tries !== undefined ? batch.wake?.session : undefined
+    const ordered = pinned
+      ? [
+          {
+            session: pinned,
+            line: routes.find((r) => r.session === pinned)?.line ?? routeLine("Main"),
+          },
+          ...routes.filter((r) => r.session !== pinned),
+        ]
+      : routes
     let wake: WakeResult = { delivered: false, reason: NO_OWNER }
-    for (const route of routes) {
+    let chat = ordered[0]?.session ?? ""
+    for (const route of ordered) {
       const text = batch.nudge ? batch.prompt : withRoute(batch.prompt, route.line)
-      wake = await this.wakeSafely(route.session, text)
-      if (wake.delivered) break
+      chat = route.session
+      wake = await this.wakeSafely(route.session, text, messageKey(batch.id, route.session))
+      // Only a chat that is gone sends the words to the next one; any other failure is retried here.
+      if (wake.delivered || !wake.refused) break
     }
     // The thread may have been deleted while the wake was in flight; writing the batch now
     // would bring its directory back.
     if (!this.store.listIds().includes(thread)) return
     const state = wake.delivered ? "sent" : "undelivered"
     const sentAt = wake.delivered ? this.stamp().toISOString() : undefined
-    const stored = wake.delivered ? { ...wake, via: "wake" as const } : wake
-    this.saveBatch({ ...batch, state, wake: stored, ...(sentAt ? { sentAt } : {}) })
+    const unknown = ordered.length > 0 && !wake.delivered && !wake.refused && !batch.nudge
+    const stored = wake.delivered
+      ? { ...wake, via: "wake" as const }
+      : unknown
+        ? { ...wake, session: chat }
+        : wake
+    const kept = withoutTries({ ...batch, state, wake: stored, ...(sentAt ? { sentAt } : {}) })
+    const tries = (batch.tries ?? 0) + 1
+    const nextTryAt = new Date(this.stamp().getTime() + waitAfter(tries)).toISOString()
+    this.saveBatch(unknown ? { ...kept, tries, nextTryAt } : kept)
+    if (unknown) this.armRetry(thread, batchId, nextTryAt)
     // The agent may have written while the wake was in flight; that write acknowledges this send.
     if (wake.delivered && (this.writes.get(thread) ?? 0) !== writes) this.acknowledge(thread)
     this.changed(thread, { id: batchId, state })
@@ -1724,9 +1752,9 @@ export class Hub {
     return holder.session
   }
 
-  private async wakeSafely(owner: string, prompt: string): Promise<WakeResult> {
+  private async wakeSafely(owner: string, prompt: string, key: string): Promise<WakeResult> {
     try {
-      return await this.wake(owner, prompt)
+      return await this.wake(owner, prompt, key)
     } catch (error) {
       return { delivered: false, reason: (error as Error).message }
     }
@@ -1760,6 +1788,9 @@ export class Hub {
     })
     const request = this.desk.nextDue()
     if (request !== undefined) due.push(request)
+    for (const b of this.deliveries.open()) {
+      if (b.state === "undelivered" && b.nextTryAt && !b.gaveUpAt) due.push(Date.parse(b.nextTryAt))
+    }
     return due.length ? Math.min(...due) : undefined
   }
 
@@ -1773,7 +1804,42 @@ export class Hub {
         await this.send(id, batch.id)
       }
     }
+    await this.retryWakes()
     await this.desk.runDue()
+  }
+
+  // A direct wake that may have been accepted is retried in the same chat, when its wait is over.
+  // After the last try and its wait it gives up, once.
+  private async retryWakes(): Promise<void> {
+    const now = this.now().getTime()
+    for (const batch of this.deliveries.open()) {
+      if (batch.state !== "undelivered" || !batch.nextTryAt || batch.gaveUpAt) continue
+      if (Date.parse(batch.nextTryAt) > now) continue
+      await this.retryOne(batch.thread, batch.id)
+    }
+  }
+
+  // Runs one due retry: another try, or the give-up once the tries are spent. A timer from an
+  // earlier try finds the batch not yet due and does nothing.
+  private async retryOne(thread: string, batchId: string): Promise<void> {
+    const batch = this.store.readBatches(thread).find((b) => b.id === batchId)
+    if (batch?.state !== "undelivered" || !batch.nextTryAt || batch.gaveUpAt) return
+    if (Date.parse(batch.nextTryAt) > this.now().getTime()) return
+    if ((batch.tries ?? 0) >= MAX_TRIES) this.giveUp(batch)
+    else await this.send(thread, batchId)
+  }
+
+  // Local servers keep a timer for the next try, as they do for a hold.
+  private armRetry(thread: string, batchId: string, at: string): void {
+    const wait = Math.max(0, Date.parse(at) - this.now().getTime())
+    this.holds.set(
+      batchId,
+      setTimeout(() => {
+        this.retryOne(thread, batchId).catch((error) =>
+          this.note({ event: "error", where: "retry", thread, batch: batchId }, error),
+        )
+      }, wait),
+    )
   }
 
   // Sends an undelivered or unread batch again, now. Its items stay on the page. Any other batch
@@ -1794,6 +1860,8 @@ export class Hub {
         409,
       )
     }
+    // Try again starts the tries over, and may go to another chat than the one it was retried in.
+    this.saveBatch(withoutTries(batch))
     return this.send(batch.thread, batchId)
   }
 
@@ -2220,7 +2288,7 @@ export class Hub {
       .filter((b) => !b.ackedAt || b.id === newestAcked?.id)
       .map((b) => ({
         ...unreadFields(unreadIn(b, this.now())),
-        ...(isUnread(b, this.now()) ? retryFields(b) : {}),
+        ...(isUnread(b, this.now()) || b.state === "undelivered" ? retryFields(b) : {}),
         id: b.id,
         at: b.at,
         state: b.state,
@@ -2530,7 +2598,8 @@ export class Hub {
   private async tellAgent(page: Page, text: string): Promise<void> {
     const session = this.freshHolder(page) ?? (await this.currentOwner(page))
     if (!session) return
-    const result = await this.wakeSafely(session, text)
+    // A nudge is never retried, so its key only has to be unique.
+    const result = await this.wakeSafely(session, text, `msg_${randomUUID()}`)
     if (!result.delivered) {
       this.note({ event: "not_delivered", thread: page.id, reason: "wake_failed" })
     }
@@ -2650,6 +2719,9 @@ function withRoute(prompt: string, line: string): string {
 // The wake prompt for one batch: every item in order, then where to read the rest.
 const unreadFields = (left: number | null) =>
   left === null ? {} : left <= 0 ? { unread: true } : { unreadIn: left }
+
+// The key of one prompt to one chat: a retry of it is the same prompt, so the server takes it once.
+const messageKey = (batchId: string, session: string) => `msg_${batchId}_${session}`
 
 // Set once an unread answer has a next try or has given up; the page says which.
 const retryFields = (b: Batch): Pick<SentSend, "retryAt" | "gaveUp"> =>

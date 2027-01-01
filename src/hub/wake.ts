@@ -1,7 +1,7 @@
 // Starts a turn in the session that owns a thread, through the local OpenCode server. The
 // server is found from its registration file (`Service.discover`), which also supplies the
 // basic-auth password; OPENCODE_SERVER_URL / OPENCODE_SERVER_PASSWORD override it.
-import { OpenCode } from "@opencode/client"
+import { isSessionNotFoundError, OpenCode } from "@opencode/client"
 import { Service } from "@opencode/client/service"
 import type { WakeResult, Waker } from "@threadwrangler/rules"
 
@@ -30,13 +30,15 @@ export async function openCodeClient(
 }
 
 export function openCodeWaker(env: NodeJS.ProcessEnv = process.env): Waker {
-  return async (sessionID, text) => {
+  return async (sessionID, text, key) => {
     try {
       const client = await openCodeClient(env)
       if (!client) {
         return { delivered: false, reason: "no healthy local OpenCode server is registered" }
       }
+      // The id makes a repeat of this prompt return the first one, so a retry never prompts twice.
       await client.session.prompt({
+        id: key,
         sessionID,
         text,
         delivery: "queue",
@@ -44,7 +46,8 @@ export function openCodeWaker(env: NodeJS.ProcessEnv = process.env): Waker {
       })
       return { delivered: true }
     } catch (error) {
-      return { delivered: false, reason: (error as Error).message }
+      const refused = isSessionNotFoundError(error)
+      return { delivered: false, reason: (error as Error).message, refused }
     }
   }
 }

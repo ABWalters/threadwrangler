@@ -43,7 +43,7 @@ describe("hub: threads, blocks and responses", () => {
     ])
     await fixture.hub.flushHeld()
 
-    expect(fixture.hub.getBatch(batch.id)?.wake).toEqual({
+    expect(fixture.hub.getBatch(batch.id)?.wake).toMatchObject({
       delivered: false,
       reason: "no healthy local OpenCode server",
     })
