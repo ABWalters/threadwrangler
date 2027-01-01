@@ -210,6 +210,7 @@ module.exports = plugin.defineWindow((ctx: WindowHost) => {
         (fn) => view.Handler(fn),
         need.threads,
         (threadId) => showThread(threadId),
+        () => showThread(undefined),
       )
     },
   })

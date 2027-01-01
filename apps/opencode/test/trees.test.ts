@@ -2,7 +2,7 @@
 // the test can read what would be drawn and which press runs what.
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { sidebarSection, sideColumn, type UiKit } from "../src/gui/trees.ts"
+import { SIDEBAR_LIMIT, sidebarSection, sideColumn, type UiKit } from "../src/gui/trees.ts"
 
 type Node = { kind: string; props: Record<string, unknown>; children?: Node[] }
 
@@ -25,24 +25,52 @@ const thread = (id: string, title: string) => ({ id, title, owner: "ses_1" })
 
 test("the sidebar section draws nothing when no thread waits on the user", () => {
   assert.equal(
-    sidebarSection(kit, handle, [], () => {}),
+    sidebarSection(
+      kit,
+      handle,
+      [],
+      () => {},
+      () => {},
+    ),
     null,
   )
 })
 
-test("the sidebar section lists each waiting thread, and a press opens that thread", () => {
+test("the sidebar section lists each waiting thread as a row, and a press opens that thread", () => {
   const opened: string[] = []
-  const node = sidebarSection(kit, handle, [thread("a", "Deploy"), thread("b", "Review")], (id) =>
-    opened.push(id),
+  const node = sidebarSection(
+    kit,
+    handle,
+    [thread("a", "Deploy"), thread("b", "Review")],
+    (id) => opened.push(id),
+    () => {},
   ) as Node
-  const buttons = kids(node).slice(1) as Node[]
+  const rows = kids(node).slice(1)
   assert.deepEqual(
-    buttons.map((button) => button.props.text),
+    rows.map((row) => row.props.label),
     ["Deploy", "Review"],
   )
-  assert.equal(buttons[0].props.variant, "ghost")
-  ;(buttons[1].props.onPress as () => void)()
+  assert.equal(rows[0].props.hover, "surface-1")
+  ;(rows[1].props.onPress as () => void)()
   assert.deepEqual(opened, ["b"])
+})
+
+test("a long list is capped, and a More row opens the viewer for the rest", () => {
+  let more = 0
+  const many = Array.from({ length: SIDEBAR_LIMIT + 3 }, (_, i) => thread(`t${i}`, `Thread ${i}`))
+  const node = sidebarSection(
+    kit,
+    handle,
+    many,
+    () => {},
+    () => more++,
+  ) as Node
+  const rows = kids(node).slice(1)
+  assert.equal(rows.length, SIDEBAR_LIMIT + 1)
+  const moreRow = rows[rows.length - 1]
+  assert.equal(moreRow.props.label, "3 more in Threadwrangler")
+  ;(moreRow.props.onPress as () => void)()
+  assert.equal(more, 1)
 })
 
 test("the side column shows the embed once it exists", () => {

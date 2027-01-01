@@ -1,4 +1,4 @@
-// The sidebar section and the side column as host UI nodes. Pure: the window half passes its `ui`
+// The sidebar section and side column as host UI nodes. Pure: the window half passes its `ui`
 // kit and its `view.Handler`, so the trees can be tested without the host.
 import type { NeedYouThread } from "../shared/need-you.ts"
 
@@ -16,26 +16,40 @@ export type UiKit = {
 // Wraps a press handler so the host redraws after it runs (the host's `view.Handler`).
 export type Handle = (fn: () => void) => unknown
 
-// Threads waiting on the user, as a quiet sidebar section. Null when none wait, so nothing shows.
+// Rows shown before the "More" row. The viewer lists the rest.
+export const SIDEBAR_LIMIT = 6
+
+// Threads waiting on the user, as a sidebar section that matches the host's own rows: left aligned,
+// regular weight, muted, with a hover fill and truncated titles. Null when none wait.
 export function sidebarSection(
   ui: UiKit,
   handle: Handle,
   threads: NeedYouThread[],
   onOpen: (threadId: string) => void,
+  onMore: () => void,
 ): UiNode | null {
   if (threads.length === 0) return null
-  return ui.col({ gap: 2, px: 8, py: 6 }, [
-    ui.text("Waiting on you", { size: 11, color: "text-weak" }),
-    ...threads.map((thread) =>
-      ui.button({
-        text: thread.title,
-        label: thread.title,
-        variant: "ghost",
-        size: "small",
+  const shown = threads.slice(0, SIDEBAR_LIMIT)
+  const rest = threads.length - shown.length
+  const row = (key: string, label: string, press: () => void) =>
+    ui.row(
+      {
+        key,
         w: "full",
-        onPress: handle(() => onOpen(thread.id)),
-      }),
-    ),
+        h: 28,
+        px: 10,
+        align: "center",
+        radius: 4,
+        hover: "surface-1",
+        label,
+        onPress: handle(press),
+      },
+      [ui.text(label, { size: 13, color: "text-weak", noWrap: true, truncate: true, grow: 1 })],
+    )
+  return ui.col({ w: "full", gap: 0, px: 10, py: 8 }, [
+    ui.text("Waiting on you", { size: 11, color: "text-weak", pb: 4 }),
+    ...shown.map((thread) => row(thread.id, thread.title, () => onOpen(thread.id))),
+    ...(rest > 0 ? [row("more", `${rest} more in Threadwrangler`, onMore)] : []),
   ])
 }
 
