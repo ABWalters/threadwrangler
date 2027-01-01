@@ -11,7 +11,7 @@ import {
   sideViewProblem,
   viewerUrl,
 } from "../shared/viewer.ts"
-import { type UiKit, sideColumn, sidebarSection } from "./trees.ts"
+import { sidebarSection, sideColumn, type UiKit } from "./trees.ts"
 
 type Answer = { ok: boolean; status: number; json?: unknown }
 type Hooks = { Connect(fn: () => void): unknown }
@@ -119,9 +119,7 @@ module.exports = plugin.defineWindow((ctx: WindowHost) => {
   }
 
   const openSide = (threadId?: string): void => {
-    const problem = base
-      ? sideViewProblem(base, token)
-      : "The Threadwrangler url option is invalid"
+    const problem = base ? sideViewProblem(base, token) : "The Threadwrangler url option is invalid"
     if (!base || problem) {
       Toast.Info("Side view unavailable", problem ?? "The url option is invalid.")
       return

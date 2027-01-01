@@ -75,15 +75,15 @@ export function isEmbeddable(url: string): boolean {
   const parsed = new URL(url)
   if (parsed.protocol === "https:") return true
   return (
-    parsed.protocol === "http:" &&
-    ["127.0.0.1", "localhost", "[::1]"].includes(parsed.hostname)
+    parsed.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(parsed.hostname)
   )
 }
 
 // Why the side view cannot show the viewer, or null when it can. An embed cannot send the bearer
 // token, and it has none of the browser's cookies, so a hosted viewer that needs a token is refused.
 export function sideViewProblem(base: string, token: string | null): string | null {
-  if (token) return "The side view cannot sign in with a token. Open Threadwrangler in your browser."
+  if (token)
+    return "The side view cannot sign in with a token. Open Threadwrangler in your browser."
   if (!isEmbeddable(base)) {
     return "The side view needs an https address or a local http address."
   }
