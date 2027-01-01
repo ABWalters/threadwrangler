@@ -1,5 +1,19 @@
 # Threadwrangler for iOS
 
+## Web test view (for agents, not iOS proof)
+
+`pnpm web:shots` (from `apps/ios`) builds the app for the web with `expo export --platform web`,
+starts a throwaway hub on a free port with invented sample threads, and writes screenshots of
+Home, a thread and Settings at iPhone (390×844) and iPad (820×1180) sizes to `web-shots/`. It stops
+the hub and deletes its data when it passes; a failure keeps the logs and prints where.
+
+The web build uses the real screens. `web/` holds stand-ins for the native-only parts (secure
+store, key-value storage, notifications, WebView, keyboard, date picker, SF Symbols and the header
+toolbar), wired only in `metro.config.js` for the web platform. The native bundle does not change.
+
+This shows layout and flows in a browser. It is **not** proof of iOS behaviour: fonts, safe areas,
+gestures, haptics, the keyboard, notifications and the native header are not reproduced.
+
 The server's app for iPhone and iPad. It is native: Home, filter, snooze and archive, activity,
 starting a thread, settings and a thread's page, all driven by the shared
 [core](../../packages/core). The page keeps your answers, comments and drafts, and the composer under
