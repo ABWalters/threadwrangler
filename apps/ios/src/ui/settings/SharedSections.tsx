@@ -11,12 +11,13 @@ import {
   UNDO_CHOICES,
 } from "@threadwrangler/core"
 import { Alert, Linking } from "react-native"
-import { choose } from "./choose.ts"
-import { Row, Section } from "./pieces.tsx"
+import { PickRow, Row, Section } from "./pieces.tsx"
 import type { Device } from "./useDevice.ts"
 
 const KEY = { saved: "Set", server: "Set on the server", none: "Not set" }
 const MIC = { granted: "Allowed by iOS", denied: "Blocked", undetermined: "Not asked yet" }
+// The menu's last model: a name typed in, not saved until it is given.
+const OTHER = "__other__"
 
 export function SharedSections(props: {
   data: SettingsResponse
@@ -30,42 +31,36 @@ export function SharedSections(props: {
 }) {
   const { data, device, save } = props
   const { settings, voiceKey } = data
-  const model = () =>
-    choose("Model", [
-      [
-        `${data.defaultModel} (the server’s default)`,
-        () => void save({ model: data.defaultModel }),
-      ],
-      [
-        "Another model…",
-        () =>
-          Alert.prompt("Model", "Type its name as OpenAI writes it.", (name) => {
-            if (name.trim()) void save({ model: name.trim() })
-          }),
-      ],
-    ])
-  const nudge = () =>
-    choose(
-      "Offer a nudge after",
-      NUDGE_CHOICES.map((m) => [`${m} minutes`, () => void save({ nudgeMinutes: m })]),
-    )
-  const pick =
-    (
-      key: "tidyUnreadDays" | "tidyNudgeHours" | "tidySilentDays",
-      title: string,
-      list: number[],
-      say: (n: number) => string,
-    ) =>
-    () =>
-      choose(
-        title,
-        list.map((n) => [say(n), () => void save({ [key]: n })]),
-      )
-  const undo = () =>
-    choose(
-      "Undo a send for",
-      UNDO_CHOICES.map((s) => [`${s} seconds`, () => void save({ undoSeconds: s })]),
-    )
+  const model = (picked: string) => {
+    if (picked !== OTHER) return void save({ model: picked })
+    Alert.prompt("Model", "Type its name as OpenAI writes it.", (name) => {
+      if (name.trim()) void save({ model: name.trim() })
+    })
+  }
+  const models: [string, string][] = [
+    [`${data.defaultModel} (the server’s default)`, data.defaultModel],
+    ...(settings.model !== data.defaultModel
+      ? [[settings.model, settings.model] as [string, string]]
+      : []),
+    ["Another model…", OTHER],
+  ]
+  // A menu of a setting's few values: the values are saved as they are picked.
+  const pick = <V extends number>(
+    label: string,
+    key: "nudgeMinutes" | "undoSeconds" | "tidyUnreadDays" | "tidyNudgeHours" | "tidySilentDays",
+    list: readonly V[],
+    say: (n: V) => string,
+    current: V,
+    note?: string,
+  ) => (
+    <PickRow
+      label={label}
+      {...(note ? { note } : {})}
+      value={current}
+      items={list.map((n): [string, V] => [say(n), n])}
+      onChange={(n) => void save({ [key]: n })}
+    />
+  )
   return (
     <>
       <Section title="Voice" note="to text" off={props.off}>
@@ -87,7 +82,7 @@ export function SharedSections(props: {
           value={sayLanguages(settings.languages)}
           onPress={props.openLanguages}
         />
-        <Row label="Model" value={settings.model} onPress={model} />
+        <PickRow label="Model" value={settings.model} items={models} onChange={model} />
         <Row
           label="Microphone"
           note={`${props.name} permission`}
@@ -106,37 +101,47 @@ export function SharedSections(props: {
           value={settings.tidyRead ? "On" : "Off"}
           onPress={() => void save({ tidyRead: !settings.tidyRead })}
         />
-        <Row
-          label="Archive unread finished ones after"
-          value={sayTidyDays(settings.tidyUnreadDays)}
-          onPress={pick("tidyUnreadDays", "Archive after", TIDY_UNREAD_CHOICES, sayTidyDays)}
-        />
-        <Row
-          label="Nudge a quiet agent after"
-          note="At most twice, never while quiet"
-          value={sayTidyHours(settings.tidyNudgeHours)}
-          onPress={pick("tidyNudgeHours", "Nudge after", TIDY_NUDGE_CHOICES, sayTidyHours)}
-        />
-        <Row
-          label="Archive a silent one after"
-          note="Since the last nudge, or a gone session"
-          value={sayTidyDays(settings.tidySilentDays)}
-          onPress={pick("tidySilentDays", "Archive after", TIDY_SILENT_CHOICES, sayTidyDays)}
-        />
+        {pick(
+          "Archive unread finished ones after",
+          "tidyUnreadDays",
+          TIDY_UNREAD_CHOICES,
+          sayTidyDays,
+          settings.tidyUnreadDays,
+        )}
+        {pick(
+          "Nudge a quiet agent after",
+          "tidyNudgeHours",
+          TIDY_NUDGE_CHOICES,
+          sayTidyHours,
+          settings.tidyNudgeHours,
+          "At most twice, never while quiet",
+        )}
+        {pick(
+          "Archive a silent one after",
+          "tidySilentDays",
+          TIDY_SILENT_CHOICES,
+          sayTidyDays,
+          settings.tidySilentDays,
+          "Since the last nudge, or a gone session",
+        )}
       </Section>
       <Section title="Agents" off={props.off}>
-        <Row
-          label="Offer a nudge after"
-          note="When an agent has gone quiet"
-          value={`${settings.nudgeMinutes} minutes`}
-          onPress={nudge}
-        />
-        <Row
-          label="Undo a send for"
-          note="Before the agent gets it"
-          value={`${settings.undoSeconds} seconds`}
-          onPress={undo}
-        />
+        {pick(
+          "Offer a nudge after",
+          "nudgeMinutes",
+          NUDGE_CHOICES,
+          (m) => `${m} minutes`,
+          settings.nudgeMinutes,
+          "When an agent has gone quiet",
+        )}
+        {pick(
+          "Undo a send for",
+          "undoSeconds",
+          UNDO_CHOICES,
+          (s) => `${s} seconds`,
+          settings.undoSeconds,
+          "Before the agent gets it",
+        )}
       </Section>
     </>
   )

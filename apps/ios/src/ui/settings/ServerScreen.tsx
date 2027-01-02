@@ -2,7 +2,6 @@
 // removing it.
 import { clock, hostOf } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
-import { View } from "react-native"
 import { lastDay } from "../../logic/sign-in.ts"
 import { pushToken, register } from "../../native/push.ts"
 import { useHub, useStore } from "../hub.tsx"
@@ -37,7 +36,7 @@ export function ServerScreen(props: {
   return (
     <>
       <NameField origin={origin} given={server.name} device={props.name} />
-      <View style={rows.section}>
+      <Section>
         <Row label="Address" note={hostOf(origin)} />
         {state && (
           <Row
@@ -45,7 +44,7 @@ export function ServerScreen(props: {
             {...(entry.label.sign === "official" ? {} : { note: sign })}
           />
         )}
-      </View>
+      </Section>
       {hosted && session && <SignIn origin={origin} name={props.name} />}
       {!hosted && (
         <>
@@ -179,9 +178,9 @@ function Remove(props: { server: string; name: string; device: string; removed: 
   }
   return (
     <>
-      <View style={rows.section}>
+      <Section>
         <Row label="Remove server" danger onPress={() => setAsking(true)} />
-      </View>
+      </Section>
       {asking && (
         <BottomSheet title={`Remove ${props.name}?`} onClose={() => setAsking(false)}>
           <T style={styles.said}>

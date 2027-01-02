@@ -4,8 +4,7 @@ import { sayDays, sayWindow, weekLine, zoneName } from "@threadwrangler/core"
 import { StyleSheet, View } from "react-native"
 import { T } from "../kit.tsx"
 import { color, pt } from "../theme.ts"
-import { choose } from "./choose.ts"
-import { Days, Row, Section, styles, WeekLine } from "./pieces.tsx"
+import { Days, PickRow, Row, Section, styles, WeekLine } from "./pieces.tsx"
 
 const MAX_WINDOWS = 10
 
@@ -27,62 +26,55 @@ export function QuietSection(props: {
     const at = settings.windows.length
     if (await save({ windows: [...settings.windows, window] })) props.edit(at)
   }
-  const after = () =>
-    choose(
-      "When quiet ends",
-      [
-        ["One summary", () => void save({ after: "summary" })],
-        ["Nothing", () => void save({ after: "nothing" })],
-      ],
-      "One summary counts only what still needs you. With Nothing, it waits on Home.",
-    )
-  const zone = () =>
-    choose("Time zone", [
-      [
-        `Follow my ${name}`,
-        () =>
-          void save({
-            zoneMode: "auto",
-            deviceZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-          }),
-      ],
-      [`Always ${zoneName(settings.zone)}`, () => void save({ zoneMode: "fixed" })],
-    ])
+  const top = (
+    <View style={local.week}>
+      <WeekLine quiet={week.quiet} now={week.now} />
+      <Days
+        picked={settings.quietDays}
+        what=", quiet all day"
+        onChange={(quietDays) => void save({ quietDays })}
+      />
+      <T style={styles.meta}>
+        <T style={local.bold}>Quiet days:</T> {days} Dark is quiet.
+      </T>
+    </View>
+  )
   return (
-    <Section title="Quiet" note={props.where} off={props.off}>
-      <View style={local.week}>
-        <WeekLine quiet={week.quiet} now={week.now} />
-        <Days
-          picked={settings.quietDays}
-          what=", quiet all day"
-          onChange={(quietDays) => void save({ quietDays })}
-        />
-        <T style={styles.meta}>
-          <T style={local.bold}>Quiet days:</T> {days} Dark is quiet.
-        </T>
-      </View>
+    <Section title="Quiet" note={props.where} off={props.off} top={top}>
       {settings.windows.map((w, i) => (
-        <Row
-          // biome-ignore lint/suspicious/noArrayIndexKey: windows have no id; order is their name
-          key={i}
-          label={sayWindow(w)}
-          note={sayDays(w.days)}
-          onPress={() => props.edit(i)}
-        />
+        <Row key={i} label={sayWindow(w)} note={sayDays(w.days)} onPress={() => props.edit(i)} />
       ))}
       {settings.windows.length < MAX_WINDOWS && (
         <Row label="Add quiet hours" value="＋" onPress={() => void add()} />
       )}
-      <Row
+      <PickRow
         label="When quiet ends"
-        value={settings.after === "summary" ? "One summary" : "Nothing"}
-        onPress={after}
+        note="One summary counts only what still needs you. With Nothing, it waits on Home."
+        value={settings.after}
+        items={[
+          ["One summary", "summary"],
+          ["Nothing", "nothing"],
+        ]}
+        onChange={(after) => void save({ after })}
       />
-      <Row
+      <PickRow
         label="Time zone"
         note={settings.zoneMode === "auto" ? `Follows this ${name}` : "Fixed"}
-        value={zoneName(settings.zone)}
-        onPress={zone}
+        value={settings.zoneMode}
+        items={[
+          [`Follow my ${name}`, "auto"],
+          [`Always ${zoneName(settings.zone)}`, "fixed"],
+        ]}
+        onChange={(zoneMode) =>
+          void save(
+            zoneMode === "auto"
+              ? {
+                  zoneMode: "auto",
+                  deviceZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+                }
+              : { zoneMode: "fixed" },
+          )
+        }
       />
     </Section>
   )
@@ -92,8 +84,6 @@ const local = StyleSheet.create({
   week: {
     paddingTop: 6,
     paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: color.border,
   },
-  bold: { fontSize: pt(13) },
+  bold: { fontSize: pt(13), color: color.foreground },
 })

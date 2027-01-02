@@ -19,32 +19,30 @@ export function WindowEditor(props: {
 }) {
   const { window } = props
   const [open, setOpen] = useState<"from" | "to">("from")
-  const time = (which: "from" | "to", label: string, note?: string) => (
-    <>
-      <Row
-        label={label}
-        {...(note ? { note } : {})}
-        value={sayMinutes(window[which])}
-        onPress={() => setOpen(which)}
-      />
-      {open === which && (
+  // The time picker is the system's own, so it sits below the rows, not inside the list.
+  return (
+    <View>
+      <Section title="Times">
+        <Row label="Starts" value={sayMinutes(window.from)} onPress={() => setOpen("from")} />
+        <Row
+          label="Ends"
+          {...(window.to <= window.from ? { note: "The next day" } : {})}
+          value={sayMinutes(window.to)}
+          onPress={() => setOpen("to")}
+        />
+      </Section>
+      {open && (
         <DateTimePicker
-          value={asDate(window[which])}
+          value={asDate(window[open])}
           mode="time"
           display="spinner"
           locale="en_GB"
           accentColor={color.primary}
           onValueChange={(_event, next) =>
-            props.change({ ...window, [which]: next.getHours() * 60 + next.getMinutes() })
+            props.change({ ...window, [open]: next.getHours() * 60 + next.getMinutes() })
           }
         />
       )}
-    </>
-  )
-  return (
-    <View>
-      {time("from", "Starts")}
-      {time("to", "Ends", window.to <= window.from ? "The next day" : undefined)}
       <Section title="Starts on">
         <Days picked={window.days} what="" onChange={(days) => props.change({ ...window, days })} />
         <T style={styles.meta}>
