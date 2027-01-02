@@ -13,6 +13,7 @@
       "!**/dist",
       "!**/gui-experimental.cjs",
       "!**/design",
+      "!.agents/skills",
       "!packages/guidance/text"
     ]
   },

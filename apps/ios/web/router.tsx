@@ -55,10 +55,31 @@ function ToolbarRoot({
   return <View style={[styles.bar, justify]}>{children}</View>
 }
 
+// A menu has no web form: its trigger is drawn as a button that opens nothing. A menu with a title is
+// a sub-menu of a native menu, so it draws nothing here; its items are not drawn either.
+function ToolbarMenu({
+  icon,
+  title,
+  accessibilityLabel,
+}: {
+  icon?: string
+  title?: string
+  accessibilityLabel?: string
+}) {
+  if (title) return null
+  return <ToolbarButton icon={icon} accessibilityLabel={accessibilityLabel} />
+}
+
+function ToolbarMenuAction(_props: { children?: React.ReactNode }) {
+  return null
+}
+
 const Toolbar = Object.assign(ToolbarRoot, {
   Button: ToolbarButton,
   Icon: ToolbarIcon,
   Badge: ToolbarBadge,
+  Menu: ToolbarMenu,
+  MenuAction: ToolbarMenuAction,
 })
 
 // The real Stack with the toolbar parts added; Stack.Screen and the rest are unchanged.

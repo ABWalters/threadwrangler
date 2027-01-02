@@ -1,10 +1,13 @@
-// Native choice sheets.
+// Native choice sheets: for the places a menu cannot hang (a swipe, the iPad list, a picker row).
 import { ActionSheetIOS } from "react-native"
 
-export function choose(title: string, choices: [string, () => void][], message?: string): void {
+// A label and what picking it does. The same list drives a native menu and a sheet.
+export type Choice = [string, () => void]
+
+export function choose(title: string | undefined, choices: Choice[], message?: string): void {
   ActionSheetIOS.showActionSheetWithOptions(
     {
-      title,
+      ...(title ? { title } : {}),
       ...(message ? { message } : {}),
       options: [...choices.map(([label]) => label), "Cancel"],
       cancelButtonIndex: choices.length,

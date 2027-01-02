@@ -11,7 +11,7 @@ import { walk } from "../ui/walk.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { HomeTitle } from "./HomeTitle.tsx"
 import { List } from "./List.tsx"
-import { homeMenu } from "./menu.ts"
+import { homeChoices } from "./menu.ts"
 import { Snack } from "./Snack.tsx"
 
 const open = (server: string, id: string) =>
@@ -68,11 +68,13 @@ export function Compact() {
           <Stack.Toolbar.Icon sf="bell" />
           {unread > 0 && <Stack.Toolbar.Badge>{String(unread)}</Stack.Toolbar.Badge>}
         </Stack.Toolbar.Button>
-        <Stack.Toolbar.Button
-          icon="ellipsis"
-          accessibilityLabel="More"
-          onPress={() => homeMenu(servers)}
-        />
+        <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
+          {homeChoices(servers).map(([label, run]) => (
+            <Stack.Toolbar.MenuAction key={label} onPress={run}>
+              {label}
+            </Stack.Toolbar.MenuAction>
+          ))}
+        </Stack.Toolbar.Menu>
       </Stack.Toolbar>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
