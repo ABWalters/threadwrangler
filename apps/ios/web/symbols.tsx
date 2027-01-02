@@ -17,6 +17,10 @@ const GLYPHS: Record<string, string> = {
   checkmark: "✓",
   gear: "⚙",
   magnifyingglass: "⌕",
+  moon: "☾",
+  "moon.fill": "☾",
+  archivebox: "▤",
+  "tray.and.arrow.up": "⤒",
 }
 
 export const glyph = (name: string): string => GLYPHS[name] ?? "•"

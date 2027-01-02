@@ -1,5 +1,5 @@
-// A thread page's one bar: the way back, the status, the queue's previous and next and the page's ⋯
-// menu. The title joins the status once the page's own title has scrolled away. The session is in
+// A thread page's one bar: the way back, the status, the queue's previous and next, Snooze, Archive
+// (or Restore) and the page's ⋯ menu. The title joins the status once the page's own title has scrolled away. The session is in
 // the header's opened line (ThreadHead). The native app draws its own back, arrows and menu, so it
 // hides what is marked web-chrome (apps/ios/src/logic/chrome.ts) and keeps the status and title.
 import type { Neighbours, PageHead } from "@threadwrangler/core"
@@ -95,7 +95,12 @@ export function PageBar(props: {
         {props.menu ? (
           <span class="contents">{props.menu as never}</span>
         ) : (
-          <span class="size-11 shrink-0" aria-hidden="true" />
+          // Snooze, Archive and ⋯ keep their places while the page opens.
+          <span class="contents" aria-hidden="true">
+            <span class="size-11 shrink-0" />
+            <span class="size-11 shrink-0" />
+            <span class="size-10 shrink-0" />
+          </span>
         )}
         <Show when={panelSession() === null} fallback={<FullView />}>
           <span class="page-bar-dot web-chrome" aria-hidden="true" />

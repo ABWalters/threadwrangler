@@ -9,6 +9,10 @@ import { PageFacts } from "./PageFacts.tsx"
 import { ShelfIcon } from "./ShelfIcon.tsx"
 import { ShelfMenu } from "./ShelfMenu.tsx"
 
+// The same box as the queue's arrows in the bar (QueueButtons), hidden in the native app's bar.
+const BAR_BUTTON =
+  "web-chrome inline-flex size-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted"
+
 type Props = {
   thread: Thread
   head: PageHead
@@ -40,8 +44,45 @@ export function ShelfButton(props: Props) {
     document.addEventListener("keydown", keys)
     onCleanup(() => document.removeEventListener("keydown", keys))
   })
+  const restore = () => void shelve(w().id, "restore", undefined, props.reread)
   return (
     <>
+      {/* Quiet like the queue's arrows: the same choices as the ⋯ menu, one tap each. */}
+      <button
+        type="button"
+        class={BAR_BUTTON}
+        aria-haspopup="menu"
+        aria-expanded={menu()}
+        aria-label={w().snoozed ? "Change snooze" : "Snooze"}
+        title={w().snoozed ? "Change snooze" : "Snooze"}
+        onClick={() => setMenu(!menu())}
+      >
+        <ShelfIcon name="moon" />
+      </button>
+      <Show
+        when={!w().archived}
+        fallback={
+          <button
+            type="button"
+            class={BAR_BUTTON}
+            aria-label="Restore"
+            title="Restore"
+            onClick={restore}
+          >
+            <ShelfIcon name="restore" />
+          </button>
+        }
+      >
+        <button
+          type="button"
+          class={BAR_BUTTON}
+          aria-label="Archive"
+          title="Archive (E)"
+          onClick={archive}
+        >
+          <ShelfIcon name="box" />
+        </button>
+      </Show>
       <button
         ref={more}
         type="button"
