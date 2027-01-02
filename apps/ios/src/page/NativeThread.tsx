@@ -54,9 +54,20 @@ type Props = {
   // Given where the app has a bar to hide while a file is read.
   onReading?: (reading: boolean) => void
   onHead?: (head: Head | null) => void
+  // The status sits above the title in the page, not in the bar (a phone). See ThreadHead.
+  statusAbove?: boolean
 }
 
-export function NativeThread({ id, title, entry, onHome, onPage, onReading, onHead }: Props) {
+export function NativeThread({
+  id,
+  title,
+  entry,
+  onHome,
+  onPage,
+  onReading,
+  onHead,
+  statusAbove,
+}: Props) {
   // The header while the page opens, from the Home row; the cover starts under it.
   const known = openingHead(entry)
   const [headBottom, setHeadBottom] = useState(0)
@@ -310,9 +321,11 @@ export function NativeThread({ id, title, entry, onHome, onPage, onReading, onHe
                     finishedAt={null}
                     words
                     server={null}
+                    statusAbove={statusAbove}
                   />
                 )}
                 <PageBody
+                  statusAbove={statusAbove}
                   snapshot={snapshot}
                   onPlace={onPlace}
                   onTop={(bottom) => (top.current = bottom)}

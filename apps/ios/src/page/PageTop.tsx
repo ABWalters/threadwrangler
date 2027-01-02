@@ -19,6 +19,8 @@ export function PageTop(props: {
   finishedAt: string | null
   words: boolean
   server: Server | null
+  // The status on a line above the title (a phone), see ThreadHead.
+  statusAbove?: boolean
   // Under the header: the nudge and the undelivered line, on the loaded page only.
   children?: ReactNode
   // The header's bottom edge, in the scroll content's coordinates.
@@ -40,6 +42,7 @@ export function PageTop(props: {
           finishedAt={props.finishedAt}
           words={props.words}
           server={props.server}
+          statusAbove={props.statusAbove}
         />
         {props.children}
       </View>

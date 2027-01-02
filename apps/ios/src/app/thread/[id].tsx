@@ -151,6 +151,7 @@ function Page({ id }: { id: string }) {
             head={bar}
             width={width - insets.left - insets.right - BAR_REST}
             past={bar.past}
+            statusAbove
             title={bar.thread.title}
             {...headingServer(servers, server)}
           />
@@ -210,6 +211,7 @@ function Page({ id }: { id: string }) {
         id={id}
         onReading={setReading}
         onHead={setHead}
+        statusAbove
         title={thread?.title}
         entry={row}
         onHome={home}

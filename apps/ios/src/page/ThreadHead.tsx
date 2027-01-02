@@ -7,7 +7,8 @@ import { type PageHead, threadHeader } from "@threadwrangler/core"
 import { useEffect, useState } from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import { Icon, T } from "../ui/kit.tsx"
-import { color, font } from "../ui/theme.ts"
+import { Mark } from "../ui/PageHeading.tsx"
+import { color, font, pt } from "../ui/theme.ts"
 import { PlanRows, Segments } from "./Plan.tsx"
 import { type } from "./text.ts"
 
@@ -25,6 +26,9 @@ export function ThreadHead(props: {
   // Whether the agent's words show (not while a send is on its way).
   words: boolean
   server: Server | null
+  // The status (dot and label) on a line of its own above the title, for a phone, whose bar has no
+  // room for it. It is never cut short.
+  statusAbove?: boolean
 }) {
   const [now, setNow] = useState(() => Date.now())
   const [open, setOpen] = useState(false)
@@ -48,6 +52,14 @@ export function ThreadHead(props: {
       : null
   return (
     <View>
+      {props.statusAbove && (
+        <View style={[styles.status, !h && styles.blank]} accessibilityElementsHidden={!h}>
+          <Mark tone={props.head?.tone ?? "quiet"} />
+          <T style={[styles.statusWord, props.head?.tone === "needs" && { color: color.agentInk }]}>
+            {h ? h.status : BLANK}
+          </T>
+        </View>
+      )}
       <T accessibilityRole="header" style={[type.title, !h && styles.blank]}>
         {h ? h.title : BLANK}
       </T>
@@ -95,6 +107,13 @@ export function ThreadHead(props: {
 
 const styles = StyleSheet.create({
   blank: { opacity: 0 },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 8 },
+  statusWord: {
+    fontFamily: font.bold,
+    fontSize: pt(13),
+    lineHeight: pt(17),
+    color: color.foreground,
+  },
   say: { marginTop: 10 },
   words: { fontFamily: font.medium, fontSize: 17, lineHeight: 24 },
   line: {

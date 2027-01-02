@@ -10,7 +10,7 @@ import { color, font, pt } from "./theme.ts"
 // Two lines must still fit the bar's 44 points at large text sizes.
 const SCALE = 1.2
 
-function Mark({ tone }: { tone: PageHead["tone"] }) {
+export function Mark({ tone }: { tone: PageHead["tone"] }) {
   if (tone === "finished") return <Icon name="checkmark" size={11} tint={color.done} />
   if (tone === "snoozed") return <Icon name="moon" size={12} tint={color.mutedForeground} />
   const ink =
@@ -36,6 +36,9 @@ export function PageHeading(props: {
   server?: { origin: string; name: string }
   past?: boolean
   title?: string
+  // The phone's page draws the status above its title, in the scroll content, so the bar keeps
+  // only the title once it has scrolled past.
+  statusAbove?: boolean
 }) {
   const { head, wide } = props
   const under = wide ? head.owner : props.past ? (props.title ?? "") : ""
@@ -46,16 +49,18 @@ export function PageHeading(props: {
       accessibilityLabel={[head.since, props.server?.name, head.owner].filter(Boolean).join(", ")}
       style={[styles.box, wide && styles.wide, props.width ? { width: props.width } : null]}
     >
-      <View style={styles.line}>
-        <Mark tone={head.tone} />
-        <T
-          numberOfLines={1}
-          maxFontSizeMultiplier={SCALE}
-          style={[styles.status, head.tone === "needs" && styles.needs]}
-        >
-          {wide && head.time ? `${head.status} · ${head.time}` : head.status}
-        </T>
-      </View>
+      {!props.statusAbove && (
+        <View style={styles.line}>
+          <Mark tone={head.tone} />
+          <T
+            numberOfLines={1}
+            maxFontSizeMultiplier={SCALE}
+            style={[styles.status, head.tone === "needs" && styles.needs]}
+          >
+            {wide && head.time ? `${head.status} · ${head.time}` : head.status}
+          </T>
+        </View>
+      )}
       {(wide || props.past) && (
         <View style={[styles.under, wide && styles.grow]}>
           {wide && props.server && (
