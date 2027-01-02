@@ -50,7 +50,7 @@ test("the sidebar section lists each waiting thread as a row, and a press opens 
     rows.map((row) => row.props.label),
     ["Deploy", "Review"],
   )
-  assert.equal(rows[0].props.hover, "surface-1")
+  assert.equal(rows[0].props.hover, "surface-hover")
   ;(rows[1].props.onPress as () => void)()
   assert.deepEqual(opened, ["b"])
 })

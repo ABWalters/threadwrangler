@@ -31,25 +31,45 @@ export function sidebarSection(
   if (threads.length === 0) return null
   const shown = threads.slice(0, SIDEBAR_LIMIT)
   const rest = threads.length - shown.length
-  const row = (key: string, label: string, press: () => void) =>
+  const type = { size: 13, weight: "regular", lineHeight: 16, tracking: -0.04, noWrap: true }
+  const mark = (dot: boolean) =>
+    ui.row({ w: 16, h: 16, center: true }, [
+      ...(dot ? [ui.row({ w: 6, h: 6, radius: 3, fill: "icon-weaker" }, [])] : []),
+    ])
+  const row = (key: string, label: string, dot: boolean, press: () => void) =>
     ui.row(
       {
         key,
         w: "full",
         h: 28,
-        px: 10,
+        px: 8,
+        gap: 8,
         align: "center",
-        radius: 4,
-        hover: "surface-1",
+        radius: 6,
+        hover: "surface-hover",
+        press: "surface-press",
+        hoverGroup: true,
         label,
         onPress: handle(press),
       },
-      [ui.text(label, { size: 13, color: "text-weak", noWrap: true, truncate: true, grow: 1 })],
+      [
+        mark(dot),
+        ui.text(label, {
+          ...type,
+          color: dot ? "text-muted" : "text-faint",
+          hoverGroupColor: "text-chrome",
+          fadeOut: true,
+          grow: 1,
+          minW: 0,
+        }),
+      ],
     )
-  return ui.col({ w: "full", gap: 0, px: 10, py: 8 }, [
-    ui.text("Waiting on you", { size: 11, color: "text-weak", pb: 4 }),
-    ...shown.map((thread) => row(thread.id, thread.title, () => onOpen(thread.id))),
-    ...(rest > 0 ? [row("more", `${rest} more in Threadwrangler`, onMore)] : []),
+  return ui.col({ w: "full", gap: 3, pt: 10 }, [
+    ui.row({ h: 28, pl: 8, align: "center" }, [
+      ui.text("Waiting on you", { ...type, color: "text-faint", fadeOut: true }),
+    ]),
+    ...shown.map((thread) => row(thread.id, thread.title, true, () => onOpen(thread.id))),
+    ...(rest > 0 ? [row("more", `${rest} more in Threadwrangler`, false, onMore)] : []),
   ])
 }
 
