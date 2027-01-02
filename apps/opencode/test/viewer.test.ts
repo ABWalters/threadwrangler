@@ -5,10 +5,12 @@ import {
   configuredBase,
   DEFAULT_BASE,
   homeUrl,
+  isEmbeddable,
   openViewer,
   pillModel,
   pillText,
   requestHeaders,
+  sideViewProblem,
   viewerUrl,
 } from "../src/shared/viewer.ts"
 
@@ -46,29 +48,53 @@ test("the pill uses the viewer's wording for one and many", () => {
   assert.equal(pillText(3), "3 need you")
 })
 
-test("the pill is hidden at zero, and lists the threads then the open-all row", () => {
-  assert.equal(pillModel(needYouFrom({ home: [] })), null)
+test("the pill is hidden at zero, and lists the session's threads then the open-all row", () => {
+  assert.equal(pillModel(needYouFrom({ home: [] }), "ses_1", false), null)
 
-  const model = pillModel(
-    needYouFrom({
-      home: [
-        {
-          thread: { id: "a", title: "Deploy", state: "active" },
-          turn: { turn: "you" },
-        },
-        { thread: { id: "b", state: "blocked" }, turn: { turn: "agent" } },
-      ],
-    }),
-  )
-  assert.deepEqual(model, {
+  const need = needYouFrom({
+    home: [
+      {
+        thread: { id: "a", title: "Deploy", state: "active", owner: "ses_1" },
+        turn: { turn: "you" },
+      },
+      { thread: { id: "b", state: "blocked", owner: "ses_1" }, turn: { turn: "agent" } },
+      { thread: { id: "c", state: "blocked", owner: "ses_2" }, turn: { turn: "agent" } },
+    ],
+  })
+  assert.deepEqual(pillModel(need, "ses_1", false), {
     label: "2 need you",
     title: "2 need you. Open Threadwrangler",
     rows: [
       { id: "a", label: "Deploy", threadId: "a" },
       { id: "b", label: "b", threadId: "b" },
       { id: "all", label: "Open all threads", threadId: null },
+      { id: "side", label: "Show side view", threadId: null },
     ],
   })
+  assert.equal(pillModel(need, "ses_3", false), null)
+  assert.equal(pillModel(need, null, false), null)
+})
+
+test("the side row says how a click changes the side view", () => {
+  const need = needYouFrom({
+    home: [{ thread: { id: "a", state: "active", owner: "s" }, turn: { turn: "you" } }],
+  })
+  const label = (open: boolean) => pillModel(need, "s", open)?.rows.at(-1)?.label
+  assert.equal(label(false), "Show side view")
+  assert.equal(label(true), "Hide side view")
+})
+
+test("the side view needs an embeddable address and no token", () => {
+  assert.equal(isEmbeddable("https://tw.example.test"), true)
+  assert.equal(isEmbeddable("http://127.0.0.1:8780"), true)
+  assert.equal(isEmbeddable("http://localhost:8780/base"), true)
+  assert.equal(isEmbeddable("http://[::1]:8780"), true)
+  assert.equal(isEmbeddable("http://tw.lan:8780"), false)
+  assert.equal(isEmbeddable("http://192.168.1.5:8780"), false)
+
+  assert.equal(sideViewProblem("http://127.0.0.1:8780", null), null)
+  assert.match(sideViewProblem("http://tw.lan:8780", null) ?? "", /https address/)
+  assert.match(sideViewProblem("https://tw.example.test", "s3cret") ?? "", /token/)
 })
 
 test("the system browser is used only when there is no side tab to open", () => {
