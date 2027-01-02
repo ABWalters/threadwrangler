@@ -25,8 +25,6 @@ export const sayTidyHours = (n: number) => unit(n, "hour")
 export const FINISHED_REASON = "finished"
 export const SILENT_REASON = "agent stopped responding"
 
-// Automatic nudges in one quiet spell. A backlog that was already old when tidying began gets one.
-export const AUTO_NUDGES = 2
 // The least time between two automatic nudges of any threads, so a backlog never storms.
 export const NUDGE_GAP_MS = 5 * 60_000
 // A gone session is believed only once the agent has also been quiet this long.
@@ -47,9 +45,9 @@ export type TidyFacts = {
   since: number
   sessionGone: boolean
   // This spell's nudges.
-  nudges: { at: number; auto: boolean }[]
-  // It was already old when tidying first ran.
-  backlog: boolean
+  nudges: { at: number }[]
+  // An automatic nudge has gone out since the user last did something with the thread.
+  nudged: boolean
 }
 
 export type TidyDue = "archive-finished" | "archive-silent" | "nudge" | null
@@ -78,10 +76,8 @@ export function tidyExplain(
   }
   if (!f.withAgent) return no("it is not the agent's turn")
   const hours = rules.tidyNudgeHours
-  const autos = f.nudges.filter((n) => n.auto).length
   const last = f.nudges.length ? Math.max(...f.nudges.map((n) => n.at)) : null
-  const allowed = f.backlog ? 1 : AUTO_NUDGES
-  const spent = hours === 0 || autos >= allowed
+  const spent = hours === 0 || f.nudged
   if (rules.tidySilentDays > 0) {
     if (f.sessionGone && age >= GONE_AFTER_MS)
       return yes("archive-silent", `its session ended and ${quiet}`)
@@ -90,10 +86,12 @@ export function tidyExplain(
   }
   if (spent)
     return no(
-      hours === 0 ? "automatic nudges are off" : `${autos} of ${allowed} automatic nudges used`,
+      hours === 0
+        ? "automatic nudges are off"
+        : "nudged already; not again until you send, nudge or end a snooze",
     )
   if (age < hours * HOUR) return no(`${quiet}; nudged after ${hours} h`)
   return last === null || now - last >= hours * HOUR
-    ? yes("nudge", `${quiet}, ${autos} of ${allowed} automatic nudges used`)
+    ? yes("nudge", `${quiet}, not nudged since your last action`)
     : no(`nudged less than ${hours} h ago`)
 }

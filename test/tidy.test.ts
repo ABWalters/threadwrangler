@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { type SessionStatus, type Settings, UNTIL_REPLY } from "@threadwrangler/contract"
 import { Hub } from "../src/hub/hub.ts"
 import { Store } from "../src/store/store.ts"
+import { submitSeen } from "./support.ts"
 
 const MIN = 60_000
 const HOUR = 60 * MIN
@@ -105,26 +106,55 @@ describe("finished threads", () => {
 })
 
 describe("quiet agents", () => {
-  test("is nudged twice, then archived a day later, and comes back when the agent writes", async () => {
+  test("is nudged once, then archived a day later, and comes back when the agent writes", async () => {
     const t = tidyHub()
     t.create("bill")
     await t.after(3 * HOUR)
     expect(t.woken).toHaveLength(0)
     await t.after(HOUR)
     expect(t.woken).toHaveLength(1)
-    await t.after(3 * HOUR)
-    expect(t.woken).toHaveLength(1)
     t.restart()
-    await t.after(HOUR)
-    expect(t.woken).toHaveLength(2)
     await t.after(23 * HOUR)
+    expect(t.woken).toHaveLength(1)
     expect(t.archived("bill")).toBeUndefined()
     await t.after(HOUR)
-    expect(t.woken).toHaveLength(2)
     expect(t.archived("bill")).toMatchObject({ reason: "agent stopped responding" })
 
     t.hub.notify("bill", "Back")
     expect(t.archived("bill")).toBeUndefined()
+  })
+
+  test("is not nudged again for the agent's own writes, only after the user acts", async () => {
+    const t = tidyHub()
+    t.create("bill")
+    const nudges = () => t.woken.filter((text) => text.startsWith("Threadwrangler nudge")).length
+    // The agent answers, then stays quiet well past the nudge delay.
+    const answerAndWait = async () => {
+      t.hub.notify("bill", "Paused")
+      await t.after(4 * HOUR)
+      await t.after(3 * DAY)
+    }
+    await t.after(4 * HOUR)
+    await answerAndWait()
+    await answerAndWait()
+    expect(nudges()).toBe(1)
+    expect(t.archived("bill")).toBeUndefined()
+
+    submitSeen(t.hub, "bill", [{ kind: "reply", text: "Go on" }])
+    await answerAndWait()
+    await answerAndWait()
+    expect(nudges()).toBe(2)
+
+    await t.hub.nudge("bill")
+    expect(nudges()).toBe(3)
+    await answerAndWait()
+    await answerAndWait()
+    expect(nudges()).toBe(4)
+
+    t.hub.shelf.act("bill", "snooze", new Date(t.now().getTime() + DAY).toISOString())
+    t.hub.shelf.act("bill", "end")
+    await answerAndWait()
+    expect(nudges()).toBe(5)
   })
 
   test("never touches one that waits on the user", async () => {

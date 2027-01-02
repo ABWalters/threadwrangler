@@ -68,8 +68,6 @@ export type HubStore = {
   readEvents(id: string): HubEvent[]
   readBatches(id: string): Batch[]
   writeBatch(batch: Batch): void
-  // When tidying first ran; `now` the first time.
-  tidyStartedAt(now: number): number
   // The sessions of the chats the user pinned, for every device.
   readPins(): string[]
   writePins(sessions: string[]): void

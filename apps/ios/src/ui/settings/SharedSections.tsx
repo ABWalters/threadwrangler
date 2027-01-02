@@ -113,7 +113,7 @@ export function SharedSections(props: {
         />
         <Row
           label="Nudge a quiet agent after"
-          note="At most twice, never while quiet"
+          note="Once until you act, never while quiet"
           value={sayTidyHours(settings.tidyNudgeHours)}
           onPress={pick("tidyNudgeHours", "Nudge after", TIDY_NUDGE_CHOICES, sayTidyHours)}
         />

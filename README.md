@@ -161,17 +161,18 @@ agent writes. Nothing waiting on you is touched, nor anything snoozed.
 
 - **Finished and read** is archived when you leave its page, with Undo.
 - **Finished and not archived** that way is archived 7 days after the agent's last write.
-- **With agent and quiet for 4 hours:** the server nudges it, at most twice, 4 hours apart, never during
-  quiet hours or a pause. Each nudge wakes the session. At most one automatic nudge every 5 minutes
-  goes out across all threads.
-- **Still silent a day after the last nudge,** or its session is gone: archived, marked
+- **With agent and quiet for 4 hours:** the server nudges it once, never during quiet hours or a
+  pause. The nudge wakes the session. There is no second automatic nudge until you send something,
+  nudge by hand, or a snooze of the thread ends. What the agent writes, a status line included,
+  does not earn one. At most one automatic nudge every 5 minutes goes out across all threads.
+- **Still silent a day after the nudge,** or its session is gone: archived, marked
   "agent stopped responding".
-- **On the first start,** threads already quiet for over a day get one nudge each, the most
-  recently quiet first, 5 minutes apart, then are archived a day later if still silent. Finished ones
-  older than 7 days and ones whose session is gone are archived at once.
+- **On the first start,** threads already quiet are nudged the same way, the most recently quiet
+  first, 5 minutes apart. Finished ones older than 7 days and ones whose session is gone are
+  archived at once.
 
 An Undo or Restore keeps a thread until its agent writes again. The rules are in
-`packages/core/src/tidy.ts`; `tidy.json` in the data root records when tidying first ran.
+`packages/core/src/tidy.ts`.
 
 ## Settings and quiet times
 

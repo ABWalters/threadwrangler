@@ -192,7 +192,7 @@ export function Voice(props: { data: SettingsResponse; off: boolean }) {
             sayTidyDays,
           )}
         </Row>
-        <Row label="Nudge a quiet agent after" note="At most twice, never while quiet">
+        <Row label="Nudge a quiet agent after" note="Once until you act, never while quiet">
           {pick("Nudge a quiet agent after", "tidyNudgeHours", TIDY_NUDGE_CHOICES, sayTidyHours)}
         </Row>
         <Row label="Archive a silent one after" note="Since the last nudge, or a gone session">
