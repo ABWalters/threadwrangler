@@ -55,7 +55,7 @@ export function PageBar(props: {
       class="page-bar page-single sticky top-0 z-20 bg-side"
       classList={{ "border-b border-border": props.past }}
     >
-      <div class="relative flex min-h-14 items-center gap-1 sm:gap-3">
+      <div class="relative flex min-h-14 flex-wrap items-center gap-1 sm:flex-nowrap sm:gap-3">
         <a
           href={homeHref()}
           aria-label="All threads"
@@ -67,7 +67,9 @@ export function PageBar(props: {
             Threadwrangler
           </span>
         </a>
-        <div class="flex min-w-0 flex-1 flex-col items-start sm:flex-row sm:items-center sm:gap-3">
+        {/* On a phone the status and title take a line of their own above the title, so the label
+            is never cut short; the buttons keep the row above. */}
+        <div class="order-last flex min-w-0 basis-full flex-col items-start sm:order-none sm:flex-1 sm:basis-auto sm:flex-row sm:items-center sm:gap-3">
           <p
             class="flex max-w-full items-center gap-1.5 whitespace-nowrap text-small font-semibold sm:h-6 sm:shrink-0 sm:rounded-pill sm:bg-muted sm:px-2.5 sm:text-caption sm:font-normal"
             classList={{
@@ -77,7 +79,7 @@ export function PageBar(props: {
             }}
           >
             <Mark tone={props.head?.tone ?? "quiet"} />
-            <span class="truncate">{props.head?.status ?? "\u00a0"}</span>
+            <span>{props.head?.status ?? "\u00a0"}</span>
             <Show when={props.head?.time}>
               <span class="hidden sm:inline">· {props.head?.time}</span>
             </Show>

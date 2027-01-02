@@ -7,7 +7,7 @@ import { Icon, type IconName } from "./ui.tsx"
 
 export function QueueButtons(props: { around: Neighbours }) {
   return (
-    <div class="web-chrome flex shrink-0">
+    <div class="web-chrome ml-auto flex shrink-0 sm:ml-0">
       <Step icon="previous" label="Previous in queue" to={props.around.previous} />
       <Step icon="next" label="Next in queue" to={props.around.next} />
     </div>
