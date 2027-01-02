@@ -119,7 +119,9 @@ export function KeyScreen({
         )}
       </View>
       {voice.source === "saved" && !editing && (
-        <Row danger label="Remove this key" onPress={remove} />
+        <Section>
+          <Row danger label="Remove this key" onPress={remove} />
+        </Section>
       )}
       <Section title="Who can change it">
         <T style={styles.meta}>

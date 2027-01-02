@@ -3,18 +3,18 @@
 import { pauseTimes, type Headline as Words } from "@threadwrangler/core"
 import Constants from "expo-constants"
 import { useEffect, useState } from "react"
-import { Platform, StyleSheet, View } from "react-native"
+import { StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../hub.tsx"
 import { KeyboardScrollView } from "../KeyboardScrollView.tsx"
 import { IconButton, T } from "../kit.tsx"
 import { HubScope, useServers } from "../servers.tsx"
 import { color, font, IS_PAD, pt } from "../theme.ts"
-import { choose } from "./choose.ts"
 import { DeviceSection } from "./DeviceSection.tsx"
 import { Headline } from "./Headline.tsx"
 import { KeyScreen } from "./KeyScreen.tsx"
 import { Languages } from "./Languages.tsx"
 import { PauseUntil } from "./PauseUntil.tsx"
+import { ChooseSheet } from "./pieces.tsx"
 import { Quiet } from "./Quiet.tsx"
 import { ServerList } from "./ServerList.tsx"
 import { ServerScreen } from "./ServerScreen.tsx"
@@ -30,6 +30,8 @@ type Screen = "main" | "pause" | { window: number } | { server: string; sub?: Su
 
 const TITLES = { key: "OpenAI key", languages: "Languages", pause: "Pause" }
 
+type Choosing = { title: string; choices: [string, () => void][] }
+
 // How often the headline is worked out again while the screen is open.
 const TICK_MS = 15_000
 
@@ -37,10 +39,11 @@ const DEVICE = IS_PAD ? "iPad" : "iPhone"
 
 export function SettingsScreen({ onClose }: { onClose: () => void }) {
   const servers = useServers()
-  const { entries } = servers
   const native = useStore(servers.nativePage)
   const defaultBrowser = useStore(servers.defaultBrowser)
   const [screen, setScreen] = useState<Screen>("main")
+  // A choice sheet for an action (Pause on all devices), open over the page.
+  const [choosing, setChoosing] = useState<Choosing | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const shared = useSharedQuiet()
   const { local } = shared
@@ -76,10 +79,13 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
   }
   const pause = (until: Date) => void shared.save({ pauseUntil: until.toISOString() })
   const choosePause = () =>
-    choose("Pause on all devices", [
-      ...pauseTimes(new Date()).map((t): [string, () => void] => [t.label, () => pause(t.at)]),
-      ["Pick a time…", () => setScreen("pause")],
-    ])
+    setChoosing({
+      title: "Pause on all devices",
+      choices: [
+        ...pauseTimes(new Date()).map((t): [string, () => void] => [t.label, () => pause(t.at)]),
+        ["Pick a time…", () => setScreen("pause")],
+      ],
+    })
   const act = (action: Words["actions"][number]["id"]) => {
     if (action === "pause" || action === "change") choosePause()
     else if (action === "resume") void shared.save({ pauseUntil: null })
@@ -170,6 +176,13 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
       >
         {content()}
       </KeyboardScrollView>
+      {choosing && (
+        <ChooseSheet
+          title={choosing.title}
+          choices={choosing.choices}
+          onClose={() => setChoosing(null)}
+        />
+      )}
     </View>
   )
 }
