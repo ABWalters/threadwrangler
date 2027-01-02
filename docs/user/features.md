@@ -225,6 +225,9 @@ Links to other sites open in a panel inside the app by default. Settings → Lin
 default browser** on to open them in your default browser instead. The setting is kept on this
 device only, so each phone or iPad chooses its own. Mail links always open in Mail.
 
+In your own iPhone or iPad build, Settings → **Speech test** records once and shows what TinyASR and
+Apple’s on-device speech make of it, side by side with timings, in English or German.
+
 The app also connects to a hosted server. A build that names an official server opens on **Sign in**;
 **Use my own server** takes an address instead. You sign in on the server's own page with an emailed
 code. Each phone or other device signs in separately, and a sign-in stays while you use it, up to 90

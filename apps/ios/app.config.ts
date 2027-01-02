@@ -27,6 +27,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
     infoPlist: {
       NSMicrophoneUsageDescription: "Records voice replies.",
+      NSSpeechRecognitionUsageDescription: "Transcribes speech test recordings on this device.",
       NSCameraUsageDescription: "Takes photos to attach to replies.",
       // Only the system's TLS: no export compliance question at each TestFlight upload.
       ITSAppUsesNonExemptEncryption: false,

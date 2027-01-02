@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "doctor": "expo-doctor",
-    "bundle": "expo export --platform ios"
+    "bundle": "expo export --platform ios",
+    "eas-build-pre-install": "bash modules/asr-compare/fetch.sh"
   },
   "dependencies": {
     "@bsky.app/react-native-uitextview": "2.8.0",

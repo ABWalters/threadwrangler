@@ -28,6 +28,14 @@ TestFlight.
 Turning **Native page** off in Settings shows the server's web page in a web view instead. That
 fallback goes later ([plan](../../docs/plans/2026-12-24-native-page.md)).
 
+## Speech test
+
+Settings → **Speech test** records once and shows what
+[TinyASR](https://github.com/dkaraush/tinyasr) and Apple's `SpeechAnalyzer` (iOS 26) make of it, in
+English or German, with timings. Both run on the device. It is in your own builds, not Expo Go.
+[`modules/asr-compare/fetch.sh`](modules/asr-compare/fetch.sh) builds TinyASR and fetches its models
+on the EAS build machine, from pinned versions, and adds about 80 MB to the app.
+
 ## A hosted server
 
 A build can name an **official server**: then the first screen is just **Sign in**, with no address to

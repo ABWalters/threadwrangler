@@ -1,0 +1,2 @@
+# Made on the build machine, so it must not change the runtime version.
+modules/asr-compare/apple/vendor/**
