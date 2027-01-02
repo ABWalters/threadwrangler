@@ -3,6 +3,7 @@
 // thread: a client moves its cursor past an event even when handling it failed. Each time it takes
 // a new delivery number. While the chat is offline nothing is given out: the message waits.
 import type { KnownSession } from "@threadwrangler/contract"
+import { MAX_TRIES, waitAfter } from "../redelivery.ts"
 import type { ListeningChat, RequestRecord, RequestStore } from "./ports.ts"
 import { requestPrompt } from "./requests.ts"
 
@@ -10,8 +11,6 @@ export const MAX_CHAT_NAME = 80
 // A chat not heard from for this long leaves the picker.
 const FORGET_MS = 30 * 24 * 60 * 60 * 1000
 const SAVE_EVERY_MS = 30 * 1000
-// How long after each delivery an unstarted message is given out again; the last one repeats.
-export const REDELIVER_MS = [1, 5, 15, 60].map((minutes) => minutes * 60 * 1000)
 
 // A message as the `answers` subscription of its chat is told of it.
 export type RequestDelivery = {
@@ -36,7 +35,6 @@ export type ListeningOptions = {
   now: () => Date
   // A delivery number larger than every one given out so far, shared with the answers.
   ticket: () => number
-  redeliverMs?: number[]
 }
 
 export class Listening {
@@ -102,7 +100,7 @@ export class Listening {
   // chat was woken directly is not repeated here.
   deliveries(waiting: RequestRecord[], session: string): RequestDelivery[] {
     return waiting
-      .filter((r) => r.to === session && !r.wake?.delivered)
+      .filter((r) => r.to === session && !r.wake?.delivered && !this.spent(r))
       .map((r) => (this.due(r) ? this.give(r) : r))
       .map((r) => ({
         delivery: r.delivery as number,
@@ -116,9 +114,12 @@ export class Listening {
 
   private due(r: RequestRecord): boolean {
     if (!r.emittedAt) return true
-    const steps = this.options.redeliverMs ?? REDELIVER_MS
-    const wait = steps[Math.min((r.attempts ?? 1) - 1, steps.length - 1)] as number
-    return this.options.now().getTime() - Date.parse(r.emittedAt) >= wait
+    return this.options.now().getTime() - Date.parse(r.emittedAt) >= waitAfter(r.attempts ?? 1)
+  }
+
+  // Given out MAX_TRIES times and past the last wait: not given out again.
+  private spent(r: RequestRecord): boolean {
+    return (r.attempts ?? 0) >= MAX_TRIES && this.due(r)
   }
 
   private give(r: RequestRecord): RequestRecord {

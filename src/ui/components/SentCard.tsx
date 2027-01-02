@@ -8,6 +8,7 @@ import { onlyNoListener, onlyUnread, pendingSends } from "@threadwrangler/contra
 import {
   agentWords,
   clock,
+  failedHeading,
   items,
   keptLine,
   markHeld,
@@ -125,8 +126,7 @@ export function SentCard(props: {
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <SentGlyph failed />
           <h3 class="min-w-0 font-serif text-heading font-medium text-foreground">
-            {onlyUnread(props.sends) ? "Not read yet." : "Not delivered."}{" "}
-            <span class="text-muted-foreground">{why()}</span>
+            {failedHeading(props.sends)} <span class="text-muted-foreground">{why()}</span>
           </h3>
         </div>
         <Lines lines={lines()} />

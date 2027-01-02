@@ -11,7 +11,7 @@ import { StyleSheet, View } from "react-native"
 import { useKeyboardState } from "react-native-keyboard-controller"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { WebView } from "react-native-webview"
-import { SendSnack, useSendPill } from "../dashboard/SendSnack.tsx"
+import { Snack } from "../dashboard/Snack.tsx"
 import { bootstrapScript, commandScript, receive, replyScript } from "../logic/bridge-host.ts"
 import { hideChrome, isReading, type Move, move, shellLoader } from "../logic/chrome.ts"
 import { pageBottom } from "../logic/composer-layout.ts"
@@ -129,8 +129,6 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
     }
   }
   const here = idOf(address) ?? null
-  const sent = useSendPill(here)
-  const snack = sent && <SendSnack {...sent} />
   const id = idOf(address)
   const reading = isReading(address)
   useEffect(() => onReading?.(reading), [reading, onReading])
@@ -231,7 +229,7 @@ export function PageView({ path, title, onHome, onPage, onReading }: Props) {
       <ComposerDock
         reply={reply}
         shown={shown}
-        snack={snack}
+        snack={<Snack here={here} />}
         onHeight={setHeight}
         onHome={onHome}
         onPage={onPage}

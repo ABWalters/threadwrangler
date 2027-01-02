@@ -16,6 +16,8 @@ type Props = {
   // The chat's name and whether the user pinned it (the page response says).
   chat: string | null
   pinned: boolean
+  // The walk's next thread, where a page put away goes.
+  next: string | null
 }
 
 // The popover takes its width and place from the nearest positioned ancestor: the bar's row.
@@ -24,7 +26,7 @@ export function ShelfButton(props: Props) {
   const w = () => props.thread
   let more: HTMLButtonElement | undefined
   const archive = () => {
-    if (!w().archived) void shelveAndLeave(w().id, "archive")
+    if (!w().archived) void shelveAndLeave(w().id, "archive", undefined, props.next)
   }
   createEffect(() => seeBack(w(), storage))
   onMount(() => {
@@ -71,7 +73,7 @@ export function ShelfButton(props: Props) {
           }
           onSnooze={(until) => {
             setMenu(false)
-            void shelveAndLeave(w().id, "snooze", until)
+            void shelveAndLeave(w().id, "snooze", until, props.next)
           }}
           onArchive={archive}
           onEnd={() => {

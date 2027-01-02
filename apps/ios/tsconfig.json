@@ -12,5 +12,5 @@
       "@tanstack/query-core": ["./node_modules/@tanstack/query-core"]
     }
   },
-  "include": ["app.config.ts", "index.ts", "src", "test"]
+  "include": ["app.config.ts", "index.ts", "src", "test", "web"]
 }

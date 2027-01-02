@@ -2,23 +2,29 @@
 // beside the list instead.
 
 import { isThreadId } from "@threadwrangler/contract"
-import { openingHead, seeBack } from "@threadwrangler/core"
+import {
+  leavingTo,
+  openingHead,
+  queueEntries,
+  seeBack,
+  splitKey,
+  threadKey,
+} from "@threadwrangler/core"
 import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActionSheetIOS, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { pageMenu } from "../../dashboard/actions.ts"
-import { Snack } from "../../dashboard/Snack.tsx"
 import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import type { Head } from "../../page/NativeThread.tsx"
-import { alone, FilterStrip } from "../../ui/FilterStrip.tsx"
 import { useHub, useStore } from "../../ui/hub.tsx"
 import { headingServer, PageHeading } from "../../ui/PageHeading.tsx"
 import { HubScope, useServers, useServersHome } from "../../ui/servers.tsx"
 import { ThreadPage } from "../../ui/ThreadPage.tsx"
 import { color } from "../../ui/theme.ts"
 import { useQueue } from "../../ui/useQueue.ts"
+import { walk } from "../../ui/walk.ts"
 
 const home = () => router.dismissTo("/")
 
@@ -91,8 +97,16 @@ function Page({ id }: { id: string }) {
   const insets = useSafeAreaInsets()
   const valid = isThreadId(id)
   const around = useQueue(server, id)
+  const homes = useServersHome()
   const step = (to: { server: string; id: string }) =>
     router.replace({ pathname: "/thread/[id]", params: to })
+  // Put away or done from the menu: the walk's next thread opens, and Home only when it has none.
+  const leave = () => {
+    const key = threadKey(server, id)
+    const to = leavingTo(walk, queueEntries(homes), key)
+    if (!to) return home()
+    step(splitKey(to))
+  }
   const row = [...state.all, ...state.away].find((e) => e.thread.id === id)
   const listed = row?.thread
   const thread = head?.thread ?? listed
@@ -162,15 +176,13 @@ function Page({ id }: { id: string }) {
             onPress={() =>
               pageMenu(hub, thread, {
                 reload: () => setLoads((n) => n + 1),
-                after: home,
+                after: leave,
                 head,
               })
             }
           />
         )}
       </Stack.Toolbar>
-      <Snack sends={false} />
-      {!reading && <FilterStrip inset note={alone(around)} />}
       <ThreadPage
         key={loads}
         id={id}

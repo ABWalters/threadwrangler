@@ -41,7 +41,6 @@ export class Hub extends HubRules {
         ...deps,
         store: fileRequests(store.root),
         chats,
-        redeliverMs: options.redeliverMs,
       })
     }
     const files = new Files(store, options.now ?? (() => new Date()))

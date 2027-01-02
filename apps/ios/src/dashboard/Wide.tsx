@@ -1,11 +1,17 @@
 // iPad: the list beside the page. It opens on Today.
-import { entryKey, openingHead, threadKey } from "@threadwrangler/core"
+import {
+  entryKey,
+  leavingTo,
+  openingHead,
+  queueEntries,
+  splitKey,
+  threadKey,
+} from "@threadwrangler/core"
 import { router, Stack, useFocusEffect } from "expo-router"
 import { useCallback, useState } from "react"
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import type { Head } from "../page/NativeThread.tsx"
-import { alone, FilterStrip } from "../ui/FilterStrip.tsx"
 import { useStore } from "../ui/hub.tsx"
 import { Icon, IconButton, T } from "../ui/kit.tsx"
 import { headingServer, PageHeading } from "../ui/PageHeading.tsx"
@@ -14,6 +20,7 @@ import { SettingsScreen } from "../ui/settings/SettingsScreen.tsx"
 import { ThreadPage } from "../ui/ThreadPage.tsx"
 import { color, font, SIDE_WIDTH, shadow } from "../ui/theme.ts"
 import { useQueue } from "../ui/useQueue.ts"
+import { walk } from "../ui/walk.ts"
 import { pageMenu } from "./actions.ts"
 import { BottomBar } from "./BottomBar.tsx"
 import { HomeTitle } from "./HomeTitle.tsx"
@@ -39,8 +46,17 @@ export function Wide() {
     setSettings(false)
     servers.selection.set({ server, id })
   }
+  // Put away or done from the menu: the walk's next thread opens beside the list; else Home.
+  const leave = () => {
+    if (!open) return clear()
+    const key = threadKey(open.server, open.id)
+    const to = leavingTo(walk, queueEntries(state), key)
+    if (!to) return clear()
+    const at = splitKey(to)
+    select(at.server, at.id)
+  }
   const clear = () => {
-    servers.queue.end()
+    walk.reset()
     setSettings(false)
     servers.selection.set(null)
   }
@@ -111,7 +127,7 @@ export function Wide() {
             <HomeTitle state={state} filters={filters} />
             <List open={key} onOpen={select} />
           </ScrollView>
-          <Snack sends={!open} />
+          {!open && <Snack />}
           <BottomBar />
         </View>
       )}
@@ -154,14 +170,13 @@ export function Wide() {
                   onPress={() =>
                     pageMenu(hub, thread, {
                       reload: () => setLoads((n) => n + 1),
-                      after: clear,
+                      after: leave,
                       head,
                     })
                   }
                 />
               )}
             </View>
-            {!side && <FilterStrip inset note={alone(around)} />}
             <ThreadPage
               key={`${key} ${loads}`}
               id={open.id}
@@ -186,7 +201,7 @@ export function Wide() {
             <Overview state={state} onOpen={select} />
           </>
         )}
-        {!side && <Snack sends={!open} />}
+        {!side && !open && <Snack />}
       </View>
     </View>
   )

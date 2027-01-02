@@ -235,7 +235,14 @@ export type Batch = {
   state: BatchState
   items: number
   prompt: string
-  wake: { delivered: boolean; reason?: string; via?: "event" | "wake" | "pickup" } | null
+  // `session` is set when a direct wake failed in a way that may have been accepted: the retry goes
+  // to that same chat.
+  wake: {
+    delivered: boolean
+    reason?: string
+    via?: "event" | "wake" | "pickup"
+    session?: string
+  } | null
   responses: Response[]
   // When the session was woken; the turn passes to the agent from here.
   sentAt?: string
@@ -246,6 +253,11 @@ export type Batch = {
   listener?: string
   // When the agent read the batch with get_responses.
   pickedAt?: string
+  // Routed to a listening subscription and not yet read: how many tries so far, when the next is
+  // due, and when the hub gave up. Kept when the listener goes; only Try again starts them over.
+  tries?: number
+  nextTryAt?: string
+  gaveUpAt?: string
   // A hash of the items as the viewer sent them. A repeat POST with the same id must match it.
   digest?: string
   // Set on a nudge: a record of the user asking the agent for an update, not a send. It has no
@@ -455,6 +467,10 @@ export type SentSend = {
   unread?: boolean
   // What is left, in ms, before it counts as unread.
   unreadIn?: number
+  // Unread and the hub will try again at this time; set once it is unread.
+  retryAt?: string
+  // Unread after the last try: the hub gave up, and only Try again sends it again.
+  gaveUp?: true
   items: Response[]
   // Set by a client only: the ring has run out and the hub never answered the send.
   unsent?: boolean
@@ -468,6 +484,8 @@ export type SentSummary = {
   // As on SentSend. `unread` only when no send failed to be delivered.
   unread?: boolean
   unreadIn?: number
+  retryAt?: string
+  gaveUp?: true
 }
 
 export type HomeEntry = {

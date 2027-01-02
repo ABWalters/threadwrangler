@@ -12,8 +12,8 @@ import {
 import {
   commentPlace,
   composerModel,
-  createQueue,
-  FILTER_KEY,
+  createWalk,
+  filterEntries,
   finishedAt,
   finishedTook,
   isClosed,
@@ -25,8 +25,6 @@ import {
   pageWorking,
   pendingCount,
   readsFor,
-  searchWith,
-  sessionNames,
   shortcutFor,
   unmentioned,
   workCards,
@@ -68,7 +66,6 @@ import { createChanges } from "./changes.ts"
 import { ActivityDot } from "./components/ActivityDot.tsx"
 import { ChangesPill } from "./components/ChangesPill.tsx"
 import { DoneList } from "./components/DoneList.tsx"
-import { FilterStrip } from "./components/FilterStrip.tsx"
 import { FinishCard } from "./components/FinishCard.tsx"
 import { FoldBody, FoldRow } from "./components/Fold.tsx"
 import { jumpToBlock } from "./components/jump.ts"
@@ -93,7 +90,7 @@ import { createFileAddress } from "./files/address.ts"
 import { FileRows, FilesContext } from "./files/FileRows.tsx"
 import { Reader } from "./files/Reader.tsx"
 import { ReaderFoot } from "./files/ReaderFoot.tsx"
-import { chosenSessions, filterChanged } from "./filter.ts"
+import { chosenSessions } from "./filter.ts"
 import { coalesce } from "./live.ts"
 import { PageLoader } from "./loader/PageLoader.tsx"
 import { NativeComments } from "./NativeComments.tsx"
@@ -101,7 +98,7 @@ import { NativePage } from "./NativePage.tsx"
 import { can, haptic, onNative, shellDrawsLoader, tell } from "./native.ts"
 import { createWebPage } from "./pageController.ts"
 import { homeHref, pageHref, panelSession } from "./panel.ts"
-import { storage, tabStorage } from "./platform.ts"
+import { tabStorage } from "./platform.ts"
 import { useCoarse } from "./pointer.ts"
 import { revealElement, watchAnchors } from "./reveal.ts"
 import { TopBar } from "./Shell.tsx"
@@ -109,7 +106,7 @@ import { REVEAL } from "./sent.ts"
 import "./components/message.css"
 import "./components/work.css"
 import "./shelf.css"
-import { enterPage, leavePage } from "./shelf.ts"
+import { enterPage, leavePage, showCarried } from "./shelf.ts"
 import { notify } from "./snackbar.ts"
 import { createPageUi } from "./target.ts"
 import { knownTitle, rememberTitle } from "./titles.ts"
@@ -193,36 +190,20 @@ export function Page(props: { id: string }) {
     return h ? [...h.home, ...(h.away ?? [])].find((e) => e.thread.id === props.id) : undefined
   })
   const openingTop = createMemo(() => openingHead(row()))
-  const next = createMemo(() => {
+  // The threads this page walks through: Home's, under the session filter, in Home's order.
+  const visible = createMemo(() => {
     const h = home()
-    if (!h) return null
+    if (!h) return []
     const only = panelSession()
     const picked = only === null ? chosenSessions() : [only]
-    return nextThread([...h.home, ...(h.away ?? [])], picked, props.id)
+    return filterEntries([...h.home, ...(h.away ?? [])], picked)
   })
-  // Previous and next in the queue. A page is a load of its own, so the walk is kept in the tab.
-  const queue = createQueue(tabStorage)
-  const around = createMemo(() => {
-    const h = home()
-    if (!h) return { previous: null, next: null }
-    const only = panelSession()
-    const picked = only === null ? chosenSessions() : [only]
-    return queue.around(props.id, [...h.home, ...(h.away ?? [])], picked)
-  })
-  // Said on the page while it narrows the queue; the panel and the desk's list say their own.
-  const filtered = () => {
-    const picked = inDesk || panelSession() !== null ? [] : chosenSessions()
-    return picked.length > 0 ? sessionNames(picked, home()?.sessions ?? []) : ""
-  }
-  const showAll = () => {
-    storage.set(FILTER_KEY, "[]")
-    history.replaceState(
-      history.state,
-      "",
-      `${location.pathname}${searchWith(location.search, [])}${location.hash}`,
-    )
-    filterChanged()
-  }
+  // Previous and next follow the walk (core walk.ts), which a page load keeps in the tab.
+  const walk = createWalk(tabStorage)
+  const around = createMemo(() =>
+    home() ? walk.neighbours(props.id, visible()) : { previous: null, next: null },
+  )
+  const next = createMemo(() => nextThread(visible(), around().next))
   // Blocks that arrived or changed while this page was open, for the arrival motion (1.2 s).
   const [arrivals, setArrivals] = createSignal<Record<string, "new" | "updated">>({})
   const versions = new Map<string, number>()
@@ -337,6 +318,8 @@ export function Page(props: { id: string }) {
     }),
   )
 
+  // A page opened by putting the last one away carries its Undo.
+  onMount(() => showCarried(() => void refetchHome()))
   onMount(() => {
     // Shift+N (or ]) goes to the next thread that needs you.
     const key = (e: KeyboardEvent) => {
@@ -448,11 +431,6 @@ export function Page(props: { id: string }) {
                 menu={null}
               />
               <div class="thread-top">
-                <FilterStrip
-                  names={filtered()}
-                  alone={!!home() && !around().previous && !around().next}
-                  onClear={showAll}
-                />
                 <div class="page-single">
                   <div class="page-column min-w-0">
                     <ThreadHead
@@ -564,15 +542,11 @@ export function Page(props: { id: string }) {
                       reread={() => void refetch()}
                       chat={v().session?.title ?? null}
                       pinned={v().pinned}
+                      next={next()?.id ?? null}
                     />
                   }
                 />
                 <div class="thread-top">
-                  <FilterStrip
-                    names={filtered()}
-                    alone={!!home() && !around().previous && !around().next}
-                    onClear={showAll}
-                  />
                   <div class="page-single">
                     <div class="page-column min-w-0">
                       <ThreadHead

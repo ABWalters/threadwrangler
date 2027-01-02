@@ -1,7 +1,6 @@
-// Which thread to go to next (C-next): the first in the queue (queue.ts) that is not on screen. Pure, so Home, the page's toast,
-// the Dock link and the D1 panel all pick the same one.
+// The thread Next goes to, as a card: the walk (walk.ts) picks its key, and this reads the entry
+// for the page's toast, the Dock link and the composer. Pure, so every client shows the same one.
 import type { HomeEntry } from "@threadwrangler/contract"
-import { queueOrder } from "./queue.ts"
 import { entryKey } from "./servers.ts"
 
 // `needs` counts the items waiting on you there (0 when it is blocked rather than asking); `question`
@@ -15,13 +14,12 @@ export type NextThread = {
   question: string | null
 }
 
+// `next` is the key the walk chose, or null when nothing is left to walk to.
 export function nextThread(
   entries: (HomeEntry & { server?: string })[],
-  sessions: string[],
-  // The page on screen, by its entry's key: the id, or server and id.
-  current: string,
+  next: string | null,
 ): NextThread | null {
-  const found = queueOrder(entries, sessions).find((e) => entryKey(e) !== current)
+  const found = next ? entries.find((e) => entryKey(e) === next) : undefined
   if (!found) return null
   return {
     id: found.thread.id,

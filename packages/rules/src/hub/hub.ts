@@ -1,7 +1,7 @@
 // The rules of the hub: what a thread, page, block, notification and response may be, and
 // what happens when one changes. The MCP tools and the viewer are thin adapters over this class.
 
-import { createHash } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import type { ReadRequest } from "@threadwrangler/contract"
 import {
   type Archive,
@@ -89,6 +89,7 @@ import {
   NO_LISTENER,
   NO_OWNER,
 } from "../log.ts"
+import { MAX_TRIES, waitAfter } from "../redelivery.ts"
 import { chooseListener } from "../routing.ts"
 import { ASSET_NAME } from "./assets.ts"
 import { type BlockShape, type CheckedItem, checkBatch, MAX_TEXT } from "./batch.ts"
@@ -142,6 +143,8 @@ export type Change = {
   quiet?: boolean
   // A reply ended a snooze: push even if nothing is left to answer.
   woke?: boolean
+  // An answer was not read after its last try: the user needs to act (Try again).
+  gaveUp?: boolean
 }
 
 export type HubOptions = {
@@ -168,8 +171,6 @@ export type HubOptions = {
   staleMinutes?: number
   // Minutes between two nudges of one thread (default NUDGE_COOLDOWN_MINUTES).
   nudgeCooldownMinutes?: number
-  // How long after each delivery an unstarted message is given out again.
-  redeliverMs?: number[]
   // What the user set in Settings; it wins over holdMs and staleMinutes above.
   chosen?: () => Partial<Settings>
   // How long after the user archives the agent is told (default TELL_MS).
@@ -197,6 +198,8 @@ const TIDY_SETTINGS: Settings = {
 const ACTIVE_STATES = ["active", "waiting", "blocked"] as const
 const DEFAULT_HOLD_MS = 5000
 const DEFAULT_LEASE_MS = 15 * 60 * 1000
+// A holder that renewed its lease this recently is still reading the thread: no re-send yet.
+const HOLDER_RECENT_MS = 5 * 60 * 1000
 
 // What a repeated batch POST must match: a hash of the items as the viewer sent them.
 const digestOf = (items: unknown): string =>
@@ -1389,6 +1392,12 @@ export class Hub {
             }
             continue
           }
+          if (batch.gaveUpAt) continue
+          // A retry that is still waiting gets its timer back; it is not sent before it is due.
+          if (batch.state === "undelivered" && batch.nextTryAt) {
+            this.armRetry(id, batch.id, batch.nextTryAt)
+            continue
+          }
           if (batch.state === "held" || batch.state === "undelivered") void this.send(id, batch.id)
         }
       } catch (error) {
@@ -1406,18 +1415,14 @@ export class Hub {
     for (const batch of this.store.readBatches(id)) {
       if (batch.nudge || batch.state !== "sent" || batch.wake?.via !== "event") continue
       if (batch.pickedAt) continue
-      if (batch.ackedAt) continue
-      const { listener: _listener, sentAt: _sentAt, ...rest } = batch
-      const wake = { delivered: false, reason: NO_LISTENER }
-      this.saveBatch({ ...rest, state: "undelivered", wake })
+      if (batch.ackedAt || batch.gaveUpAt) continue
+      this.saveBatch(waiting(batch, { delivered: false, reason: NO_LISTENER }))
     }
   }
 
   // Puts a batch back to waiting for a listener.
-  private requeue(id: string, batch: Batch): void {
-    const { listener: _listener, sentAt: _sentAt, ...rest } = batch
-    const wake = { delivered: false, reason: NO_LISTENER }
-    this.saveBatch({ ...rest, state: "undelivered", wake })
+  private requeue(batch: Batch): void {
+    this.saveBatch(waiting(batch, { delivered: false, reason: NO_LISTENER }))
   }
 
   // Makes the event log agree with the batch records: a stored batch's events are appended when
@@ -1455,6 +1460,7 @@ export class Hub {
     ].map((at) => Date.parse(at))
     for (const batch of this.store.readBatches(id)) {
       if (batch.nudge || batch.state !== "sent" || batch.ackedAt || !batch.sentAt) continue
+      if (batch.wake?.via === "event" && !batch.pickedAt) continue
       const after = Date.parse(batch.sentAt)
       const later = writes.filter((t) => t > after)
       if (later.length === 0) continue
@@ -1522,13 +1528,24 @@ export class Hub {
       const sentAt = this.stamp().toISOString()
       const wake = { delivered: true, via: "event" as const }
       const delivery = this.deliveries.next()
-      this.saveBatch({ ...batch, state: "sent", wake, listener, sentAt, delivery })
+      const tries = (batch.tries ?? 0) + 1
+      const nextTryAt = new Date(Date.parse(sentAt) + waitAfter(tries)).toISOString()
+      this.saveBatch({
+        ...batch,
+        state: "sent",
+        wake,
+        listener,
+        sentAt,
+        delivery,
+        tries,
+        nextTryAt,
+      })
       this.changed(thread, { id: batchId, state: "sent" })
       return
     }
     if (!this.wakeFallback) {
       const wake = { delivered: false, reason: NO_LISTENER }
-      this.saveBatch({ ...batch, state: "undelivered", wake })
+      this.saveBatch(waiting(batch, wake))
       this.changed(thread, { id: batchId, state: "undelivered" })
       return
     }
@@ -1543,19 +1560,42 @@ export class Hub {
         line: routeLine(routes.length > 0 ? "Fallback" : "Main"),
       })
     }
+    // A retry of a wake that may have been accepted tries the same chat first: its key is taken there.
+    const pinned = batch.tries !== undefined ? batch.wake?.session : undefined
+    const ordered = pinned
+      ? [
+          {
+            session: pinned,
+            line: routes.find((r) => r.session === pinned)?.line ?? routeLine("Main"),
+          },
+          ...routes.filter((r) => r.session !== pinned),
+        ]
+      : routes
     let wake: WakeResult = { delivered: false, reason: NO_OWNER }
-    for (const route of routes) {
+    let chat = ordered[0]?.session ?? ""
+    for (const route of ordered) {
       const text = batch.nudge ? batch.prompt : withRoute(batch.prompt, route.line)
-      wake = await this.wakeSafely(route.session, text)
-      if (wake.delivered) break
+      chat = route.session
+      wake = await this.wakeSafely(route.session, text, messageKey(batch.id, route.session))
+      // Only a chat that is gone sends the words to the next one; any other failure is retried here.
+      if (wake.delivered || !wake.refused) break
     }
     // The thread may have been deleted while the wake was in flight; writing the batch now
     // would bring its directory back.
     if (!this.store.listIds().includes(thread)) return
     const state = wake.delivered ? "sent" : "undelivered"
     const sentAt = wake.delivered ? this.stamp().toISOString() : undefined
-    const stored = wake.delivered ? { ...wake, via: "wake" as const } : wake
-    this.saveBatch({ ...batch, state, wake: stored, ...(sentAt ? { sentAt } : {}) })
+    const unknown = ordered.length > 0 && !wake.delivered && !wake.refused && !batch.nudge
+    const stored = wake.delivered
+      ? { ...wake, via: "wake" as const }
+      : unknown
+        ? { ...wake, session: chat }
+        : wake
+    const kept = withoutTries({ ...batch, state, wake: stored, ...(sentAt ? { sentAt } : {}) })
+    const tries = (batch.tries ?? 0) + 1
+    const nextTryAt = new Date(this.stamp().getTime() + waitAfter(tries)).toISOString()
+    this.saveBatch(unknown ? { ...kept, tries, nextTryAt } : kept)
+    if (unknown) this.armRetry(thread, batchId, nextTryAt)
     // The agent may have written while the wake was in flight; that write acknowledges this send.
     if (wake.delivered && (this.writes.get(thread) ?? 0) !== writes) this.acknowledge(thread)
     this.changed(thread, { id: batchId, state })
@@ -1571,6 +1611,40 @@ export class Hub {
       return theirs.includes(l.session) ? [l.session] : []
     })
     return [...new Set(names)]
+  }
+
+  // An unread answer goes to its subscription again when its wait is over. This runs from that
+  // subscription's own check, so neither server needs a timer. After the last try and its wait the
+  // answer gives up, once. A holder that renewed its lease in the last 5 minutes has the answer in
+  // hand: the re-send waits and takes no try.
+  private async redeliver(scope: Listener): Promise<void> {
+    const now = this.now().getTime()
+    for (const batch of this.deliveries.open()) {
+      if (batch.nudge || batch.state !== "sent" || batch.listener !== scope.session) continue
+      if (scope.thread && batch.thread !== scope.thread) continue
+      if (batch.wake?.via !== "event" || batch.pickedAt || batch.ackedAt) continue
+      if (batch.gaveUpAt || !batch.nextTryAt || Date.parse(batch.nextTryAt) > now) continue
+      if (this.holderActive(batch.thread)) {
+        this.saveBatch({ ...batch, nextTryAt: new Date(now + HOLDER_RECENT_MS).toISOString() })
+      } else if ((batch.tries ?? 0) >= MAX_TRIES) {
+        this.giveUp(batch)
+      } else {
+        await this.resend(batch, false)
+      }
+    }
+  }
+
+  // The holder renewed its lease within HOLDER_RECENT_MS, so it called about the thread then.
+  private holderActive(thread: string): boolean {
+    const holder = this.page(thread).holder
+    if (!holder) return false
+    const renewedAt = Date.parse(holder.until) - this.leaseMs
+    return this.now().getTime() - renewedAt < HOLDER_RECENT_MS
+  }
+
+  private giveUp(batch: Batch): void {
+    this.saveBatch({ ...batch, gaveUpAt: this.stamp().toISOString() })
+    this.changed(batch.thread, undefined, undefined, true, false, false, true)
   }
 
   // A subscription to answers began. Batches that were waiting for a listener go to one now.
@@ -1592,7 +1666,8 @@ export class Hub {
     for (const batch of this.deliveries.open()) {
       if (batch.nudge || (thread && batch.thread !== thread)) continue
       const ready =
-        (batch.state === "held" && batch.holdUntil <= due) || batch.state === "undelivered"
+        (batch.state === "held" && batch.holdUntil <= due) ||
+        (batch.state === "undelivered" && !batch.gaveUpAt)
       if (ready && this.listenersOf(batch.thread).includes(session)) {
         await this.send(batch.thread, batch.id)
       }
@@ -1613,8 +1688,8 @@ export class Hub {
     if (this.listenerIds(gone).length > 0) return
     for (const batch of this.deliveries.open()) {
       if (batch.nudge || batch.state !== "sent" || batch.listener !== session) continue
-      if ((thread && batch.thread !== thread) || batch.ackedAt) continue
-      this.requeue(batch.thread, batch)
+      if ((thread && batch.thread !== thread) || batch.ackedAt || batch.gaveUpAt) continue
+      this.requeue(batch)
       await this.send(batch.thread, batch.id)
     }
     if (thread && this.store.has(thread)) this.changed(thread)
@@ -1628,6 +1703,7 @@ export class Hub {
     opts: { maxEvents?: number; maxAgeMs?: number } = {},
   ): Promise<AnswersRead> {
     if (scope.thread) this.page(scope.thread)
+    await this.redeliver(scope)
     await this.route(scope)
     // A new subscription (no cursor) is told of messages from its next read on.
     const messages =
@@ -1676,9 +1752,9 @@ export class Hub {
     return holder.session
   }
 
-  private async wakeSafely(owner: string, prompt: string): Promise<WakeResult> {
+  private async wakeSafely(owner: string, prompt: string, key: string): Promise<WakeResult> {
     try {
-      return await this.wake(owner, prompt)
+      return await this.wake(owner, prompt, key)
     } catch (error) {
       return { delivered: false, reason: (error as Error).message }
     }
@@ -1712,6 +1788,9 @@ export class Hub {
     })
     const request = this.desk.nextDue()
     if (request !== undefined) due.push(request)
+    for (const b of this.deliveries.open()) {
+      if (b.state === "undelivered" && b.nextTryAt && !b.gaveUpAt) due.push(Date.parse(b.nextTryAt))
+    }
     return due.length ? Math.min(...due) : undefined
   }
 
@@ -1725,7 +1804,42 @@ export class Hub {
         await this.send(id, batch.id)
       }
     }
+    await this.retryWakes()
     await this.desk.runDue()
+  }
+
+  // A direct wake that may have been accepted is retried in the same chat, when its wait is over.
+  // After the last try and its wait it gives up, once.
+  private async retryWakes(): Promise<void> {
+    const now = this.now().getTime()
+    for (const batch of this.deliveries.open()) {
+      if (batch.state !== "undelivered" || !batch.nextTryAt || batch.gaveUpAt) continue
+      if (Date.parse(batch.nextTryAt) > now) continue
+      await this.retryOne(batch.thread, batch.id)
+    }
+  }
+
+  // Runs one due retry: another try, or the give-up once the tries are spent. A timer from an
+  // earlier try finds the batch not yet due and does nothing.
+  private async retryOne(thread: string, batchId: string): Promise<void> {
+    const batch = this.store.readBatches(thread).find((b) => b.id === batchId)
+    if (batch?.state !== "undelivered" || !batch.nextTryAt || batch.gaveUpAt) return
+    if (Date.parse(batch.nextTryAt) > this.now().getTime()) return
+    if ((batch.tries ?? 0) >= MAX_TRIES) this.giveUp(batch)
+    else await this.send(thread, batchId)
+  }
+
+  // Local servers keep a timer for the next try, as they do for a hold.
+  private armRetry(thread: string, batchId: string, at: string): void {
+    const wait = Math.max(0, Date.parse(at) - this.now().getTime())
+    this.holds.set(
+      batchId,
+      setTimeout(() => {
+        this.retryOne(thread, batchId).catch((error) =>
+          this.note({ event: "error", where: "retry", thread, batch: batchId }, error),
+        )
+      }, wait),
+    )
   }
 
   // Sends an undelivered or unread batch again, now. Its items stay on the page. Any other batch
@@ -1736,7 +1850,7 @@ export class Hub {
     const batch = this.getBatch(batchId)
     if (!batch) throw notFound(`batch "${batchId}"`)
     if (isUnread(batch, this.now())) {
-      return this.resend(batch)
+      return this.resend(batch, true)
     }
     if (batch.state === "sent") return Promise.resolve()
     if (batch.nudge) throw new HubError("a nudge is not retried; nudge again", 409)
@@ -1746,14 +1860,17 @@ export class Hub {
         409,
       )
     }
+    // Try again starts the tries over, and may go to another chat than the one it was retried in.
+    this.saveBatch(withoutTries(batch))
     return this.send(batch.thread, batchId)
   }
 
   // Routes a delivered batch afresh. It takes a new delivery number, so a subscription that
-  // already read past the old one is told again.
-  private resend(batch: Batch): Promise<void> {
+  // already read past the old one is told again. A fresh send (Try again) starts its tries over.
+  private resend(batch: Batch, fresh: boolean): Promise<void> {
     const { listener: _listener, sentAt: _sentAt, ...rest } = batch
-    this.saveBatch({ ...rest, state: "held", wake: null })
+    const held = { ...rest, state: "held" as const, wake: null }
+    this.saveBatch(fresh ? withoutTries(held) : held)
     return this.send(batch.thread, batch.id)
   }
 
@@ -2149,9 +2266,12 @@ export class Hub {
     return this.acknowledge(id)
   }
 
+  // A write confirms a send that was read, or one woken directly. An answer handed to a subscription
+  // is confirmed only by a read: a write alone does not show that the agent read it.
   private acknowledge(id: string): boolean {
     let acked = false
     for (const batch of this.store.readBatches(id)) {
+      if (batch.wake?.via === "event" && !batch.pickedAt) continue
       if (batch.state === "sent" && !batch.ackedAt && !batch.nudge) {
         this.saveBatch({ ...batch, ackedAt: this.stamp().toISOString() })
         acked = true
@@ -2168,6 +2288,7 @@ export class Hub {
       .filter((b) => !b.ackedAt || b.id === newestAcked?.id)
       .map((b) => ({
         ...unreadFields(unreadIn(b, this.now())),
+        ...(isUnread(b, this.now()) || b.state === "undelivered" ? retryFields(b) : {}),
         id: b.id,
         at: b.at,
         state: b.state,
@@ -2187,6 +2308,7 @@ export class Hub {
     home = true,
     quiet = false,
     woke = false,
+    gaveUp = false,
   ): void {
     for (const listener of this.listeners)
       listener({
@@ -2195,6 +2317,7 @@ export class Hub {
         batch,
         ...(quiet ? { quiet } : {}),
         ...(woke ? { woke } : {}),
+        ...(gaveUp ? { gaveUp } : {}),
         ...(blocks && blocks.length > 0 ? { blocks } : {}),
       })
   }
@@ -2475,7 +2598,8 @@ export class Hub {
   private async tellAgent(page: Page, text: string): Promise<void> {
     const session = this.freshHolder(page) ?? (await this.currentOwner(page))
     if (!session) return
-    const result = await this.wakeSafely(session, text)
+    // A nudge is never retried, so its key only has to be unique.
+    const result = await this.wakeSafely(session, text, `msg_${randomUUID()}`)
     if (!result.delivered) {
       this.note({ event: "not_delivered", thread: page.id, reason: "wake_failed" })
     }
@@ -2595,6 +2719,24 @@ function withRoute(prompt: string, line: string): string {
 // The wake prompt for one batch: every item in order, then where to read the rest.
 const unreadFields = (left: number | null) =>
   left === null ? {} : left <= 0 ? { unread: true } : { unreadIn: left }
+
+// The key of one prompt to one chat: a retry of it is the same prompt, so the server takes it once.
+const messageKey = (batchId: string, session: string) => `msg_${batchId}_${session}`
+
+// Set once an unread answer has a next try or has given up; the page says which.
+const retryFields = (b: Batch): Pick<SentSend, "retryAt" | "gaveUp"> =>
+  b.gaveUpAt ? { gaveUp: true } : b.nextTryAt ? { retryAt: b.nextTryAt } : {}
+
+// The batch as waiting for a listener again: it counts no tries until it is routed.
+const waiting = (batch: Batch, wake: WakeResult): Batch => {
+  const { listener: _listener, sentAt: _sentAt, ...rest } = batch
+  return { ...rest, state: "undelivered", wake }
+}
+
+function withoutTries(batch: Batch): Batch {
+  const { tries: _tries, nextTryAt: _nextTryAt, gaveUpAt: _gaveUpAt, ...rest } = batch
+  return rest
+}
 
 const reopens = (batch: Batch) => batch.responses.some((r) => r.reopened)
 

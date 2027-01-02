@@ -1,0 +1,7 @@
+id = "threadwrangler"
+name = "Threadwrangler"
+version = "0.1.0"
+contract = "1.23"
+description = "Counts the Threadwrangler threads that need you and opens the viewer in a side tab"
+entry = "src/gui/index.ts"
+capabilities = ["network", "embeds"]

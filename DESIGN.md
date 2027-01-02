@@ -24,15 +24,14 @@ One visual language for the viewer and the chat card. Mocks: `design/mockups.htm
 
 ## Chat card
 
-"Orbit": a Home row with the thread's own orb (the `core/orb-mix` colours), grown to 112 px,
-with the title, a "N need you" badge, the first open question or task in serif, what else waits
-and how many blocks are new, and "Open". One moon circles the orb per open item, solid for a
-question and hollow for a task, eight at most. Finished: a green ring and check, "Finished." with
-the summary, the time and how long it took. Title and question stop at two lines, so it never
-scrolls. Under 480 px the orb shrinks and the badge moves under the title. Once on arrival the
-ring draws and the moons land, then the orb breathes; reduced motion shows it still. It has its
-own light and dark colours, following the host's theme, and carries Newsreader and Hanken Grotesk
-inside the document, because a sandboxed view cannot load them.
+"A line": one line of chat text that reads as part of the reply, with no box and no orb. It has a
+state mark and word, then what it is about, then the thread title (muted), then "Open" in the
+accent colour. "Needs you" has a cobalt dot; "N need you" shows the count; "Finished" has a green
+check and shows the finish summary in its place. Long text wraps like a reply, with no clamp. The
+whole line opens the page, and "Open" is the button the keyboard reaches. If the host refuses the
+link, the address appears under the line to copy. The line is about 28 px tall at OpenCode's 82%
+scale. It has its own light and dark colours, following the host's theme, and carries its
+typefaces inside the document, because a sandboxed view cannot load them.
 
 ## One status, one orb
 
@@ -103,11 +102,16 @@ line and the timing (`packages/core/src/loader-line.ts`, `opening.ts`).
 - **Updates feed = U1 rail.** "Today" serif heading plus muted date, time column, a line with
   dots coloured by tone, your own actions as a ring. Latest 3, then "Show N earlier". Home rows,
   the phone uses U4 (one latest line).
-- **Thread cards.** Each thread is a card: state tile, title, a status pill, and an outline
-  needs-you badge pinned right; summary and time on the second row, latest note below. Home shows
-  one group at a time behind segmented pill tabs (You · Agent), kept in the URL hash. Finished
-  threads sit at the bottom of You, under a "Finished" heading, and are not counted there. A card
-  never holds a question, option or Send: it links to the thread, where questions are answered.
+- **Thread rows (Mail).** Each thread is a flat row, not a card: the thread's orb in a ring of its
+  milestones (done, current, remaining; no ring without milestones), the title, the host (only
+  while several servers show) and the summary on one line, the pin and time on the first. One mark
+  sits at the right: a count of what needs you, or a dot when only changes wait. A changed title
+  is bold. Rows are separated by an inset hairline. The rows come from `mailRow` in
+  `packages/core/src/mail-row.ts`, and the ring from `ringArcs`; the web and the app draw both.
+  Home shows one group at a time behind segmented pill tabs (You · Agent), kept in the URL hash.
+  Finished threads sit at the bottom of You, under a "Finished" heading, and are not counted there.
+  A row never holds a question, option or Send: it links to the thread, where questions are
+  answered. The board is [docs/design/2026-12-29-home-mail](docs/design/2026-12-29-home-mail/README.md).
 
 ## The desk (wide screens, web)
 
@@ -175,8 +179,8 @@ changed on a page is marked on the page itself (Changes, below).
   Activity card is open. It is absent on a finished page. When the last question is answered it
   leaves with no pill. A polite live region (not visible) says "New question: ..." and "All clear".
   Reduced motion drops the slides and fades.
-- **Queue.** Everything that needs you, in the order Next reads it. A page keeps its place when
-  you answer it.
+- **Walk.** The threads Next reads, in the order Home showed them when you opened the first one.
+  A page keeps its place when you answer it.
 - **Phone top row.** A page's bar keeps the dot's corner free.
 
 ## Top bar and the owning session
@@ -184,7 +188,7 @@ changed on a page is marked on the page itself (Changes, below).
 - The top bar sits in the same column as the content under it: Home's width on Home, the reading
   column on a page, its earlier versions and Settings.
 - A thread page has one bar, never two rows: back and brand, status pill (not on a finished page),
-  previous and next in the queue (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Once
+  previous and next in the walk (44 px each, disabled at the ends, no wrap) and the ⋯ menu. Once
   the page's title has scrolled away, it shows under the status, with a rule below the bar. The
   owning session ("title · project", truncated; "ended" or "status unknown" stays visible; else "No
   session") moves into the thread's opened line (see Thread header). On a phone the brand is its

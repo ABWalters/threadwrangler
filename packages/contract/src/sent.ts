@@ -48,10 +48,13 @@ export function sentSummary(sends: SentSend[]): SentSummary | null {
   const first = pending[0]
   if (!first) return null
   const left = pending.flatMap((s) => (s.unreadIn === undefined ? [] : [s.unreadIn]))
+  const retry = pending.flatMap((s) => (s.retryAt ? [s.retryAt] : [])).sort()[0]
   return {
     phase,
     ...(onlyUnread(sends) ? { unread: true } : {}),
     ...(left.length > 0 ? { unreadIn: Math.min(...left) } : {}),
+    ...(retry ? { retryAt: retry } : {}),
+    ...(pending.some((s) => s.gaveUp) ? { gaveUp: true as const } : {}),
     items: pending.reduce((n, s) => n + s.items.length, 0),
     since: first.sentAt ?? first.at,
   }

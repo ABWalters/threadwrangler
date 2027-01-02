@@ -63,23 +63,28 @@ describe("a listening chat", () => {
     expect(woken).toEqual([])
   })
 
-  test("is told again, later each time, until it creates the thread", async () => {
+  test("is told again after 5, 15 and 60 minutes, then not again, unless it creates the thread", async () => {
     const { hub, advance, listen, read, send } = fixture()
     await listen()
     const request = await send()
-    const first = await read("0")
-    expect((await read(first.cursor)).events).toEqual([])
+    let cursor = (await read("0")).cursor
+    expect((await read(cursor)).events).toEqual([])
 
-    advance(MINUTE)
-    const second = await read(first.cursor)
-    expect(second.events).toHaveLength(1)
-    expect(second.events[0]?.eventId).not.toBe(first.events[0]?.eventId)
-    advance(MINUTE)
-    expect((await read(second.cursor)).events).toEqual([])
+    const ids = new Set<string>()
+    for (const wait of [5, 15, 60]) {
+      advance(wait * MINUTE)
+      const again = await read(cursor)
+      expect(again.events).toHaveLength(1)
+      ids.add(again.events[0]?.eventId ?? "")
+      cursor = again.cursor
+    }
+    expect(ids.size).toBe(3)
+    advance(60 * MINUTE)
+    expect((await read(cursor)).events).toEqual([])
 
     hub.create({ title: "Backups", request: request.id, owner: "ses_chat" })
     advance(60 * MINUTE)
-    expect((await read(second.cursor)).events).toEqual([])
+    expect((await read(cursor)).events).toEqual([])
     expect(() => hub.create({ title: "Again", request: request.id, owner: null })).toThrow(
       "already started",
     )

@@ -2,12 +2,13 @@
 // page in the middle, and a right pane for the page's goal and session (or Today on Home).
 // Each side can close: the sidebar to a rail, the right pane away. The phone layout is Home.tsx
 // and is left as it is.
-import { afterLeaving, deskList } from "@threadwrangler/core"
+import { deskList } from "@threadwrangler/core"
 import { createEffect, createSignal, on, onCleanup, Show } from "solid-js"
 import { Icon } from "../components/ui.tsx"
 import { Page } from "../Page.tsx"
 import { storage } from "../platform.ts"
 import { useHome } from "../useHome.ts"
+import { walkAround } from "../walk.ts"
 import { InDesk } from "./context.ts"
 import { HomeThreads, TodayPane } from "./HomeThreads.tsx"
 import { startThread, useDeskKeys } from "./keys.ts"
@@ -51,18 +52,22 @@ export function Desk() {
       if (isHome && state().tab !== "needs" && !state().awayView) choose("needs")
     }),
   )
-  // A page that is put away hands over to its neighbour in the list.
+  // Every thread Home holds, away ones too: the walk runs over these.
+  const threads = () => [...state().all, ...state().away]
+  // A page that is put away hands over to the next thread of the walk.
   onCleanup(
     moveInPlace((id) => {
-      const next = afterLeaving(
-        deskList(state()).map((e) => e.thread.id),
-        id,
-      )
+      const next = walkAround(id, threads()).next
       return next && next !== id ? pageHref(next) : "/"
     }),
   )
   useDeskKeys({
     ids: () => deskList(state()).map((e) => e.thread.id),
+    // Beside a page, J and K step the walk, as Next and Previous do.
+    walkTo: (id, delta) => {
+      const around = walkAround(id, threads())
+      return delta === 1 ? around.next : around.previous
+    },
     toggleList,
     toggleDetails,
     toggleBoth,

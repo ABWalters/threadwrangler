@@ -116,8 +116,8 @@ it as a small row, or as a link inside a sentence. Files the text does not menti
 
 ## Goal and milestones
 
-For work of several steps, the agent gives a thread a goal and up to 12 milestones. Home shows one
-piece for each milestone and a count. The page's line under the status line opens to the goal and the list. The
+For work of several steps, the agent gives a thread a goal and up to 12 milestones. Home rings the
+thread's orb with one arc for each milestone: done, current or still to come. The page's line under the status line opens to the goal and the list. The
 list folds to the strip while something needs you. A milestone under way goes hollow when
 the thread goes quiet. A finished thread says what was left open. Only the agent edits them: to
 change one, comment or reply. Reaching one sends no notification. An agent that adds several steps
@@ -125,7 +125,8 @@ to a thread with no milestones is reminded once to set them. The goal and milest
 
 ## Status line
 
-Each Home card and page shows the agent's latest note, with its age. If the agent changed the
+Each Home row and page shows the agent's latest note, with its age. A row marks what needs you with
+a count, or with a dot when only changes wait; a changed title is bold. If the agent changed the
 thread's one-line summary after that note, the line shows the summary. Once an agent has written
 nothing for 30 minutes on its turn, the line turns grey and gives the time of the last word, next to
 **Nudge**. After you send, the page shows what you sent until the agent writes.
@@ -179,6 +180,19 @@ Ask an agent to "move to threads" (the `move-to-threads` skill) when a chat has 
 actions for you or questions waiting on you. The agent sorts them onto threads, reusing one where
 a thread already fits, and replies in the chat with only the links. Each thread names what you
 need to decide or do, with a recommended answer.
+
+## The chat card
+
+In a chat whose host shows Threadwrangler's view (OpenCode does), a card appears when a thread needs
+you or finishes. It is one line of text, with no box:
+
+- **Needs you**, with the count when more than one thing waits, and the first open question or task.
+- **Finished**, with the thread's finish summary.
+- The thread's title, then **Open**. Open shows the thread's page through the host.
+
+Click the line to open the page. To use the keyboard, Tab to **Open** and press Enter or Space.
+Selecting text on the line does not open it. If the host will not open the page, the address appears
+under the line so you can copy it. Answer on the page; the card does not take answers.
 
 ## Pages in the iOS app
 
@@ -239,15 +253,19 @@ thread's bar. To rename one, open it in Settings and type in **Name** (up to 24 
 is kept on this device. Leave it empty for the name from the address: `garden-shed.example.net`
 reads "Garden shed".
 
-- Home is one list, newest first. A card names its server while more than one can show. Previous,
-  Next and the **Next** under the reply box go through one queue over all of them: what waits on
-  you, then finished threads you have not read.
+- Home is one list, newest first. A row names its server while more than one can show. Previous,
+  Next and the **Next** under the reply box go through one walk over all of them. It takes Home's
+  order when you open a thread from Home, and keeps that order while you walk: a thread that moves
+  up Home does not jump. A new thread joins at the end. Next goes to the next thread that needs
+  you, and skips answered, finished, snoozed and archived ones. Previous can go back to any of them.
+  Next stops at the end of the walk; open a thread from Home to start again.
+- Home itself stays live. Going back to Home, or changing the filter or a pin, starts a new walk.
 - The filter offers **Servers** and **Sessions** from every server, and shows whatever any tick
   covers. A session under a ticked server is shown as included. The filter holds for Home, Activity,
-  the queue and its Next until you clear it, also after a restart. A thread opened from a
-  notification or link outside it still opens.
-- While filtered, Home's title names the filter, and its chevron opens it. The thread page names the
-  filter and offers **Clear** (on iPad, beside the list, or on the page when the list is hidden).
+  the walk and its Next until you clear it, also after a restart. A thread opened from a
+  notification or link outside it still opens; Next then starts at the top of the walk.
+- While filtered, Home's title names the filter, and its chevron opens it. A thread page does not
+  name the filter; Previous and Next still follow the filtered walk. Clear the filter from Home.
 - A new thread goes to the server of the session you choose.
 - An offline server keeps showing what it showed last, and Next steps over it. A signed-out server's
   threads are hidden until you sign in; what you had typed stays on the device.
@@ -272,9 +290,14 @@ them on. The browser does not send any.
 
 ## A reply nobody read
 
-A reply handed to a waiting agent that has not read it, or written to the thread, within 5 minutes
-shows **Not read yet** on the page and **Not read** on Home. **Try again** sends it again. A reply
-that woke a session directly is not marked: the session was given your words.
+A reply handed to a waiting agent is confirmed only when the agent reads it. Writing to the thread
+does not confirm it. If it is not read within 5 minutes, the page says **Not read yet. Trying again
+at** a time, and Home says **Not read**. The hub gives it out again at 5, 15 and 60 minutes. After
+four tries the page says **Not read after 4 tries**, and your phone gets a push if you turned on
+"Needs you" (not during quiet hours). **Try
+again** starts the tries over. A reply that woke a session directly is not marked: the session was
+given your words. If a session could not be woken and the wake may have gone through, the page says
+**Not delivered yet. Trying again at** a time. The same session gets the same message only once.
 
 ## When something looks wrong
 
@@ -283,3 +306,6 @@ whether it would be nudged and what happened to it. The server also keeps a shor
 the agent's tool calls and of what happened to each send, without page contents or your words. The
 hosted server keeps the same in Cloudflare for 7 days, with a line for each request (IP address
 included). See [debugging](../debugging.md).
+
+The OpenCode desktop app can show the threads that need you in its composer, with a pill that opens
+the viewer. See [the OpenCode plugin](opencode-plugin.md).
