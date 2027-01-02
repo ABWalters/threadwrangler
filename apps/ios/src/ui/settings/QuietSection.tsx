@@ -42,6 +42,7 @@ export function QuietSection(props: {
   return (
     <Section title="Quiet" note={props.where} off={props.off} top={top}>
       {settings.windows.map((w, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: windows have no id; order is their name
         <Row key={i} label={sayWindow(w)} note={sayDays(w.days)} onPress={() => props.edit(i)} />
       ))}
       {settings.windows.length < MAX_WINDOWS && (

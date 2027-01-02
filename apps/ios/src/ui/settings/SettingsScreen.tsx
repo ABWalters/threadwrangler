@@ -56,6 +56,7 @@ export function SettingsScreen({ onClose }: { onClose: () => void }) {
     return () => clearInterval(timer)
   }, [])
   // What a server said last may have ended a quiet time since.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new data means a new now
   useEffect(() => setNow(Date.now()), [shared.state?.data])
 
   const at = typeof screen === "object" && "server" in screen ? screen : undefined
