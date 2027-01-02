@@ -335,19 +335,19 @@ importers:
     devDependencies:
       '@alchemy.run/cloudflare':
         specifier: 2.0.0-beta.88
-        version: 2.0.0-beta.88(@cloudflare/workers-types@5.20261216.1)(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.12)(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.1.4)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+        version: 2.0.0-beta.88(@cloudflare/workers-types@5.20261216.1)(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.12)(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.3)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       '@effect/platform-node':
         specifier: 4.1.4
-        version: 4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1))
+        version: 4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
       '@types/node':
         specifier: ^26.0.0
         version: 26.6.12
       alchemy:
         specifier: 2.0.0-beta.88
-        version: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
+        version: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
       effect:
-        specifier: 4.1.4
-        version: 4.1.4
+        specifier: 4.2.3
+        version: 4.2.3
       miniflare:
         specifier: 5.20261216.0
         version: 5.20261216.0(@types/node@26.6.12)
@@ -2308,8 +2308,8 @@ packages:
   effect@4.1.0:
     resolution: {integrity: sha512-lGx2MJJyrXA8RZb2UpQ/0Nkb5Utaimby7oD92+18noBxLPE85IFOvptdzau8dvcxAOwfwHo9iqapbKeFzqQM/Q==}
 
-  effect@4.1.4:
-    resolution: {integrity: sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ==}
+  effect@4.2.3:
+    resolution: {integrity: sha512-2PnV/2Esh4NoB315HaDO9XCQDoSOkIXjfcUXbdLfM+or8GG0qfKZD34Kk15t10nbotUvYfj1dbz2RgvWFs/XiA==}
 
   electron-to-chromium@1.5.513:
     resolution: {integrity: sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==}
@@ -3309,20 +3309,20 @@ packages:
 
 snapshots:
 
-  '@alchemy.run/acme@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.1.4)':
+  '@alchemy.run/acme@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.3)':
     dependencies:
-      '@distilled.cloud/acme': 1.0.0-rc.23(effect@4.1.4)
-      alchemy: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
-      effect: 4.1.4
+      '@distilled.cloud/acme': 1.0.0-rc.23(effect@4.2.3)
+      alchemy: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
+      effect: 4.2.3
 
-  '@alchemy.run/cloudflare-runtime@2.0.0-beta.88(@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.1.4))(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.12)(effect@4.1.4)(rolldown@1.2.16)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@alchemy.run/cloudflare-runtime@2.0.0-beta.88(@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.2.3))(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.12)(effect@4.2.3)(rolldown@1.2.16)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
-      '@alchemy.run/node-utils': 2.0.0-beta.88(effect@4.1.4)
+      '@alchemy.run/node-utils': 2.0.0-beta.88(effect@4.2.3)
       '@cloudflare/unenv-preset': 2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261117.1)
-      '@distilled.cloud/cloudflare': 1.0.0-rc.23(effect@4.1.4)
+      '@distilled.cloud/cloudflare': 1.0.0-rc.23(effect@4.2.3)
       '@puppeteer/browsers': 3.3.3(yauzl@3.4.0)
       capnp-es: 0.0.17(typescript@7.1.2)
-      effect: 4.1.4
+      effect: 4.2.3
       magic-string: 0.30.21
       mime: 4.1.2
       sharp: 0.35.5(@types/node@26.6.12)
@@ -3330,7 +3330,7 @@ snapshots:
       workerd: 1.20261117.1
       yauzl: 3.4.0
     optionalDependencies:
-      '@effect/platform-node': 4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1))
+      '@effect/platform-node': 4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
       rolldown: 1.2.16
       vite: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
     transitivePeerDependencies:
@@ -3338,27 +3338,27 @@ snapshots:
       - proxy-agent
       - typescript
 
-  '@alchemy.run/cloudflare@2.0.0-beta.88(@cloudflare/workers-types@5.20261216.1)(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.12)(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.1.4)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
+  '@alchemy.run/cloudflare@2.0.0-beta.88(@cloudflare/workers-types@5.20261216.1)(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.12)(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.3)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))':
     dependencies:
-      '@alchemy.run/acme': 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.1.4)
-      '@alchemy.run/cloudflare-runtime': 2.0.0-beta.88(@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.1.4))(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.12)(effect@4.1.4)(rolldown@1.2.16)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
-      '@alchemy.run/docker': 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.1.4)
-      '@alchemy.run/sql': 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.1.4)
+      '@alchemy.run/acme': 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.3)
+      '@alchemy.run/cloudflare-runtime': 2.0.0-beta.88(@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.2.3))(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(@types/node@26.6.12)(effect@4.2.3)(rolldown@1.2.16)(typescript@7.1.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      '@alchemy.run/docker': 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.3)
+      '@alchemy.run/sql': 2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.3)
       '@cloudflare/workers-types': 5.20261216.1
-      '@distilled.cloud/aws': 1.0.0-rc.23(effect@4.1.4)
-      '@distilled.cloud/aws4signer': 1.0.0-rc.23(effect@4.1.4)
-      '@distilled.cloud/cloudflare': 1.0.0-rc.23(effect@4.1.4)
-      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.1.4)
-      '@distilled.cloud/iceberg': 1.0.0-rc.23(effect@4.1.4)
-      '@effect/sql-d1': 4.2.2(effect@4.1.4)
-      alchemy: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
-      effect: 4.1.4
+      '@distilled.cloud/aws': 1.0.0-rc.23(effect@4.2.3)
+      '@distilled.cloud/aws4signer': 1.0.0-rc.23(effect@4.2.3)
+      '@distilled.cloud/cloudflare': 1.0.0-rc.23(effect@4.2.3)
+      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.3)
+      '@distilled.cloud/iceberg': 1.0.0-rc.23(effect@4.2.3)
+      '@effect/sql-d1': 4.2.2(effect@4.2.3)
+      alchemy: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
+      effect: 4.2.3
       pathe: 2.0.3
       picomatch: 4.0.7
       rolldown: 1.2.16
       tinyglobby: 0.2.17
     optionalDependencies:
-      '@effect/platform-node': 4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1))
+      '@effect/platform-node': 4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
       vite: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@effect/sql-libsql'
@@ -3371,24 +3371,24 @@ snapshots:
       - proxy-agent
       - typescript
 
-  '@alchemy.run/docker@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.1.4)':
+  '@alchemy.run/docker@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.3)':
     dependencies:
-      alchemy: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
-      effect: 4.1.4
+      alchemy: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
+      effect: 4.2.3
       rolldown: 1.2.16
 
-  '@alchemy.run/node-utils@2.0.0-beta.88(effect@4.1.4)':
+  '@alchemy.run/node-utils@2.0.0-beta.88(effect@4.2.3)':
     dependencies:
       chokidar: 5.0.0
-      effect: 4.1.4
+      effect: 4.2.3
       rolldown: 1.2.16
 
   '@alchemy.run/sigil@0.1.0-alpha.5': {}
 
-  '@alchemy.run/sql@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.1.4)':
+  '@alchemy.run/sql@2.0.0-beta.88(alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4))(effect@4.2.3)':
     dependencies:
-      alchemy: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
-      effect: 4.1.4
+      alchemy: 2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4)
+      effect: 4.2.3
 
   '@babel/code-frame@7.29.20':
     dependencies:
@@ -3865,66 +3865,66 @@ snapshots:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
 
-  '@distilled.cloud/acme@1.0.0-rc.23(effect@4.1.4)':
+  '@distilled.cloud/acme@1.0.0-rc.23(effect@4.2.3)':
     dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.1.4)
-      effect: 4.1.4
+      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.3)
+      effect: 4.2.3
 
-  '@distilled.cloud/aws4signer@1.0.0-rc.23(effect@4.1.4)':
+  '@distilled.cloud/aws4signer@1.0.0-rc.23(effect@4.2.3)':
     dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.1.4)
-      effect: 4.1.4
+      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.3)
+      effect: 4.2.3
 
-  '@distilled.cloud/aws@1.0.0-rc.23(effect@4.1.4)':
+  '@distilled.cloud/aws@1.0.0-rc.23(effect@4.2.3)':
     dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.1.4)
-      '@distilled.cloud/s3': 1.0.0-rc.23(effect@4.1.4)
-      effect: 4.1.4
+      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.3)
+      '@distilled.cloud/s3': 1.0.0-rc.23(effect@4.2.3)
+      effect: 4.2.3
 
-  '@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.1.4)':
+  '@distilled.cloud/cloudflare@1.0.0-rc.23(effect@4.2.3)':
     dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.1.4)
-      '@distilled.cloud/s3': 1.0.0-rc.23(effect@4.1.4)
-      effect: 4.1.4
+      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.3)
+      '@distilled.cloud/s3': 1.0.0-rc.23(effect@4.2.3)
+      effect: 4.2.3
 
-  '@distilled.cloud/core@1.0.0-rc.23(effect@4.1.4)':
+  '@distilled.cloud/core@1.0.0-rc.23(effect@4.2.3)':
     dependencies:
-      effect: 4.1.4
+      effect: 4.2.3
 
-  '@distilled.cloud/iceberg@1.0.0-rc.23(effect@4.1.4)':
+  '@distilled.cloud/iceberg@1.0.0-rc.23(effect@4.2.3)':
     dependencies:
-      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.1.4)
-      effect: 4.1.4
+      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.3)
+      effect: 4.2.3
 
-  '@distilled.cloud/s3@1.0.0-rc.23(effect@4.1.4)':
+  '@distilled.cloud/s3@1.0.0-rc.23(effect@4.2.3)':
     dependencies:
-      '@distilled.cloud/aws4signer': 1.0.0-rc.23(effect@4.1.4)
-      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.1.4)
-      effect: 4.1.4
+      '@distilled.cloud/aws4signer': 1.0.0-rc.23(effect@4.2.3)
+      '@distilled.cloud/core': 1.0.0-rc.23(effect@4.2.3)
+      effect: 4.2.3
 
-  '@effect/platform-node-shared@4.1.4(effect@4.1.4)':
+  '@effect/platform-node-shared@4.1.4(effect@4.2.3)':
     dependencies:
       '@types/ws': 8.18.2
-      effect: 4.1.4
+      effect: 4.2.3
       ws: 8.23.4
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1))':
+  '@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))':
     dependencies:
-      '@effect/platform-node-shared': 4.1.4(effect@4.1.4)
-      effect: 4.1.4
+      '@effect/platform-node-shared': 4.1.4(effect@4.2.3)
+      effect: 4.2.3
       redis: 6.4.0(@opentelemetry/api@1.9.1)
       undici: 8.13.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
 
-  '@effect/sql-d1@4.2.2(effect@4.1.4)':
+  '@effect/sql-d1@4.2.2(effect@4.2.3)':
     dependencies:
       '@cloudflare/workers-types': 5.20261216.1
-      effect: 4.1.4
+      effect: 4.2.3
 
   '@emnapi/runtime@1.11.3':
     dependencies:
@@ -4594,12 +4594,12 @@ snapshots:
     dependencies:
       humanize-ms: 1.2.1
 
-  alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.1.4)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4):
+  alchemy@2.0.0-beta.88(@effect/platform-node@4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1)))(effect@4.2.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))(ws@8.23.4):
     dependencies:
-      '@alchemy.run/node-utils': 2.0.0-beta.88(effect@4.1.4)
+      '@alchemy.run/node-utils': 2.0.0-beta.88(effect@4.2.3)
       '@alchemy.run/sigil': 0.1.0-alpha.5
       capnweb: 0.12.0
-      effect: 4.1.4
+      effect: 4.2.3
       fflate: 0.8.4
       pathe: 2.0.3
       picomatch: 4.0.7
@@ -4607,7 +4607,7 @@ snapshots:
       tinyglobby: 0.2.17
       yaml: 2.9.1
     optionalDependencies:
-      '@effect/platform-node': 4.1.4(effect@4.1.4)(redis@6.4.0(@opentelemetry/api@1.9.1))
+      '@effect/platform-node': 4.1.4(effect@4.2.3)(redis@6.4.0(@opentelemetry/api@1.9.1))
       vite: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       ws: 8.23.4
     transitivePeerDependencies:
@@ -4810,7 +4810,7 @@ snapshots:
 
   effect@4.1.0: {}
 
-  effect@4.1.4: {}
+  effect@4.2.3: {}
 
   electron-to-chromium@1.5.513: {}
 
