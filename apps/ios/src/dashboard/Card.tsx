@@ -3,6 +3,7 @@
 // right. What it says comes from the core's mailRow; this only draws it.
 import type { HomeEntry } from "@threadwrangler/contract"
 import { backLine, backUnseen, mailRow, type RowMark, unsentLine } from "@threadwrangler/core"
+import { Link } from "expo-router"
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native"
 import { useHub, useStore } from "../ui/hub.tsx"
 import { Icon, T } from "../ui/kit.tsx"
@@ -11,7 +12,8 @@ import { NudgeButton } from "../ui/NudgeButton.tsx"
 import { Orb } from "../ui/Orb.tsx"
 import { useOrbId, useServers } from "../ui/servers.tsx"
 import { color, font, pt } from "../ui/theme.ts"
-import { pinMenu } from "./actions.ts"
+import { pinChoice } from "./actions.ts"
+import { useWide } from "./useWide.ts"
 
 type Props = {
   entry: HomeEntry
@@ -34,41 +36,64 @@ export function Card({ entry, selected, onOpen, from }: Props) {
     unsent,
     back: back ? backLine(back).join(" · ") : null,
   })
+  // A press opens the thread (the list's own handler, so Wide keeps its split view). Press and hold
+  // shows the thread's preview, and the chat's pin menu beside it. No preview beside the list.
+  const pin = pinChoice(hub, w)
+  const wide = useWide()
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={row.label}
-      onPress={() => onOpen(w.id)}
-      onLongPress={() => pinMenu(hub, w)}
-      style={[styles.row, selected && styles.selected]}
+    <Link
+      href={{ pathname: "/thread/[id]", params: { id: w.id, server: hub.origin } }}
+      asChild
+      onPress={(event) => {
+        event.preventDefault()
+        onOpen(w.id)
+      }}
     >
-      <MilestoneRing ring={row.ring}>
-        <Orb id={orb} size={32} />
-      </MilestoneRing>
-      <View style={styles.body}>
-        <View style={styles.top}>
-          <T style={[styles.title, row.updated ? styles.updated : styles.quiet]} numberOfLines={1}>
-            {row.title}
-          </T>
-          {row.pinned && <Icon name="pin.fill" size={12} tint={color.mutedForeground} />}
-          {row.working && <ActivityIndicator size="small" color={color.agent} />}
-          <T style={styles.time}>{row.time}</T>
-        </View>
-        <T style={[styles.line, lineTone(row)]} numberOfLines={2}>
-          {!!row.host && <T style={styles.host}>{`${row.host} · `}</T>}
-          {row.summary}
-        </T>
-        {row.nudge && entry.stale && (
-          <NudgeButton
-            thread={w.id}
-            stale={entry.stale}
-            nudge={entry.nudge}
-            onDone={hub.home.refresh}
-          />
-        )}
-      </View>
-      <Mark mark={row.mark} />
-    </Pressable>
+      <Link.Trigger>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={row.label}
+          // One style object: Link merges a child's props, and a style array would not survive it.
+          style={StyleSheet.flatten([styles.row, selected && styles.selected])}
+        >
+          <MilestoneRing ring={row.ring}>
+            <Orb id={orb} size={32} />
+          </MilestoneRing>
+          <View style={styles.body}>
+            <View style={styles.top}>
+              <T
+                style={[styles.title, row.updated ? styles.updated : styles.quiet]}
+                numberOfLines={1}
+              >
+                {row.title}
+              </T>
+              {row.pinned && <Icon name="pin.fill" size={12} tint={color.mutedForeground} />}
+              {row.working && <ActivityIndicator size="small" color={color.agent} />}
+              <T style={styles.time}>{row.time}</T>
+            </View>
+            <T style={[styles.line, lineTone(row)]} numberOfLines={2}>
+              {!!row.host && <T style={styles.host}>{`${row.host} · `}</T>}
+              {row.summary}
+            </T>
+            {row.nudge && entry.stale && (
+              <NudgeButton
+                thread={w.id}
+                stale={entry.stale}
+                nudge={entry.nudge}
+                onDone={hub.home.refresh}
+              />
+            )}
+          </View>
+          <Mark mark={row.mark} />
+        </Pressable>
+      </Link.Trigger>
+      {!wide && <Link.Preview />}
+      {pin && (
+        <Link.Menu>
+          <Link.MenuAction title={pin[0]} onPress={pin[1]} />
+        </Link.Menu>
+      )}
+    </Link>
   )
 }
 

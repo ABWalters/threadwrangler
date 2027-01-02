@@ -169,8 +169,9 @@ appeared after 15 minutes, so you can try again.
 
 ## Pinned chats
 
-Pin a chat to keep its threads at the top. Use **⋯** on a thread, the first row says **Pin** and
-the chat's name, or use the pin beside a chat in the session filter under Home's title. A pinned
+Pin a chat to keep its threads at the top. Press and hold a thread on Home: a preview opens, and
+its menu has **Pin** and the chat's name. Or use **⋯** on a page, or the pin beside a chat in the
+session filter under Home's title. A pinned
 chat shows a small grey pin next to its threads. Pinned threads lead their groups on Home, in the
 desk list, and in **Next**. A pin lasts until every thread in that chat is archived. It is stored
 on the server, so every device shows the same pins. Pinned chats do not get through quiet hours.

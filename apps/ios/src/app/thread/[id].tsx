@@ -14,19 +14,27 @@ import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActionSheetIOS, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { archivePage, chooseSnooze, pageMenu, shelve } from "../../dashboard/actions.ts"
+import { archivePage, pageParts, shelve, snoozeChoices } from "../../dashboard/actions.ts"
 import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import type { Head } from "../../page/NativeThread.tsx"
 import { useHub, useStore } from "../../ui/hub.tsx"
 import { headingServer, PageHeading } from "../../ui/PageHeading.tsx"
 import { HubScope, useServers, useServersHome } from "../../ui/servers.tsx"
+import type { Choice } from "../../ui/settings/choose.ts"
 import { ThreadPage } from "../../ui/ThreadPage.tsx"
 import { color } from "../../ui/theme.ts"
 import { useQueue } from "../../ui/useQueue.ts"
 import { walk } from "../../ui/walk.ts"
 
 const home = () => router.dismissTo("/")
+
+// A menu row for a choice. A plain function, not a component: Stack.Toolbar takes its items directly.
+const item = ([label, run]: Choice) => (
+  <Stack.Toolbar.MenuAction key={label} onPress={run}>
+    {label}
+  </Stack.Toolbar.MenuAction>
+)
 
 // The bar's margins: Back and five buttons (the queue's two, Snooze, Archive and ⋯). The title gets
 // the rest: on iOS 26 a title left to fill the space runs under the right-hand buttons.
@@ -122,6 +130,10 @@ function Page({ id }: { id: string }) {
         : null))
 
   useLeave(server, !wide && valid ? id : null, thread?.title ?? "")
+  // The menus' choices, built from the same lists the sheets on iPad use.
+  const menu = thread
+    ? pageParts(hub, thread, { reload: () => setLoads((n) => n + 1), after: leave, head })
+    : null
 
   useEffect(() => {
     if (thread) seeBack(thread, hub.ports.storage)
@@ -171,11 +183,12 @@ function Page({ id }: { id: string }) {
           onPress={() => around.next && step(around.next)}
         />
         {thread && (
-          <Stack.Toolbar.Button
+          <Stack.Toolbar.Menu
             icon={thread.snoozed ? "moon.fill" : "moon"}
             accessibilityLabel={thread.snoozed ? "Change snooze" : "Snooze"}
-            onPress={() => chooseSnooze(hub, thread.id, leave)}
-          />
+          >
+            {snoozeChoices(hub, thread.id, leave).map(item)}
+          </Stack.Toolbar.Menu>
         )}
         {thread?.archived ? (
           <Stack.Toolbar.Button
@@ -192,18 +205,26 @@ function Page({ id }: { id: string }) {
             />
           )
         )}
-        {thread && (
-          <Stack.Toolbar.Button
-            icon="ellipsis"
-            accessibilityLabel="More"
-            onPress={() =>
-              pageMenu(hub, thread, {
-                reload: () => setLoads((n) => n + 1),
-                after: leave,
-                head,
-              })
-            }
-          />
+        {menu && (
+          <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
+            {head && (
+              <Stack.Toolbar.MenuAction
+                disabled
+                subtitle={[head.since, head.summary].filter(Boolean).join("\n")}
+              >
+                {head.owner}
+              </Stack.Toolbar.MenuAction>
+            )}
+            {menu.earlier && item(menu.earlier)}
+            {item(menu.reload)}
+            {menu.pin && item(menu.pin)}
+            <Stack.Toolbar.Menu title={menu.snooze.label}>
+              {menu.snooze.choices.map(item)}
+            </Stack.Toolbar.Menu>
+            {menu.end && item(menu.end)}
+            {menu.restore && item(menu.restore)}
+            {menu.archive && item(menu.archive)}
+          </Stack.Toolbar.Menu>
         )}
       </Stack.Toolbar>
       <ThreadPage

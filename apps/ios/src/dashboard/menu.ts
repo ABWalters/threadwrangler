@@ -1,8 +1,8 @@
 // The ⋯ menu of Home and the unread activity the bell counts.
 import { type ActivityRow, activityRows, markAllSeen } from "@threadwrangler/core"
 import { router } from "expo-router"
-import { ActionSheetIOS } from "react-native"
 import type { useServers } from "../ui/servers.tsx"
+import { type Choice, choose } from "../ui/settings/choose.ts"
 
 type Servers = ReturnType<typeof useServers>
 
@@ -17,16 +17,25 @@ export function markSeen(servers: Servers, rows: ActivityRow[]): void {
   }
 }
 
-export function homeMenu(servers: Servers, settings: () => void = () => router.push("/settings")) {
-  const state = servers.home.getSnapshot()
-  const items: [string, () => void][] = [
+// Home's ⋯ choices. The native menu on a phone and the iPad sheet both use this list.
+export function homeChoices(
+  servers: Servers,
+  settings: () => void = () => router.push("/settings"),
+): Choice[] {
+  return [
     ["Snoozed", () => servers.home.navigate("#snoozed")],
     ["Archived", () => servers.home.navigate("#archived")],
-    ["Mark all seen", () => markSeen(servers, activityRows(state.all.filter(state.shows)))],
+    [
+      "Mark all seen",
+      () => {
+        const state = servers.home.getSnapshot()
+        markSeen(servers, activityRows(state.all.filter(state.shows)))
+      },
+    ],
     ["Settings", settings],
   ]
-  ActionSheetIOS.showActionSheetWithOptions(
-    { options: [...items.map(([label]) => label), "Cancel"], cancelButtonIndex: items.length },
-    (index) => items[index]?.[1](),
-  )
+}
+
+export function homeMenu(servers: Servers, settings?: () => void) {
+  choose(undefined, homeChoices(servers, settings))
 }
