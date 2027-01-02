@@ -1,0 +1,66 @@
+# Installed iOS builds take only updates with their own runtime version, so a pull request must not
+# change it by accident. Compare it with the base branch; apps/ios/README.md explains. The label
+# events re-run it, so adding or removing `native-change` takes effect at once.
+name: ios-runtime
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: ios-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ios-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+      MISE_YES: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: jdx/mise-action@90f833d396d0cc3674b631d2d225e306476c303a # v5.2.10
+      - id: store
+        run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: Install the iOS app for this pull request and its base
+        run: |
+          (cd apps/ios && pnpm install --frozen-lockfile --ignore-scripts)
+          (cd base/apps/ios && pnpm install --frozen-lockfile --ignore-scripts)
+      - name: Compare the runtime version with the base branch
+        env:
+          NATIVE_CHANGE: ${{ contains(github.event.pull_request.labels.*.name, 'native-change') }}
+        run: |
+          runtime() {
+            ./node_modules/.bin/expo-updates runtimeversion:resolve --platform ios --workflow managed |
+              node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).runtimeVersion'
+          }
+          head=$(cd apps/ios && runtime)
+          base=$(cd base/apps/ios && runtime)
+          echo "base:         $base"
+          echo "pull request: $head"
+          if [ "$head" = "$base" ]; then
+            echo "::notice::The iOS runtime version is unchanged."
+          elif [ "$NATIVE_CHANGE" = "true" ]; then
+            echo "::notice::The iOS runtime version changes, and the native-change label says so."
+          else
+            echo "::error::The iOS runtime version changes from $base to $head. Installed builds take only updates with their own runtime. If the change is intended, add the native-change label and plan a new build and submit (apps/ios/README.md)."
+            exit 1
+          fi

@@ -1,5 +1,6 @@
 // One command for agents: build the app for the web, start a throwaway hub with sample data, and
-// screenshot Home, a thread and Settings at iPhone and iPad sizes. Run from apps/ios: `pnpm web:shots`.
+// screenshot Home, a thread and Settings at iPhone and iPad sizes. Run it from the repo root with
+// `pnpm web:shots`.
 // Everything runs under a temporary root; the hub started here is the only process it stops.
 import { mkdir, mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
@@ -9,7 +10,9 @@ import { HOME_MARKER, SAMPLE_THREADS, THREAD_MARKER } from "./sample-data.ts"
 
 const iosDir = resolve(import.meta.dir, "..")
 const repoDir = resolve(iosDir, "../..")
-const outDir = join(iosDir, "web-shots")
+// Under dist/, which apps/ios/.gitignore already ignores. Keeping it out of .gitignore keeps the
+// runtime version unchanged (the fingerprint hashes that file).
+const outDir = join(iosDir, "dist", "web-shots")
 
 const DEVICES = [
   { name: "iphone", width: 390, height: 844 },
@@ -172,7 +175,7 @@ async function main(): Promise<void> {
       await browser.close()
     }
     if (errors.length) console.log(`page errors:\n${errors.join("\n")}`)
-    console.log(`screenshots in ${outDir} (not an iOS check: see web/README.md)`)
+    console.log(`screenshots in ${outDir} (not an iOS check: see apps/ios/README.md)`)
     succeeded = true
   } finally {
     // Stops only the hub this run started. Logs stay on failure so the cause can be read.

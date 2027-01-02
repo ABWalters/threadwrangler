@@ -2,9 +2,9 @@
 
 ## Web test view (for agents, not iOS proof)
 
-`pnpm web:shots` (from `apps/ios`) builds the app for the web with `expo export --platform web`,
+`pnpm web:shots` (from the repo root) builds the app for the web with `expo export --platform web`,
 starts a throwaway hub on a free port with invented sample threads, and writes screenshots of
-Home, a thread and Settings at iPhone (390×844) and iPad (820×1180) sizes to `web-shots/`. It stops
+Home, a thread and Settings at iPhone (390×844) and iPad (820×1180) sizes to `apps/ios/dist/web-shots/`. It stops
 the hub and deletes its data when it passes; a failure keeps the logs and prints where.
 
 The web build uses the real screens. `web/` holds stand-ins for the native-only parts (secure
@@ -202,6 +202,25 @@ The runtime version is a fingerprint of the native code, so an update never land
 does not fit; a native change needs `build` and `submit` again. Until the new build is installed,
 the old one gets **no** updates at all, JavaScript ones included. Changes to the web app need
 neither: they ship with the server.
+
+The runtime version hashes more than native code. Its inputs include the scripts in
+`apps/ios/package.json` and the root `.gitignore`, so a change to either one changes the runtime
+even when no native code changes. Keep developer tools and their ignore rules out of those two
+files (the web test view puts its script in the root `package.json` and its output under the
+ignored `dist/`). To compute the production runtime locally, as `expo-update` does, set the three
+values from the repository variables (`EAS_OWNER`, `EAS_PROJECT_ID`, `THREADWRANGLER_BUNDLE_ID`)
+and run:
+
+```bash
+cd apps/ios
+./node_modules/.bin/expo-updates runtimeversion:resolve --platform ios --workflow managed
+```
+
+The CI job `ios-runtime` computes the runtime for a pull request and for its base branch, and fails
+the pull request when they differ. It leaves the three values unset: both sides use the same inputs,
+so the comparison still holds. A pull request that changes the runtime on purpose needs the
+`native-change` label, and then a new build and submit, because installed builds keep the old
+runtime.
 
 ## Compile check
 

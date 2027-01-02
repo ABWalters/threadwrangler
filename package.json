@@ -23,7 +23,8 @@
     "typecheck": "tsc --noEmit && pnpm --filter @threadwrangler/opencode typecheck && tsc -p packages/contract && tsc -p packages/core && tsc -p packages/guidance && tsc -p packages/pages && tsc -p packages/rules && pnpm --filter @threadwrangler/cloudflare typecheck && pnpm --filter @threadwrangler/deploy typecheck",
     "test": "bun test && pnpm --filter @threadwrangler/cloudflare test && pnpm --filter @threadwrangler/opencode test",
     "lint": "biome check . && bun scripts/lint-design.ts && bun scripts/lint-core.ts && bun scripts/lint-boundaries.ts",
-    "lint:design": "bun scripts/lint-design.ts"
+    "lint:design": "bun scripts/lint-design.ts",
+    "web:shots": "cd apps/ios && bun web/shots.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/node": "2.1.3",
