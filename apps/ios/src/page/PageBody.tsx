@@ -46,9 +46,11 @@ type Props = {
   onTop?: (bottom: number) => void
   // Where the sheet starts in the scroll content. Block places are measured inside it.
   onSheet?: (y: number) => void
+  // The status above the title, on a phone (see ThreadHead).
+  statusAbove?: boolean
 }
 
-export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
+export function PageBody({ snapshot, onPlace, onTop, onSheet, statusAbove }: Props) {
   const { view, blocks, sends, problems, jump } = snapshot
   const [open, setOpen] = useState(false)
   const { page, origin } = usePage()
@@ -156,6 +158,7 @@ export function PageBody({ snapshot, onPlace, onTop, onSheet }: Props) {
     <>
       <PageTop
         onLayout={onTop}
+        statusAbove={statusAbove}
         thread={thread}
         head={head}
         note={view.notes[0]}

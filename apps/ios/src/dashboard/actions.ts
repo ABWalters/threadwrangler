@@ -17,6 +17,11 @@ import { pinAndRestart } from "../ui/walk.ts"
 export const shelve = (hub: Hub, id: string, action: ShelfAction, until?: string) =>
   hub.shelf.shelve(id, action, until, hub.home.refresh)
 
+// A page's Archive, from its bar or its menu: the page leaves once the hub has put it away.
+export async function archivePage(hub: Hub, thread: Thread, after: () => void) {
+  if (await shelve(hub, thread.id, "archive")) after()
+}
+
 export function chooseSnooze(hub: Hub, id: string, after?: () => void) {
   const times = snoozeTimes(new Date())
   const labels = times.map((t) => `${t.label} · ${sayTime(t.at)}`)
@@ -94,14 +99,7 @@ export function pageMenu(
   ]
   if (choices.end) items.push(["End snooze", back("end")])
   if (choices.restore) items.push(["Restore", back("restore")])
-  if (choices.archive) {
-    items.push([
-      "Archive",
-      async () => {
-        if (await shelve(hub, thread.id, "archive")) after()
-      },
-    ])
-  }
+  if (choices.archive) items.push(["Archive", () => void archivePage(hub, thread, after)])
   ActionSheetIOS.showActionSheetWithOptions(
     {
       ...(head && {

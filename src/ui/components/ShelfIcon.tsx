@@ -1,6 +1,6 @@
-import { Archive, Clock, Ellipsis } from "lucide-solid"
+import { Archive, ArchiveRestore, Clock, Ellipsis, Moon } from "lucide-solid"
 
-const ICONS = { clock: Clock, box: Archive, more: Ellipsis }
+const ICONS = { clock: Clock, box: Archive, more: Ellipsis, moon: Moon, restore: ArchiveRestore }
 
 export function ShelfIcon(props: { name: keyof typeof ICONS }) {
   const Icon = ICONS[props.name]

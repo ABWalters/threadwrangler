@@ -14,13 +14,25 @@ type Props = {
   onReading?: (reading: boolean) => void
   // Only the native page reports one; the web page shows its own.
   onHead?: (head: Head | null) => void
+  // A phone's page draws its status above the title (see NativeThread).
+  statusAbove?: boolean
 }
 
-export function ThreadPage({ id, onReading, onHead, entry, ...props }: Props) {
+export function ThreadPage({ id, onReading, onHead, entry, statusAbove, ...props }: Props) {
   const native = useStore(useHub().nativePage)
   const reading = onReading ? { onReading } : {}
   const head = onHead ? { onHead } : {}
   if (native)
-    return <NativeThread key={id} id={id} entry={entry} {...props} {...reading} {...head} />
+    return (
+      <NativeThread
+        key={id}
+        id={id}
+        entry={entry}
+        statusAbove={statusAbove}
+        {...props}
+        {...reading}
+        {...head}
+      />
+    )
   return <PageView path={`/thread/${id}`} {...reading} {...props} />
 }

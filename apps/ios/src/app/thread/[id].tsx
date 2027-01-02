@@ -14,7 +14,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router"
 import { useEffect, useRef, useState } from "react"
 import { ActionSheetIOS, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { pageMenu } from "../../dashboard/actions.ts"
+import { archivePage, chooseSnooze, pageMenu, shelve } from "../../dashboard/actions.ts"
 import { useLeave } from "../../dashboard/useLeave.ts"
 import { useWide } from "../../dashboard/useWide.ts"
 import type { Head } from "../../page/NativeThread.tsx"
@@ -28,9 +28,9 @@ import { walk } from "../../ui/walk.ts"
 
 const home = () => router.dismissTo("/")
 
-// The bar's margins, Back and three buttons. The title gets the rest: on iOS 26 a title left to
-// fill the space runs under the right-hand buttons.
-const BAR_REST = 248
+// The bar's margins: Back and five buttons (the queue's two, Snooze, Archive and ⋯). The title gets
+// the rest: on iOS 26 a title left to fill the space runs under the right-hand buttons.
+const BAR_REST = 336
 
 // Which server a thread is on: the one named, by address or by its own id (a link), else the only
 // one that has a thread of this id. Where several do, the user is asked.
@@ -151,6 +151,7 @@ function Page({ id }: { id: string }) {
             head={bar}
             width={width - insets.left - insets.right - BAR_REST}
             past={bar.past}
+            statusAbove
             title={bar.thread.title}
             {...headingServer(servers, server)}
           />
@@ -171,6 +172,28 @@ function Page({ id }: { id: string }) {
         />
         {thread && (
           <Stack.Toolbar.Button
+            icon={thread.snoozed ? "moon.fill" : "moon"}
+            accessibilityLabel={thread.snoozed ? "Change snooze" : "Snooze"}
+            onPress={() => chooseSnooze(hub, thread.id, leave)}
+          />
+        )}
+        {thread?.archived ? (
+          <Stack.Toolbar.Button
+            icon="tray.and.arrow.up"
+            accessibilityLabel="Restore"
+            onPress={() => void shelve(hub, thread.id, "restore")}
+          />
+        ) : (
+          thread && (
+            <Stack.Toolbar.Button
+              icon="archivebox"
+              accessibilityLabel="Archive"
+              onPress={() => void archivePage(hub, thread, leave)}
+            />
+          )
+        )}
+        {thread && (
+          <Stack.Toolbar.Button
             icon="ellipsis"
             accessibilityLabel="More"
             onPress={() =>
@@ -188,6 +211,7 @@ function Page({ id }: { id: string }) {
         id={id}
         onReading={setReading}
         onHead={setHead}
+        statusAbove
         title={thread?.title}
         entry={row}
         onHome={home}

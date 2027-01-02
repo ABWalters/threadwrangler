@@ -67,8 +67,9 @@ The bar says whose turn it is. Once the title scrolls away, the title shows unde
 Below it are the title, the [status line](#status-line) and one small line: a mark for each
 milestone, the count and the time. Tap the line to open the goal, the milestones, the server and the
 owning session. The content sits on a white sheet below the top. **⋯** holds the rest: the session and its project, since when the page has that status,
-its summary, **Earlier version**, and Snooze and Archive. A snoozed page says when it is back in
-the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the status line.
+its summary, **Earlier version**, and Snooze and Archive. The bar also has **Snooze** and
+**Archive** buttons beside **⋯**, with the same choices and Undo. On an archived page the second
+one is **Restore**. A snoozed page says when it is back in the bar, and **⋯** ends the snooze. An idle agent's page has **Nudge** under the status line.
 
 While a page opens, its header stays in place. When this device has the thread's Home row, the title
 and status come from that row. With no row (for example, from a link), the space stays blank until
